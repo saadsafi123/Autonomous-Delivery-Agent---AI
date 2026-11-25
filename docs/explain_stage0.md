@@ -62,3 +62,47 @@ Why the practical number is so much smaller: fuel is not free. It equals the tan
 
 5. **Why is stranded-state pruning safe, and what happens when a slip occurs under the fuel rule?**
    To refuel or deliver you must reach a station or a stop, which costs at least the shortest-path cost to it (computed on the one-way graph). If fuel is less than that for every station and remaining stop, none is reachable, so the state cannot finish. Pruning removes only hopeless states, so the optimal cost is unchanged. In the simulator a slipped move still burns fuel without moving us forward, so a plan that was exactly feasible can strand; the replanner must handle that.
+
+---
+
+# Addendum: third twist, fragile cargo with rough-terrain damage
+
+## What it does
+One stop's parcel is fragile. `Config.fragile_stop` holds it, picked reproducibly with `derived_rng("fragile")` (for our instance: **(21,24)**). While that stop is **not yet delivered**, entering a mud or ford cell costs `fragile_multiplier` (2) times its normal cost, so mud 8 becomes 16 and ford 9 becomes 18. After the fragile stop is delivered everything costs normal again. Fields: `fragile_enabled`, `fragile_stop`, `fragile_multiplier=2`, `rough_terrains=("mud","ford")`.
+
+It changes **only the cost function**. It burns no extra fuel and adds nothing to the state.
+
+## Changes to existing code (read these, they matter)
+- **Interface:** the cost now depends on the delivered set, and `step_cost` did not receive it. `TwistStack.moves(pos, extras, delivered)` and `Twist.step_cost(..., delivered)` now pass the delivered bitmask (bit i = `Config.stops[i]`). The search already carries that mask in its state, so no new state is needed. The other two twists ignore it, and tests show their behaviour is unchanged.
+- **Fuel soundness fix (found while planning this twist):** two pieces of the fuel twist silently assumed "travel cost = fuel burned". With fragile cargo that is false (travel cost goes up, fuel burn does not). So stranded-state pruning now measures distances with plain **terrain cost** (`reverse_dists(..., metric="terrain")`), and the "does the fuel twist bind?" check asks whether the tour with the least *terrain* cost exceeds one tank. Without the fix, pruning would have thrown away states that really can finish. A test checks the pruning decision is identical with the twist on and off.
+- `third_twist` is replaced by `fragile_enabled`. **It defaults to False**, so all Stage 0 and Stage 1 numbers (323, 359, stations, etc.) still hold. Turn it on with `Config(fragile_enabled=True)`; when you do, every number in the docs that mentions a tour cost has to be regenerated (`python -m src.twists.verify` does it).
+- Stations and one-way edges do not depend on the twist, so they are identical with it on or off (tested).
+
+## Verification numbers (`python -m src.twists.verify`, also in `report/tables/stage0_twists.md` with the stamp)
+
+| Setting | Twist off | Twist on | Extra | Delivery order |
+|---|---|---|---|---|
+| Fuel-free, fragile (21,24), x2 | 323 | 407 | +84 | unchanged: (27,23), (14,24), (21,24) |
+| **With fuel rules**, fragile (21,24), x2 (our defaults) | 359 | 418 | +59 | unchanged: (14,24), (21,24), (27,23) |
+| With fuel rules, fragile (14,24), x2 | 359 | 393 | +34 | unchanged |
+| With fuel rules, fragile (27,23), x2 | 359 | 413 | +54 | **changed**: (27,23) first |
+| Fuel-free, fragile (21,24), x3 | 323 | 477 | +154 | **changed**: (14,24), (21,24), (27,23) |
+| Fuel-free, fragile (14,24), x3 | 323 | 427 | +104 | **changed** (same new order) |
+
+- A fuel-feasible full delivery exists for every choice of fragile stop (all three found by UCS under the fuel rules).
+- Honest note: with our default settings (fragile (21,24), multiplier 2) the optimal **order does not change**, only the cost does. The order flips when the multiplier is 3 or more, or when the first stop is the fragile one. Tests cover both cases and we do not claim more than that.
+- On the default optimal route the parcel is carried for 37 moves and 7 of those cells are rough, which accounts for the +59 (`check_fragile_exposure`).
+
+## `check_fragile_exposure(route)` (for the LLM tool in Part D)
+Takes a list of cells. Returns `damage_cost` (extra cost from the surcharge), `rough_cells` (rough cells entered while carrying), `cells_carrying`, `delivered`, `delivered_at_step` and `route_cost`. It stops charging once the route reaches the fragile stop. It raises `ValueError` for an empty route or a step that is not a move to an adjacent free cell. Tests check its `route_cost` equals the UCS cost and an independent replay through `TwistStack.moves`.
+
+## Three viva questions
+
+1. **Why are your heuristics still admissible with the fragile twist?**
+   The twist can only make a move more expensive: the multiplier is at least 1 (the code rejects anything below 1), and after delivery the cost returns to normal, never below it. A heuristic built from plain terrain costs is a lower bound on the true remaining cost without the twist, and the true cost with the twist is at least as large for every move and every delivered set. So `h <= true cost without twist <= true cost with twist`. Consistency survives too, because each step cost only went up. If someone set the multiplier to 0.5 this would break, which is why it is rejected.
+
+2. **Why does the twist need no extra state?**
+   Whether a rough cell is doubled depends only on "is the fragile stop already delivered?", and the delivered set is already part of the search state `(position, delivered set, fuel)`. The twist is a function of that existing state, so it adds no dimension. We tested it: the number of reachable states is identical with the twist on and off. Fuel is untouched because the surcharge is cost only; fuel burn still equals the terrain cost.
+
+3. **How does the twist change the optimal delivery order?**
+   Rough cells cost double *until the fragile parcel is delivered*, so delivering it early makes every later rough cell cheaper. The planner trades that against the ordinary distance between stops. At x2 with (21,24) fragile the saving is not worth a detour, so the order stays (cost 359 to 418). At x3 the fuel-free optimum changes from (27,23), (14,24), (21,24) to (14,24), (21,24), (27,23), which reaches the fragile stop (21,24) earlier. With fuel rules and (27,23) fragile at x2, that stop moves from last to first. The multiplier is the knob: bigger means more incentive to deliver the fragile parcel early.

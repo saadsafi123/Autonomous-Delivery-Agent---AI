@@ -87,6 +87,10 @@ def load_instance(cms_ids=None) -> Instance:
 INSTANCE = load_instance()
 
 
+# The fragile parcel: one of the instance's stops, picked with the seeded RNG (reproducible).
+FRAGILE_STOP = INSTANCE.stops[int(derived_rng("fragile").integers(len(INSTANCE.stops)))]
+
+
 # ---- The one editable config ---------------------------------------------------------
 @dataclass(frozen=True)
 class Config:
@@ -100,7 +104,7 @@ class Config:
     # twist flags (turn a twist off to compare against the plain problem)
     one_way_streets: bool = "one_way_streets" in INSTANCE.twists
     fuel_limit: bool = "fuel_limit_with_charging_stations" in INSTANCE.twists
-    third_twist: bool = False   # TBD, needs instructor approval
+    fragile_enabled: bool = False       # third twist: fragile cargo (see src/twists/third.py)
     # does the agent have to drive back to the depot after the last parcel?
     return_to_depot: bool = False
     seed_tag: str = "main"      # change to get a different set of derived random choices
@@ -108,6 +112,9 @@ class Config:
     one_way_fraction: float = 0.25      # target share of road pairs made one-way (actual is reported)
     fuel_capacity: int = 160            # fuel units; a move burns the terrain cost of the entered cell
     n_stations: int = 5                 # charging stations besides the depot (depot always refuels)
+    fragile_stop: tuple = FRAGILE_STOP  # which stop carries the fragile parcel (derived_rng("fragile"))
+    fragile_multiplier: float = 2       # rough cells cost multiplier x terrain cost while carrying it
+    rough_terrains: tuple = ("mud", "ford")
 
     def with_(self, **kw) -> "Config":
         return replace(self, **kw)

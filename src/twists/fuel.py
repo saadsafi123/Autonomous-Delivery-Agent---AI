@@ -59,7 +59,7 @@ def make_dead_fn(full_stack, base_stack, cfg):
     cells = component(full_stack.grid, tuple(cfg.start))
     stops = list(cfg.stops)
     targets = set(fuel.stations) | set(stops) | {tuple(cfg.start)}
-    dist = reverse_dists(base_stack, targets, cells)
+    dist = reverse_dists(base_stack, targets, cells, metric="terrain")   # fuel burn, not travel cost
     station_min = {c: min(dist[s].get(c, float("inf")) for s in fuel.stations) for c in cells}
     fuel_pos = next(i for i, t in enumerate(full_stack.twists) if t is fuel)
     full_mask = (1 << len(stops)) - 1
@@ -98,9 +98,13 @@ def _choose(cfg):
     unc = ucs_tour(base_stack, cfg.start, cfg.stops, cfg.return_to_depot)
     if not unc["found"]:
         raise RuntimeError("no delivery exists even without fuel limits")
-    binds = unc["cost"] > cfg.fuel_capacity       # fuel = cost, so one tank cannot do the tour
+    # Fuel burned = TERRAIN cost, even if another twist (fragile cargo) raises the travel cost.
+    # So "does the twist bind?" asks: does the tour with the least terrain cost exceed one tank?
+    burn = ucs_tour(build_stack(cfg.with_(fuel_limit=False, fragile_enabled=False)),
+                    cfg.start, cfg.stops, cfg.return_to_depot)["cost"]
+    binds = burn > cfg.fuel_capacity
     if not binds:
-        raise RuntimeError(f"fuel_capacity {cfg.fuel_capacity} >= fuel-free optimum {unc['cost']}: "
+        raise RuntimeError(f"fuel_capacity {cfg.fuel_capacity} >= least fuel needed {burn}: "
                            "twist would not bind; lower the capacity")
     for attempt in range(MAX_ATTEMPTS):
         stations = _pick_stations(cfg, attempt, cells)
@@ -111,7 +115,7 @@ def _choose(cfg):
         res = ucs_tour(stack, cfg.start, cfg.stops, cfg.return_to_depot, dead_fn=dead)
         if res["found"]:
             info = {"attempt": attempt, "feasible": True, "binds": binds,
-                    "fuel_free_optimum": unc["cost"], "fuel_optimum": res["cost"],
+                    "fuel_free_optimum": unc["cost"], "min_fuel_needed": burn, "fuel_optimum": res["cost"],
                     "fuel_penalty": res["cost"] - unc["cost"], "capacity": cfg.fuel_capacity,
                     "n_stations": len(stations) - 1, "component_cells": len(cells)}
             return stations, info

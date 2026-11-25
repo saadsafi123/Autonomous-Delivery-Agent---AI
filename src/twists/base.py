@@ -19,8 +19,11 @@ class Twist:
         """Filter the list of candidate next cells."""
         return nbrs
 
-    def step_cost(self, pos, nxt, cost, extra):
-        """Return the (possibly modified) cost of stepping pos -> nxt. `cost` is the running value."""
+    def step_cost(self, pos, nxt, cost, extra, delivered=0):
+        """Return the (possibly modified) cost of stepping pos -> nxt. `cost` is the running value.
+
+        `delivered` is the bitmask of stops already delivered (bit i = Config.stops[i]). The search
+        already carries it in its state, so a twist can read it without enlarging the state."""
         return cost
 
     def init_extra(self):
@@ -47,8 +50,9 @@ class TwistStack:
     def initial_extras(self):
         return tuple(t.init_extra() for t in self.twists)
 
-    def moves(self, pos, extras):
-        """Yield (next_cell, step_cost, new_extras) for every legal move from pos."""
+    def moves(self, pos, extras, delivered=0):
+        """Yield (next_cell, step_cost, new_extras) for every legal move from pos.
+        `delivered` = bitmask of delivered stops (bit i = Config.stops[i]) before this move."""
         from src.twists.graph import free_neighbours
         nbrs = free_neighbours(self.grid, pos)
         for t, e in zip(self.twists, extras):
@@ -58,7 +62,7 @@ class TwistStack:
             cost = terrain
             new = []
             for t, e in zip(self.twists, extras):
-                cost = t.step_cost(pos, nxt, cost, e)
+                cost = t.step_cost(pos, nxt, cost, e, delivered)
                 ne = t.next_extra(pos, nxt, terrain, e)
                 if ne is PRUNED:
                     break

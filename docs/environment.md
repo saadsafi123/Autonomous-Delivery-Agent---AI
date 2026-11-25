@@ -30,5 +30,8 @@ A simple reflex agent maps the current percept straight to an action (for exampl
 2. **Running out of fuel.** "Always go to the nearest undelivered stop" reaches (27,23) at cost 128 and leaves 32 fuel (tank 160). The next leg to (14,24) costs 130, so the tank is empty about a quarter of the way there, far from any charging station. The agent needed to detour through a station first (the best plan does exactly this and costs 359). A reflex agent has no fuel model, so it cannot know it must go to a station before it is too late.
 3. **Slips and the blocker.** After a slip the agent is in an unexpected cell, and when the blocker stands on the route the "next best neighbour" rule has no memory of what it was doing, so it can oscillate. A planning agent keeps the delivered set and fuel as state and simply replans from wherever it is.
 
-## 4. Placeholder: third twist
-*(To be filled in after instructor approval. Required: say which of observability, determinism, dynamism or the state space it changes, and update the table in section 1.)*
+## 4. Third twist: fragile cargo (effect on the classification)
+The twist changes the **cost function only**, so most answers stay the same: observability (the fragile stop is known), discrete, multi-agent. It strengthens two of them:
+- **Sequential:** the cost of a move into mud or ford now depends on whether the fragile stop has been delivered, so the order of deliveries changes what later moves cost. For example with fuel rules on and (27,23) fragile, the optimal order flips so that (27,23) is delivered first (cost 359 to 413).
+- **Deterministic part:** the surcharge is a fixed rule (not random), so it does not add stochasticity. Slips remain the only chance element.
+It does not hide information and does not make the environment dynamic.

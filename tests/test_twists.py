@@ -174,16 +174,9 @@ def test_twists_off_gives_plain_grid():
     assert sorted(m[0] for m in plain.moves(cell, ())) == sorted(free_neighbours(GRID, cell))
 
 
-def test_third_twist_hook_disabled_by_default_and_noop_when_enabled():
-    assert CFG.third_twist is False
-    assert all(t.name != "third_twist" for t in build_stack(CFG.with_(fuel_limit=False)).twists)
-    on = build_stack(CFG.with_(fuel_limit=False, third_twist=True))
-    off = build_stack(CFG.with_(fuel_limit=False))
-    assert on.get("third_twist") is not None
-    for cell in [CFG.start, CFG.stops[0]]:
-        a = [(n, c) for n, c, _ in on.moves(cell, on.initial_extras())]
-        b = [(n, c) for n, c, _ in off.moves(cell, off.initial_extras())]
-        assert a == b
+def test_third_twist_disabled_by_default():
+    assert CFG.fragile_enabled is False
+    assert all(t.name != "fragile_cargo" for t in build_stack(CFG).twists)   # see tests/test_third.py
 
 
 def test_slip_probability_override_does_not_touch_defaults():
