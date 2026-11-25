@@ -1,0 +1,10 @@
+# Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+variant,h_at_start,cost,expanded,search_s
+nearest + MST + farthest (main),304,418,4355,0.4113
+without farthest,304,418,4355,0.3281
+without MST,223,418,14074,1.1532
+without nearest,223,418,11284,1.0846
+nearest only,128,418,26659,2.4415
+MST only,176,418,17062,1.1557
+farthest only,223,418,14074,1.2042
+main + refuel,304,418,3064,0.9337

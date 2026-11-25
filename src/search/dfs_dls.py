@@ -17,9 +17,10 @@ class Counters:
         self.stored = self.peak_stored = 0      # nodes alive: the path + not-yet-visited siblings
 
 
-def depth_limited(problem, limit, budget, ctr, path_check=True):
+def depth_limited(problem, limit, budget, ctr, path_check=True, max_stored=None):
     """One depth-limited depth-first pass.
-    Returns ("solved", states, cost) | ("cutoff",) | ("exhausted",) | ("cap_nodes",) | ("cap_time",)."""
+    Returns ("solved", states, cost) | ("cutoff",) | ("exhausted",) | ("cap_nodes",) | ("cap_time",)
+    | ("memory_limit",)."""
     init = problem.initial_state()
     if problem.is_goal(init):
         return ("solved", [init], 0)
@@ -48,6 +49,8 @@ def depth_limited(problem, limit, budget, ctr, path_check=True):
                 frames.append([kids, 0])
                 ctr.stored += len(kids)
                 ctr.peak_stored = max(ctr.peak_stored, ctr.stored)
+                if max_stored is not None and ctr.stored > max_stored:
+                    return ("memory_limit",)
         # take the next unvisited child of the deepest frame, or backtrack
         while frames:
             frame = frames[-1]
@@ -69,9 +72,10 @@ def depth_limited(problem, limit, budget, ctr, path_check=True):
             return ("cutoff",) if cutoff else ("exhausted",)
 
 
-def dls(problem, limit, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS, path_check=True):
+def dls(problem, limit, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS, path_check=True,
+        max_stored=None):
     budget, ctr = Budget(max_nodes, max_seconds), Counters()
-    out = depth_limited(problem, limit, budget, ctr, path_check)
+    out = depth_limited(problem, limit, budget, ctr, path_check, max_stored)
     if out[0] == "solved":
         states = out[1]
         return finish("DLS", "solved", budget, ctr.expanded, ctr.generated, ctr.peak_stored,

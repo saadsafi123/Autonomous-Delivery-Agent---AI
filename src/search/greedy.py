@@ -9,7 +9,7 @@ import itertools
 from src.search.common import DEFAULT_MAX_NODES, DEFAULT_MAX_SECONDS, Budget, Node, finish
 
 
-def greedy(problem, h, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS):
+def greedy(problem, h, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS, max_stored=None):
     budget = Budget(max_nodes, max_seconds)
     init = problem.initial_state()
     tie = itertools.count()
@@ -31,4 +31,6 @@ def greedy(problem, h, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECO
             seen.add(state)
             heapq.heappush(heap, (h(state), next(tie), Node(state, node, node.g + cost, node.depth + 1)))
         peak = max(peak, len(seen))
+        if max_stored is not None and peak > max_stored:
+            return finish("Greedy", "memory_limit", budget, expanded, generated, peak)
     return finish("Greedy", "no_solution", budget, expanded, generated, peak)

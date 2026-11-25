@@ -25,6 +25,7 @@ class DeliveryProblem:
         self.return_to_depot = return_to_depot
         self.dead_fn = dead_fn
         self.label = label
+        self._initial = None            # set by from_state()
         self.bit = {s: 1 << i for i, s in enumerate(self.stops)}   # bit i = stops[i] (the twists' contract)
         self.full_mask = (1 << len(self.stops)) - 1
         names = [t.name for t in stack.twists]
@@ -44,7 +45,16 @@ class DeliveryProblem:
         return cls(stack, cfg.start, cfg.stops, cfg.return_to_depot, dead, label)
 
     # ---- the four things every search needs ----
+    def from_state(self, state):
+        """A copy of this problem whose search starts at `state` (for exact cost-to-go checks)."""
+        import copy
+        other = copy.copy(self)
+        other._initial = tuple(state)
+        return other
+
     def initial_state(self):
+        if self._initial is not None:
+            return self._initial
         fuel = None if self.fuel_idx is None else self.stack.initial_extras()[self.fuel_idx]
         return (self.start, self.bit.get(self.start, 0), fuel)
 
@@ -90,36 +100,56 @@ class DeliveryProblem:
 # ---------------------------------------------------------------------------------------
 # Reduced problems (so DLS / IDS can finish): one stop and a start only N moves away.
 # ---------------------------------------------------------------------------------------
-def reduced_config(cfg=None, n_moves=8, stop=None):
-    """Config for a reduced problem: ONE stop, start placed `n_moves` legal moves from it
-    (fewest-moves distance on the one-way graph), fuel rule off (a short trip never needs a
-    station, so the fuel twist could not bind). One-way streets and fragile cargo stay on;
-    the single stop is the fragile one. The start cell is picked with derived_rng."""
+def _bfs_moves(stack, source, reverse=False):
+    """Fewest-moves distance from `source` over the legal-move graph (reverse=True: distance TO source)."""
+    cells = component(C.INSTANCE.grid, source)
+    ex = stack.initial_extras()
+    adj = {c: [] for c in cells}
+    for c in cells:
+        for nxt, _, _ in stack.moves(c, ex, 0):
+            if reverse:
+                adj[nxt].append(c)
+            else:
+                adj[c].append(nxt)
+    dist, queue = {source: 0}, deque([source])
+    while queue:
+        v = queue.popleft()
+        for u in adj[v]:
+            if u not in dist:
+                dist[u] = dist[v] + 1
+                queue.append(u)
+    return dist
+
+
+def reduced_config(cfg=None, n_moves=8, stop=None, n_stops=1, gap_moves=3):
+    """Config for a reduced problem: the start is placed `n_moves` legal moves from the first stop
+    (fewest-moves distance on the one-way graph); with n_stops=2 a second stop is placed `gap_moves`
+    moves beyond the first. The fuel rule is off (a short trip never needs a station, so the fuel twist
+    could not bind). One-way streets and fragile cargo stay on; the FIRST stop is the fragile one.
+    Start and second stop are picked with derived_rng, so everything is reproducible."""
     cfg = cfg or C.DEFAULT
     stop = tuple(stop or cfg.stops[0])
     plain = cfg.with_(stops=(stop,), fragile_stop=stop, fuel_limit=False, return_to_depot=False)
     stack = build_stack(plain)
-    cells = component(C.INSTANCE.grid, stop)
-    reverse = {c: [] for c in cells}                      # reversed legal-move graph
-    ex = stack.initial_extras()
-    for c in cells:
-        for nxt, _, _ in stack.moves(c, ex, 0):
-            reverse[nxt].append(c)
-    dist, queue = {stop: 0}, deque([stop])                # BFS from the stop backwards
-    while queue:
-        v = queue.popleft()
-        for u in reverse[v]:
-            if u not in dist:
-                dist[u] = dist[v] + 1
-                queue.append(u)
+    dist = _bfs_moves(stack, stop, reverse=True)
     ring = sorted(c for c, d in dist.items() if d == n_moves)
     if not ring:
         raise ValueError(f"no cell is exactly {n_moves} moves from {stop}")
     start = ring[int(C.derived_rng(f"reduced:{n_moves}").integers(len(ring)))]
-    return plain.with_(start=start)
+    stops = (stop,)
+    if n_stops == 2:
+        ahead = _bfs_moves(stack, stop)
+        ring2 = sorted(c for c, d in ahead.items() if d == gap_moves and c != start)
+        if not ring2:
+            raise ValueError(f"no cell is exactly {gap_moves} moves after {stop}")
+        stops = (stop, ring2[int(C.derived_rng(f"reduced2:{n_moves}").integers(len(ring2)))])
+    elif n_stops != 1:
+        raise ValueError("reduced problems have 1 or 2 stops")
+    return plain.with_(start=start, stops=stops)
 
 
-def reduced_problem(cfg=None, n_moves=8, stop=None):
-    rc = reduced_config(cfg, n_moves, stop)
-    return DeliveryProblem.from_config(rc, label=f"reduced: 1 stop {rc.stops[0]}, start {rc.start} "
-                                                 f"({n_moves} moves away), fuel rule off")
+def reduced_problem(cfg=None, n_moves=8, stop=None, n_stops=1, gap_moves=3):
+    rc = reduced_config(cfg, n_moves, stop, n_stops, gap_moves)
+    stops_txt = f"{len(rc.stops)} stop{'s' if len(rc.stops) > 1 else ''} {', '.join(map(str, rc.stops))}"
+    return DeliveryProblem.from_config(rc, label=f"reduced: {stops_txt}, start {rc.start} "
+                                                 f"({n_moves} moves from the first stop), fuel rule off")

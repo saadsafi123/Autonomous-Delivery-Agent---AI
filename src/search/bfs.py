@@ -9,7 +9,7 @@ from collections import deque
 from src.search.common import DEFAULT_MAX_NODES, DEFAULT_MAX_SECONDS, Budget, Node, finish
 
 
-def bfs(problem, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS):
+def bfs(problem, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS, max_stored=None):
     budget = Budget(max_nodes, max_seconds)
     init = problem.initial_state()
     root = Node(init, None, 0, 0)
@@ -34,4 +34,6 @@ def bfs(problem, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS):
                 return finish("BFS", "solved", budget, expanded, generated, max(peak, len(visited)), node=child)
             queue.append(child)
         peak = max(peak, len(visited))
+        if max_stored is not None and peak > max_stored:
+            return finish("BFS", "memory_limit", budget, expanded, generated, peak)
     return finish("BFS", "no_solution", budget, expanded, generated, peak)

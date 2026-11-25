@@ -11,12 +11,12 @@ from src.search.common import DEFAULT_MAX_NODES, DEFAULT_MAX_SECONDS, Budget, fi
 from src.search.dfs_dls import Counters, depth_limited
 
 
-def ids(problem, max_depth=200, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS):
+def ids(problem, max_depth=200, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS, max_stored=None):
     budget, ctr = Budget(max_nodes, max_seconds), Counters()
     per_iteration = []                                   # (limit, expansions in that pass)
     for limit in range(max_depth + 1):
         before = ctr.expanded
-        out = depth_limited(problem, limit, budget, ctr, path_check=True)
+        out = depth_limited(problem, limit, budget, ctr, path_check=True, max_stored=max_stored)
         per_iteration.append((limit, ctr.expanded - before))
         if out[0] == "solved":
             return finish("IDS", "solved", budget, ctr.expanded, ctr.generated, ctr.peak_stored,
@@ -24,7 +24,7 @@ def ids(problem, max_depth=200, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT
         if out[0] == "exhausted":                        # finite space fully searched, no goal
             return finish("IDS", "no_solution", budget, ctr.expanded, ctr.generated, ctr.peak_stored,
                           iterations=per_iteration)
-        if out[0] in ("cap_nodes", "cap_time"):
+        if out[0] in ("cap_nodes", "cap_time", "memory_limit"):
             return finish("IDS", out[0], budget, ctr.expanded, ctr.generated, ctr.peak_stored,
                           depth=limit, iterations=per_iteration)
     return finish("IDS", "max_depth", budget, ctr.expanded, ctr.generated, ctr.peak_stored,

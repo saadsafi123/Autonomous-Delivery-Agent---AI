@@ -1,0 +1,6 @@
+# Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+states,edges,states_with_finite_hstar,states_no_completion,admissibility_violations,max_admissibility_violation,consistency_violations,max_consistency_violation,h_start,hstar_start,tight_states,mean_h_over_hstar,heuristic
+239919,576055,231660,8259,0,0.0000,0,0.0000,304,418,83980,0.7690,own (nearest+MST+farthest)
+239919,576055,231660,8259,0,0.0000,0,0.0000,304,418,100062,0.8036,own + refuel term
+239919,576055,231660,8259,0,0.0000,0,0.0000,50,418,60648,0.3195,baseline 1: 5 x Manhattan to nearest stop
+239919,576055,231660,8259,0,0.0000,0,0.0000,120,418,60648,0.3956,baseline 2: 5 x Manhattan to farthest stop

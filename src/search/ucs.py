@@ -10,7 +10,7 @@ import itertools
 from src.search.common import DEFAULT_MAX_NODES, DEFAULT_MAX_SECONDS, Budget, Node, finish
 
 
-def ucs(problem, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS):
+def ucs(problem, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS, max_stored=None):
     budget = Budget(max_nodes, max_seconds)
     init = problem.initial_state()
     tie = itertools.count()                      # FIFO tie-break => deterministic
@@ -34,4 +34,6 @@ def ucs(problem, max_nodes=DEFAULT_MAX_NODES, max_seconds=DEFAULT_MAX_SECONDS):
                 best[state] = ng
                 heapq.heappush(heap, (ng, next(tie), Node(state, node, ng, node.depth + 1)))
         peak = max(peak, len(best))
+        if max_stored is not None and peak > max_stored:
+            return finish("UCS", "memory_limit", budget, expanded, generated, peak)
     return finish("UCS", "no_solution", budget, expanded, generated, peak)

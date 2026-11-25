@@ -8,6 +8,7 @@ returns a SearchResult whose `status` says why it stopped:
   cutoff      (DLS) depth limit reached without finding a goal
   no_solution the whole reachable space was searched and no goal exists
   max_depth   (IDS) gave up at its maximum depth
+  memory_limit more than `max_stored` nodes had to be held in memory at once
 """
 from __future__ import annotations
 

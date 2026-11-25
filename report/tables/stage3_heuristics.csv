@@ -1,0 +1,7 @@
+# Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+heuristic,precompute_s,h_at_start,status,cost,moves,expanded,generated,search_s,peak_mem_kb,peak_stored
+UCS (h = 0),0.0000,0,solved,418,54,49335,119940,5.2479,11558.9062,52688
+"baseline 1: 5 x Manhattan, nearest stop",0.0000,50,solved,418,54,32918,80030,3.5010,7439.8125,36033
+"baseline 2: 5 x Manhattan, farthest stop",0.0000,120,solved,418,54,25010,59943,2.0298,5671.5703,27140
+own: nearest + MST + farthest,0.1142,304,solved,418,54,4355,11098,0.5069,1289.3828,5962
+own + refuel term,0.1076,304,solved,418,54,3064,7785,0.2795,823.0078,4475
