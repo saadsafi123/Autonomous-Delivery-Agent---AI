@@ -25,6 +25,19 @@ RESERVE_MAX_NODES = 40_000      # reserve plans that need more than this are aba
 BIG = 1e6                       # stands for "unreachable" inside evaluation sums
 
 
+def timed_context(cfg):
+    """(context, seconds to build it, was_cached). Used by the capacity sensitivity to report setup cost."""
+    import time
+    from src import config as C
+    base = C.Config()
+    key = cfg.with_(**{f: getattr(base, f) for f in NON_STRUCTURAL})
+    if key in _CACHE:
+        return _CACHE[key], 0.0, True
+    t0 = time.perf_counter()
+    _CACHE[key] = GameContext(key)
+    return _CACHE[key], time.perf_counter() - t0, False
+
+
 class ReserveFuelTwist(FuelTwist):
     """FuelTwist that also forbids dropping below `reserve` fuel unless the move enters a station.
     Only used by the replanner as a hedge against slips (a slip burns fuel the plan did not count on)."""
@@ -42,7 +55,7 @@ class ReserveFuelTwist(FuelTwist):
 
 # Config fields that do NOT change the world, the planner tables or the cached plans: contexts are shared across them
 # (so tuning weights or sweeping the slip probability does not rebuild the problem every time).
-NON_STRUCTURAL = ("slip_probability", "rival_type", "rival_depth", "rival_start", "window_size", "b1_factor",
+NON_STRUCTURAL = ("slip_probability", "rival_type", "rival_depth", "rival_max_stay", "rival_start", "window_size", "b1_factor",
                   "b2_factor", "wait_cost", "fuel_reserve", "max_turns", "w_heuristic", "w_rival", "w_fuel",
                   "w_fragile", "w_mobility", "fuel_margin")
 

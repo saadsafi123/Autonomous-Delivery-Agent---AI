@@ -17,7 +17,7 @@ What "good" means, in priority order:
 - **One-way streets:** 314 of 1256 road pairs (25.0%) can be driven in one direction only. The map stays strongly connected, so every stop is reachable from everywhere, but legal routes can be much longer than the straight line (for example (32,13) to (32,14) is 5 on the map but 80 by legal route, in plain terrain cost).
 - **Charging stations:** the depot plus 5 stations at (12,19), (14,29), (18,24), (20,20), (25,8).
 - **Stochastic movement:** each move slips with probability 0.20.
-- **Rival:** a blocker (search depth 5) that moves one cell per turn on the same grid, same blocked cells and one-way streets, must move every turn and cannot enter the agent's cell (and the agent cannot enter its cell). Start cell: a seeded cell on the agent's no-rival route (`Config.rival_start` overrides). It maximises the agent's cost. Full rules: `docs/rival.md`.
+- **Rival:** a blocker (search depth 5) that moves one cell per turn on the same grid, same blocked cells and one-way streets, may stand still at most `Config.rival_max_stay` consecutive turns (default 2; 0 = must move, unlimited = may park) and cannot enter the agent's cell (and the agent cannot enter its cell). Start cell: a seeded cell on the agent's no-rival route (`Config.rival_start` overrides). It maximises the agent's cost. Full rules: `docs/rival.md`.
 - **Fragile cargo (third twist):** one stop's parcel (default (21,24), picked with `derived_rng("fragile")`) is fragile. Until it is delivered, entering mud or ford costs 2x. This changes the cost function only (no extra fuel, no extra state). With it on (the default) our optimal tour costs 418; with it off (twist off) it costs 359.
 
 ## Actuators
@@ -46,4 +46,6 @@ What "good" means, in priority order:
 ## Part C update (rival game, slips)
 - **Slip rule:** the agent's intended move happens with probability 0.80; otherwise it enters a uniformly random OTHER legal neighbour, pays that cell's cost, burns its terrain cost in fuel (a station still refuels, a stop still delivers). No other legal neighbour = no slip. Search assumes slip-free moves; the agent replans after each slip.
 - **Performance measure, Part C:** win = all stops delivered within B1 = 1.25 x 418; draw = delivered within B2 = 2 x 418; loss = over B2, stranded without fuel, or timeout. Measured over 30+ seeded games per configuration with 95 % Wilson intervals (`report/tables/stage4_games.md`).
+- **Rival patience:** bounded so that the rival can really delay the agent (a forever-parked blocker would create deadlocks nobody can solve, a must-move one is harmless). Same rule in the game search and in the simulator; see docs/rival.md.
+- **Fuel reserve:** the replanner keeps `Config.fuel_reserve` (chosen 30, on tuning seeds) units of fuel unspent between stations; loss causes are reported as fuel / deadlock / budget.
 - **Percepts:** the rival's cell is only used by the search inside the window; the evaluation uses the agent's fuel gauge and the delivered set as well.

@@ -17,6 +17,7 @@ from src.game.stage4 import mean_ci, node_counts, sample_positions, wilson
 from src.sim import GameAgent, NaiveAgent, World, classify, rival_start_for, run_episode
 
 CFG = C.DEFAULT
+CFG0 = CFG.with_(fuel_reserve=0.0)       # plain slip-free plan (the default fuel reserve makes plans longer than 418)
 
 
 @pytest.fixture(scope="module")
@@ -167,7 +168,7 @@ def test_default_weights_are_the_best_tuning_row():
 
 # ------------------------------------------------------------ slips
 def test_slip_zero_reaches_optimum_without_rival():
-    r = run_episode(CFG, GameAgent, slip=0.0, with_rival=False)
+    r = run_episode(CFG0, GameAgent, slip=0.0, with_rival=False)
     assert r.reason == "delivered" and r.cost == get_context(CFG).optimal_cost and r.slips == 0 and r.replans == 0
 
 
@@ -220,14 +221,14 @@ def test_replan_after_every_slip():
 
 
 def test_game_agent_and_naive_agree_when_nothing_disturbs_them():
-    a = run_episode(CFG, GameAgent, slip=0.0, with_rival=False)
-    b = run_episode(CFG, NaiveAgent, slip=0.0, with_rival=False)
+    a = run_episode(CFG0, GameAgent, slip=0.0, with_rival=False)
+    b = run_episode(CFG0, NaiveAgent, slip=0.0, with_rival=False)
     assert a.cost == b.cost == get_context(CFG).optimal_cost
 
 
 def test_rival_blocks_a_cell_and_agent_waits_or_detours():
     path = get_context(CFG).optimal_path
-    r = run_episode(CFG, GameAgent, rival_start=path[10], slip=0.0, seed_tag="t:blk")
+    r = run_episode(CFG0.with_(rival_max_stay=0), GameAgent, rival_start=path[10], slip=0.0, seed_tag="t:blk")
     assert r.reason == "delivered" and r.cost >= get_context(CFG).optimal_cost
 
 
@@ -274,9 +275,76 @@ def test_thirty_games_run_and_are_reproducible():
 @pytest.mark.slow
 def test_live_changes_rerun_without_fuel_rule_and_with_other_slip_and_stops():
     """Viva scenario: flip a twist flag / change slip / move a stop and everything still runs."""
-    c1 = CFG.with_(fuel_limit=False)
+    c1 = CFG0.with_(fuel_limit=False)
     r1 = run_episode(c1, GameAgent, slip=0.0, with_rival=False)
     assert r1.reason == "delivered" and r1.cost == get_context(c1).optimal_cost and r1.fuel_left is None
     c2 = CFG.with_(stops=((27, 23), (14, 24)), slip_probability=0.5)
     r2 = run_episode(c2, GameAgent, rival_start=rival_start_for(c2, "live"), seed_tag="live")
     assert r2.delivered <= 2 and r2.reason in ("delivered", "stranded", "over_budget", "timeout")
+
+
+# ------------------------------------------------------------ bounded rival patience (Stage 4b)
+def test_rival_stay_children_respect_the_limit(ctx):
+    (pos, mask, fuel), wp, rival = sample_positions(CFG, 3, tag="test_stay")[0]
+    for limit in (0, 1, 2):
+        c = CFG.with_(rival_max_stay=limit)
+        g = WindowGame(ctx, c, pos, mask, fuel, wp, rival)
+        for stay in range(limit + 2):
+            kids = g.children(g.root(pos, rival, 1, fuel, mask, stay))
+            stays = [k for k in kids if k[0] == rival]
+            assert bool(stays) == (stay < limit)                       # may stand still only while under the limit
+            assert all(k[1][6] == (stay + 1 if k[0] == rival else 0) for k in kids if k[0] is not None)
+
+
+def test_minimax_alphabeta_agree_with_patience_counter(ctx):
+    for limit in (0, 1, 2, C.UNLIMITED_STAY):
+        c = CFG.with_(rival_max_stay=limit)
+        for (pos, mask, fuel), wp, rival in sample_positions(CFG, 5, tag="test_stay2"):
+            for stay in (0, 1):
+                g = WindowGame(ctx, c, pos, mask, fuel, wp, rival, ordering="own")
+                for turn in (0, 1):
+                    root = g.root(pos, rival, turn, fuel, mask, stay)
+                    assert minimax(g, root, 4)[0] == alphabeta(g, root, 4)[0]
+
+
+@pytest.mark.parametrize("limit", [0, 1, 2])
+def test_simulated_rival_never_exceeds_its_stay_limit(limit):
+    path = get_context(CFG).optimal_path
+    seen = 0
+    for i, start in enumerate((path[10], path[20], path[30])):
+        r = run_episode(CFG.with_(rival_max_stay=limit), GameAgent, rival_start=start, slip=0.0, seed_tag=f"t:stay{i}")
+        seen = max(seen, r.max_stay_seen)
+        assert r.max_stay_seen <= limit
+    if limit == 0:
+        assert seen == 0
+
+
+def test_world_forces_rival_to_move_after_limit(ctx):
+    import numpy as np
+    w = World(ctx, (24, 14), np.random.default_rng(0), 0.0, 8.0, 2)
+    w.pos = (29, 15)
+    for _ in range(2):
+        w.rival_step((24, 14))
+    assert w.rival == (24, 14) and w.rival_stay == 2
+    w.rival_step((24, 14))                       # third stay is refused: it must move
+    assert w.rival != (24, 14) and w.rival_stay == 0
+
+
+def test_loss_cause_rules():
+    from src.sim import EpisodeResult, loss_cause
+    mk = lambda outcome, reason, turns, waits: EpisodeResult(outcome, reason, 0, turns, 0, waits, 0, 0, 0, 0, None)  # noqa: E731
+    assert loss_cause(mk("win", "delivered", 50, 0)) is None
+    assert loss_cause(mk("loss", "stranded", 50, 40)) == "fuel"
+    assert loss_cause(mk("loss", "over_budget", 100, 60)) == "deadlock"
+    assert loss_cause(mk("loss", "over_budget", 100, 10)) == "budget"
+
+
+def test_default_fuel_reserve_is_the_chosen_one():
+    best = Path(__file__).resolve().parents[1] / "report" / "tables" / "stage4_reserve_best.json"
+    if not best.exists():
+        pytest.skip("reserve tuning table not generated yet")
+    assert CFG.fuel_reserve == json.loads(best.read_text())["fuel_reserve"]
+
+
+def test_stay_limit_config_values():
+    assert CFG.rival_max_stay == 2 and C.UNLIMITED_STAY >= 10 ** 6

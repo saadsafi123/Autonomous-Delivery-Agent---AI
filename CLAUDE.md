@@ -79,7 +79,7 @@ Run the full test suite before every commit. Never commit .env or API keys.
 Keep CLAUDE.md up to date as we go. At the end of every stage, update the Status section below with the current status (stages done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
 
 ## Status (update at the end of every stage, commit together with the stage)
-Last updated: end of Stage 4. Tests: 181 passing (172 fast in ~95 s with -m "not slow", 9 slow; full suite ~205 s).
+Last updated: end of Stage 4b. Tests: 190 passing (python -m pytest -q tests, ~240 s; -m "not slow" skips the heavy ones).
 
 Stages done
 - Stage 0: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/explain_stage0.md.
@@ -107,16 +107,20 @@ Key numbers (all three twists on, fuel on)
 - IDS vs A*, budget 4 x (depth+1): IDS always fits (10 to 42 stored) and is depth-optimal; UCS, BFS and A* with the baseline
   heuristic exceed it; A* with own h never does (11 to 62), but IDS expands about 1000x more nodes at depth 20.
 
-Stage 4 numbers (python -m src.game.stage4, ~12 min; --quick for development)
-- Pruning, depth 5, 24 positions: Minimax 8,604 nodes; Alpha-Beta default order 3,140 (63.5 % saved); our ordering 2,294 (73.3 %);
-  worst order 6,241 (27.5 %). Same value everywhere. Depths 2/3/4 with our ordering: 25.4 / 43.2 / 62.8 % saved.
-- Tuning (48 sets, 12 tuning games, slip 0.20): best (w_rival, w_fuel, w_fragile, w_mobility) = (1, 0.5, 1, 0); fragile weight is essential,
-  mobility 3 hurts, rival/fuel weights tie. Defaults in Config; test checks they equal stage4_tuning_best.json.
-- Games (30 each, eval seeds, B1 = 522.5, B2 = 836): alpha-beta vs blocker slip 0.20: win 0 / draw 13 / loss 87 % (87 % stranded);
-  slip 0: 100 % win (naive agent identical); slip 0.05: 67 / 7 / 27 %; blocker that may stand still, slip 0: 40 % win, 60 % loss.
-- Slip sweep (no rival): replans = slips (once per slip); delivered 100 / 73 / 53 / 7 / 0 / 0 % at slip 0 / .05 / .1 / .2 / .35 / .5;
-  real cost when delivered 506 (+21 %) at .05, 550 (+32 %) at .1, 615 (+47 %) at .2 vs plan 418. Cause: only 14 fuel units of slack.
-  fuel_reserve 20 helps at slip 0.1 (77 % delivered) but not at 0.2.
+Stage 4 / 4b numbers (python -m src.game.stage4, ~24 min; --quick ~80 s for development)
+- Pruning, depth 5, 24 positions, rival patience 2: Minimax 17,044 nodes; Alpha-Beta default order 4,416 (74.1 % saved); our ordering 2,639 (84.5 %);
+  worst order 11,558 (32.2 %). Same value everywhere. (Stage 4 with a must-move rival: 8,604 / 73.3 %.)
+- Weight tuning (48 sets, 12 tuning games, slip 0.20, patience 2): best (w_rival, w_fuel, w_fragile, w_mobility) = (6, 1, 1, 0). Every set lost all
+  12 tuning games, so weights are weakly determined (fragile = 1 and mobility = 0 are the clear patterns).
+- Fuel reserve chosen on tuning seeds from {0,10,20,30}: 30 (fewer strandings, 0 deliveries in all rows). Defaults in Config; tests check weights and reserve
+  equal report/tables/stage4_tuning_best.json and stage4_reserve_best.json.
+- Does game search help? NO. Slip 0.20, 30 games, rival patience {0, 2, unlimited}, reserve {0, 30}: naive and alpha-beta have the same win/draw/loss in all six
+  settings (0 wins; 87-100 % losses), AB better in 0 of 180 paired games, worse in 1. Losses at slip 0.20: 66-92 % fuel (patience 0/2); unlimited patience 79-83 % deadlock.
+- Robustness (slip 0/0.05/0.10/0.20, patience 2): wins 40/23/3/0 % at reserve 0, 37/27/0/0 % at reserve 30; reserve lowers the stranded share (0.63 -> 0.53 at 0.20)
+  but raises cost; at slip 0, 57 % of games are lost, all deadlocks (agent waits while the rival oscillates). Known failure, not tuned away.
+- Sensitivity (not main results): budgets B1 {1.25,1.5,2.0} x B2 {2,3}: slip 0.20 stays at 97 % losses for every pair; B2 = 3 at slip 0.05 turns 17 points of losses into draws.
+  Capacity 160/200/240 at slip 0.20: optimum 418/407/407, states 239,919/406,698/605,109, A* expansions 3,064/4,257/6,600, 0 wins in all; fuel share of losses 66 -> 37 %.
+- Slip sweep (no rival): replans = slips; delivered 100/70/53/3/0/0 % at slip 0/.05/.1/.2/.35/.5; real cost 483 (+16 %) at .05, 550 (+32 %) at .1. Cause: 14 fuel units of slack.
 
 Files and modules
 - src/config.py, src/world.py, src/heuristics.py, src/twists/{base,graph,one_way,fuel,third,build,verify}.py
@@ -141,20 +145,22 @@ Decisions
 - Memory budget for IDS vs A* is a formula, 4 x (depth + 1) stored nodes, fixed before looking at results.
 - Dependencies installed in .venv: numpy, scipy, pandas, matplotlib, pytest only.
 
-Decisions (Stage 4)
+Decisions (Stage 4 and 4b)
 - Utility = minus estimated cost, agent = MAX. Depth = plies; agent and rival both search rival_depth (5).
 - Waypoints (next delivery or station of the A* plan) steer the window game; replan with A* after every slip (memoised in GameContext).
 - Slip: random OTHER legal neighbour (not rival cell, fuel payable), pays that cell's cost and fuel; no alternative = no slip.
-- Agent may WAIT (wait_cost 8, no fuel); rival must move (rival_may_stay=False) because a parking blocker stops the agent completely.
-- Outcome budgets are multiples of the slip-free optimum 418, so wins are rare at slip 0.20 by construction.
-- Optional fuel_reserve hedge (ReserveFuelTwist) in the replanner, default 0.
-- Tuning at the instance slip with a graded objective (undelivered stops penalised); tie-break fewer losses, more active features, grid order.
-- get_context() shares one context across NON_STRUCTURAL config fields (slip, weights, window...).
+- Agent may WAIT (wait_cost 8, no fuel). Rival patience: rival_max_stay (default 2; 0 = must move; UNLIMITED_STAY = may park). Same counter in game state
+  (state[6]) and in World. Reason: parked-forever = unsolvable deadlock, must-move = harmless.
+- Outcome budgets are multiples of the slip-free optimum 418 (B1 1.25, B2 2.0), so wins are rare at slip 0.20 by construction.
+- Loss causes fixed in advance: fuel (stranded) > deadlock (waits >= 50 % of turns) > budget.
+- fuel_reserve (ReserveFuelTwist) is an agent feature, default 30 (chosen on tuning seeds). Tests that need the plain 418 plan use CFG0 (reserve 0).
+- Tuning at the instance slip with a graded objective (undelivered stops penalised); tie-break fewer losses, more active features, grid order; reserve ties -> smaller.
+- get_context() shares one context across NON_STRUCTURAL config fields (slip, weights, window, patience, reserve...); capacity is structural.
 - Pytest: use .venv/Scripts/python.exe -m pytest; heavy tests marked slow.
 
 Open items / next
 - Stage 5 (next): LLM dispatcher (Gemini, >= 3 tools incl. check_fragile_exposure, 20 requests, validator, traces).
 - Later: Streamlit UI, experiments (30 scenarios per config, CI, ablation, failure analysis), run_all.py, README, IEEE report (8-10 pages), ethics paragraph.
-- Known weak spots to mention in the report: the must-move blocker is harmless (game agent = naive agent); a parked blocker defeats both agents
+- Known weak spots to mention in the report: game search never beats the naive agent; with patience 2 the agent deadlocks in 57 % of slip-0 games (waits while the rival oscillates); a parked blocker defeats both agents
   (no global replan around a blocked cell); slip 0.20 strands 87-93 % of runs because the optimal plan has 14 fuel units of slack.
 - Part C done: reduced game, Minimax, Alpha-Beta + own ordering, slips + replanning report, own evaluation + tuning, 30+ games with CIs.

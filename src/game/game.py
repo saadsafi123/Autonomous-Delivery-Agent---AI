@@ -1,9 +1,10 @@
 """The reduced two-player game: a local window around the agent.  Rules and justification: docs/rival.md.
 
-State = (agent_cell, rival_cell, turn, g, fuel, mask)      turn 0 = agent to move (MAX), 1 = rival (MIN)
+State = (agent_cell, rival_cell, turn, g, fuel, mask, rival_stay)      turn 0 = agent to move (MAX), 1 = rival (MIN)
   * Only cells inside the window can be entered (by either player); real terrain costs, one-way edges,
     blocked cells and the fragile surcharge apply (they come from GameContext.moves0).
-  * Neither player may enter the other's cell. The rival must move (it passes only if it has no legal move);
+  * Neither player may enter the other's cell. The rival may stand still at most Config.rival_max_stay consecutive turns
+    (state[6] counts them; 0 = must move); it passes without cost to the counter only if it has no legal move;
     the agent may also WAIT in place (cost Config.wait_cost, no fuel), otherwise a blocker could trap it.
   * The agent moves toward its current WAYPOINT (next delivery or charging station of its plan).
     The game ends when the agent stands on the waypoint, or when the depth limit is reached.
@@ -98,9 +99,10 @@ class WindowGame:
         return path
 
     # ---- the game interface ----
-    def root(self, agent, rival, turn=0, fuel=None, mask=None):
+    def root(self, agent, rival, turn=0, fuel=None, mask=None, stay=0):
+        """stay = how many consecutive turns the rival has already stood still (patience counter)."""
         return (tuple(agent), None if rival is None else tuple(rival), turn, 0, fuel,
-                self.mask0 if mask is None else mask)
+                self.mask0 if mask is None else mask, stay)
 
     def is_max(self, state):
         return state[2] == 0
@@ -110,7 +112,7 @@ class WindowGame:
 
     def children(self, state):
         """[(move, child_state)] in the order given by self.ordering ("default" | "own" | "reverse")."""
-        apos, rpos, turn, g, fuel, mask = state
+        apos, rpos, turn, g, fuel, mask, stay = state
         out = []
         if turn == 0:
             for nxt, cost, terr in self.adj(apos, mask):
@@ -122,18 +124,18 @@ class WindowGame:
                     continue
                 else:
                     nf = self.capacity if nxt in self.stations else fuel - terr
-                out.append((nxt, (nxt, rpos, 1, g + cost, nf, mask | self.ctx.bit.get(nxt, 0))))
+                out.append((nxt, (nxt, rpos, 1, g + cost, nf, mask | self.ctx.bit.get(nxt, 0), stay)))
             # waiting is a legal move (costs wait_cost, burns no fuel): it lets the agent out of a parity dance
-            out.append((apos, (apos, rpos, 1, g + self.cfg.wait_cost, fuel, mask)))
+            out.append((apos, (apos, rpos, 1, g + self.cfg.wait_cost, fuel, mask, stay)))
         else:
             if rpos is not None:
                 for nxt, _, _ in self.adj(rpos, 0):
                     if nxt != apos:
-                        out.append((nxt, (apos, nxt, 0, g, fuel, mask)))
-                if self.cfg.rival_may_stay:                      # standing still is a move label equal to its own cell
-                    out.append((rpos, (apos, rpos, 0, g, fuel, mask)))
-            if not out:
-                out.append((None, (apos, rpos, 0, g, fuel, mask)))
+                        out.append((nxt, (apos, nxt, 0, g, fuel, mask, 0)))        # moving resets the patience counter
+                if stay < self.cfg.rival_max_stay:               # bounded patience: standing still is a move whose label is its own cell
+                    out.append((rpos, (apos, rpos, 0, g, fuel, mask, stay + 1)))
+            if not out:                                          # forced pass (no legal move): not a choice, counter unchanged
+                out.append((None, (apos, rpos, 0, g, fuel, mask, stay)))
         if self.ordering != "default" and len(out) > 1:
             out.sort(key=self._order_key(turn, apos, g))
             if self.ordering == "reverse":
@@ -149,7 +151,7 @@ class WindowGame:
 
     # ---- evaluation ----
     def features(self, state):
-        apos, rpos, _, _, fuel, mask = state
+        apos, rpos, _, _, fuel, mask, _ = state
         n_moves = sum(1 for m in self.adj(apos, mask) if m[0] != rpos)
         return (self.d_wp.get(apos, BIG),
                 E.rival_feature(self.dp, rpos),

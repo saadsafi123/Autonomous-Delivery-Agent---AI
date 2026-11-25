@@ -30,13 +30,15 @@ from src.game.minimax import SearchStats
 class World:
     """Physical state of one episode."""
 
-    def __init__(self, ctx, rival_start, rng, slip, wait_cost):
+    def __init__(self, ctx, rival_start, rng, slip, wait_cost, max_stay=0):
         self.ctx, self.rng, self.slip = ctx, rng, slip
         self.wait_cost = wait_cost
         self.pos, self.mask, self.fuel = ctx.problem.initial_state()
         self.rival = tuple(rival_start) if rival_start is not None else None
         self.cost = 0
         self.turns = self.slips = self.waits = 0
+        self.max_stay = max_stay
+        self.rival_stay = self.max_stay_seen = 0
 
     def legal(self):
         """[(next_cell, step_cost, new_fuel)] the agent could physically do now (rival's cell excluded)."""
@@ -74,8 +76,20 @@ class World:
         return outcome
 
     def rival_step(self, nxt):
-        if nxt is not None and nxt != self.pos and nxt in self.ctx.neighbours(self.rival):
-            self.rival = nxt
+        """Move the rival (nxt = a neighbour), let it stand still (nxt = its own cell) or pass (None).
+        Standing still is allowed for at most max_stay consecutive turns; beyond that it is forced to move."""
+        if nxt is None:
+            return
+        legal = [n for n in self.ctx.neighbours(self.rival) if n != self.pos]
+        if nxt == self.rival and self.rival_stay < self.max_stay:
+            self.rival_stay += 1
+            self.max_stay_seen = max(self.max_stay_seen, self.rival_stay)
+            return
+        if nxt not in legal:                      # over the patience limit (or an illegal wish): take the first legal move
+            if not legal:
+                return                            # boxed in: forced pass
+            nxt = legal[0]
+        self.rival, self.rival_stay = nxt, 0
 
     def delivered_all(self):
         return self.mask == self.ctx.full_mask
@@ -209,7 +223,7 @@ class BlockerRival:
         game = WindowGame(self.ctx, self.cfg, world.pos, world.mask, world.fuel, wp, world.rival, ordering="own")
         if world.rival in game.cells:
             st = SearchStats()
-            root = game.root(world.pos, world.rival, 1, world.fuel, world.mask)
+            root = game.root(world.pos, world.rival, 1, world.fuel, world.mask, world.rival_stay)
             _, move = alphabeta(game, root, self.cfg.rival_depth, stats=st)
             self.nodes += st.nodes
             return move
@@ -235,7 +249,22 @@ class EpisodeResult:
     agent_nodes: int = 0
     rival_nodes: int = 0
     min_fuel: float | None = None
+    max_stay_seen: int = 0        # longest run of consecutive turns the rival stood still
     trace: list = field(default_factory=list)
+
+
+def loss_cause(r):
+    """Why a game was lost (None if it was not). Fixed in advance, checked in this order:
+    fuel     = the agent was stranded (tank cannot reach any station or undelivered stop);
+    deadlock = not stranded, and at least half of the agent's turns were spent waiting;
+    budget   = everything else (delivered or not, but over budget B2 / out of turns)."""
+    if r.outcome != "loss":
+        return None
+    if r.reason == "stranded":
+        return "fuel"
+    if r.turns and r.waits >= 0.5 * r.turns:
+        return "deadlock"
+    return "budget"
 
 
 def classify(ctx, cfg, cost, delivered_all):
@@ -253,7 +282,7 @@ def run_episode(cfg, agent_cls=GameAgent, rival_start=None, slip=None, seed_tag=
     ctx = get_context(cfg)
     slip = cfg.slip_probability if slip is None else slip
     rng = C.derived_rng(f"slip:{seed_tag}")
-    world = World(ctx, rival_start if with_rival else None, rng, slip, cfg.wait_cost)
+    world = World(ctx, rival_start if with_rival else None, rng, slip, cfg.wait_cost, cfg.rival_max_stay)
     agent = agent_cls(ctx, cfg, **agent_kw)
     rival = BlockerRival(ctx, cfg)
     agent.reset(world)
@@ -285,7 +314,7 @@ def run_episode(cfg, agent_cls=GameAgent, rival_start=None, slip=None, seed_tag=
     return EpisodeResult(classify(ctx, cfg, world.cost, delivered), reason, world.cost, world.turns, world.slips,
                          world.waits, agent.replans, agent.plan_changes, agent.infeasible_replans,
                          bin(world.mask).count("1"), world.fuel, getattr(agent, "nodes", 0), rival.nodes,
-                         min_fuel, log)
+                         min_fuel, world.max_stay_seen, log)
 
 
 def rival_start_for(cfg, tag):

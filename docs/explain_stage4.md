@@ -1,7 +1,7 @@
 # Stage 4 explained: the rival, the game search, slips (Part C)
 
 Rules and justification live in [rival.md](rival.md). This file explains the code file by file, gives the numbers and the viva questions.
-Everything below was produced by `python -m src.game.stage4` (about 12 minutes; `--quick` takes 30 s and writes to `report/quick/`).
+Everything below was produced by `python -m src.game.stage4` (about 24 minutes; `--quick` takes about 80 s and writes to `report/quick/`).
 
 ## The idea in five lines
 1. A* (Part B) plans the whole delivery tour assuming nothing goes wrong. We cut it into **waypoints** (the next delivery or charging station).
@@ -32,80 +32,102 @@ Textbook recursion written from scratch on the game interface above; they count 
 ### `src/sim.py`: the stochastic simulator and the agents
 * `World` is the physical truth: position, delivered set, fuel, rival cell, cost. `agent_step(intended)` applies the slip rule (see rival.md section 5) and returns `ok` / `slip` / `wait`.
 * `PlanAgent` keeps the A* plan and its waypoints, **replans after every slip** (`on_slip`), and also when the plan runs dry or the tank cannot reach the next waypoint. `GameAgent` picks each move by Alpha-Beta in the window; `NaiveAgent` just follows the A* path and waits when the rival stands on it (our baseline).
-* `BlockerRival` plays Alpha-Beta as MIN inside the window and walks toward the agent outside it.
+* `BlockerRival` plays Alpha-Beta as MIN inside the window and walks toward the agent outside it; `World.rival_step` enforces the patience limit.
 * `run_episode` plays one full game (agent moves, then rival), ends on delivery, stranding, budget B2 or `max_turns`, and `classify` turns the cost into win / draw / loss. `rival_start_for` draws the seeded rival start.
 
 ### `src/game/stage4.py`: the experiments
 `node_counts`, `tuning`, `games`, `slip_study`, plus Wilson and mean-CI helpers and table/figure writers (all stamped).
 
-## The numbers (full run)
+## What changed in Stage 4b (design fixed before looking at results)
 
-**Pruning** (24 seeded positions, sum of nodes; all four searches return the same value in every position):
+* **Bounded rival patience** (`Config.rival_max_stay`, default 2; 0 = must move; `UNLIMITED_STAY` = may park). The game state has a 7th element, the number of consecutive turns the rival has stood still; `WindowGame.children` offers the "stay" move only while that counter is below the limit and resets it on a move. `World.rival_step` keeps the same counter and forces a move once the limit is hit, so the search and the simulator obey one rule. Tests: the rival never exceeds its limit (limits 0, 1, 2), Minimax and Alpha-Beta still agree with the counter in the state.
+* **Fuel reserve as an agent feature**, chosen on tuning seeds (grid 0, 10, 20, 30), evaluated once on evaluation seeds at slip 0, 0.05, 0.10, 0.20. **Loss causes** (`fuel`, `deadlock`, `budget`) in every games table.
+* **Sensitivity tables** for the budgets and the tank size (labelled sensitivity; the primary definition stays B1 = 1.25, B2 = 2.0, capacity 160).
+* The weights were re-tuned once under the new default rival (announced beforehand). Defaults are now (w_h, w_rival, w_fuel, w_fragile, w_mobility) = (1, 6, 1, 1, 0) and fuel_reserve = 30. Because the default reserve changes plans (a reserve-30 plan costs more than 418 even without slips), tests that assert "cost = 418" use `CFG0`, the same config with reserve 0.
+
+## The numbers (full run, `python -m src.game.stage4`, about 24 minutes)
+
+**Pruning** (24 seeded positions, rival patience 2; all four searches return the same value in every position):
 
 | depth | Minimax | AB default order | AB our order | AB worst order |
 |---|---|---|---|---|
-| 2 | 311 | 257 (17.4 %) | 232 (25.4 %) | 306 (1.6 %) |
-| 3 | 1,028 | 693 (32.6 %) | 584 (43.2 %) | 983 (4.4 %) |
-| 4 | 2,667 | 1,279 (52.0 %) | 991 (62.8 %) | 2,144 (19.6 %) |
-| 5 | 8,604 | 3,140 (63.5 %) | 2,294 (73.3 %) | 6,241 (27.5 %) |
+| 2 | 400 | 300 (25.0 %) | 255 (36.3 %) | 389 (2.7 %) |
+| 3 | 1,446 | 809 (44.1 %) | 629 (56.5 %) | 1,358 (6.1 %) |
+| 4 | 4,821 | 1,733 (64.1 %) | 1,152 (76.1 %) | 3,587 (25.6 %) |
+| 5 | 17,044 | 4,416 (74.1 %) | 2,639 (84.5 %) | 11,558 (32.2 %) |
 
-At the rival's depth 5 our ordering saves **73 %** of the nodes (default order 64 %, worst order 28 %). Savings grow with depth. (`report/tables/stage4_nodes.md`, figure `stage4_nodes.png`.)
+(The rival now has an extra "stay" move, so the tree is bigger than in Stage 4 (8,604 at depth 5) and pruning saves more.) `stage4_nodes.md`.
 
-**Tuning** (48 weight sets, 12 tuning games each, tuning seeds): best weights (w_rival, w_fuel, w_fragile, w_mobility) = (1, 0.5, 1, 0); without the fragile feature the score is 1100 to 1340 vs 1040; mobility = 3 hurts. (`stage4_tuning.md`)
+**Does game search help?** (slip 0.20, 30 games, same seeds for both agents, `stage4_patience.md`, figure `stage4_patience.png`)
 
-**Games** (30 per row, evaluation seeds, optimum 418, B1 = 522.5, B2 = 836; `stage4_games.md`, `stage4_games.png`):
+| reserve | rival patience | naive: win / draw / loss | alpha-beta: win / draw / loss | AB better / worse in games |
+|---|---|---|---|---|
+| 0 | 0 (must move) | 0 / 13 / 87 % | 0 / 13 / 87 % | 0 / 0 |
+| 0 | 2 | 0 / 3 / 97 % | 0 / 3 / 97 % | 0 / 0 |
+| 0 | unlimited | 0 / 3 / 97 % | 0 / 3 / 97 % | 0 / 0 |
+| 30 | 0 | 0 / 13 / 87 % | 0 / 10 / 90 % | 0 / 1 |
+| 30 | 2 | 0 / 3 / 97 % | 0 / 3 / 97 % | 0 / 0 |
+| 30 | unlimited | 0 / 0 / 100 % | 0 / 0 / 100 % | 0 / 0 |
 
-| configuration | win | draw | loss |
-|---|---|---|---|
-| alpha-beta vs blocker, slip 0.20 (the instance) | 0 % [0, 11] | 13 % [5, 30] | 87 % [70, 95] |
-| alpha-beta vs blocker, slip 0 | 100 % [89, 100] | 0 | 0 |
-| naive vs blocker, slip 0 | 100 % [89, 100] | 0 | 0 |
-| alpha-beta vs blocker, slip 0.05 | 67 % [49, 81] | 7 % | 27 % [14, 45] |
-| naive vs blocker, slip 0.05 | 67 % [49, 81] | 7 % | 27 % |
-| alpha-beta vs blocker that may stand still, slip 0 | 40 % [25, 58] | 0 | 60 % [42, 75] |
+**Answer: no, the game search does not help in this setting.** In every one of the six settings the two agents have the same win/draw/loss (confidence intervals are the same width as in any 30-game row, e.g. 0 wins = [0, 11] %), and the alpha-beta agent was better in none of the 180 paired games and worse in one. The reason is that at slip 0.20 the outcome is decided by fuel and by waiting, not by local path choices: 66 to 92 % of the losses are fuel strandings (reserve 0, patience 0 or 2), and with an unlimited-patience rival 79 to 83 % are deadlocks, which neither agent can leave because neither can plan around a parked blocker outside its 7x7 window. Where it might help (slip 0 or 0.05, where the rival is the main obstacle) it still does not: see the robustness table, where the same agent is stuck in deadlocks at slip 0.
 
-**What these numbers say, honestly.**
-* With the specified blocker (it must move every turn) the rival costs us almost nothing: mean 420 vs 418, 0.2 waits per game. A rival that has to move cannot hold a cell, and waiting 8 units is cheap. So **Alpha-Beta and the naive plan follower give identical results**; the game search did not beat the naive baseline against this rival.
-* A blocker that may stand still does hurt (40 % win, 60 % loss): a parked blocker on a one-way chokepoint stops the agent, and neither agent can see a detour outside its window.
-* The big effect is **slips**, not the rival (next section).
+**Fuel-aware robustness** (`stage4_robust.md`, `stage4_robust.png`; reserve 30 chosen on tuning seeds; rival patience 2; evaluation seeds):
 
-**Slips** (no rival, 30 runs per row; `stage4_slip.md`, `stage4_slip.png`):
+| slip | reserve | win | draw | loss | losses: fuel / deadlock / budget % | stranded share |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 40 % [25, 58] | 3 % | 57 % [39, 73] | 0 / 100 / 0 | 0.00 |
+| 0 | 30 | 37 % [22, 54] | 7 % | 57 % [39, 73] | 0 / 88 / 12 | 0.00 |
+| 0.05 | 0 | 23 % [12, 41] | 3 % | 73 % [56, 86] | 36 / 50 / 14 | 0.27 |
+| 0.05 | 30 | 27 % [14, 44] | 7 % | 67 % [49, 81] | 35 / 40 / 25 | 0.23 |
+| 0.10 | 0 | 3 % [1, 17] | 13 % | 83 % [66, 93] | 40 / 28 / 32 | 0.33 |
+| 0.10 | 30 | 0 % [0, 11] | 7 % | 93 % [79, 98] | 25 / 14 / 61 | 0.23 |
+| 0.20 | 0 | 0 % [0, 11] | 3 % | 97 % [83, 99] | 66 / 17 / 17 | 0.63 |
+| 0.20 | 30 | 0 % [0, 11] | 3 % | 97 % [83, 99] | 55 / 17 / 28 | 0.53 |
 
-| slip | slips/run | runs with replan | delivered | stranded | real cost if delivered (plan said 418) |
-|---|---|---|---|---|---|
-| 0 | 0 | 0 % | 100 % | 0 % | 418 |
-| 0.05 | 3.2 | 90 % | 73 % | 27 % | 506 (+21 %) |
-| 0.10 | 7.1 | 97 % | 53 % | 47 % | 550 (+32 %) |
-| 0.20 | 9.5 | 100 % | 7 % | 93 % | 615 (+47 %) |
-| 0.35 | 14.0 | 100 % | 0 % | 100 % | none finished |
-| 0.50 | 22.9 | 100 % | 0 % | 100 % | none finished |
+* The reserve does what it is meant to do on one axis: the stranded share falls (0.63 to 0.53 at slip 0.20, 0.33 to 0.23 at 0.10) and the share of fuel losses falls. It does not turn losses into wins: the difference in win rates is inside the confidence intervals everywhere, the mean cost of delivered games rises (e.g. 467 to 553 at slip 0.05) because the reserve plan is longer, and the losses move to the `budget` cause. **The reserve choice on tuning seeds was weak evidence** (all four candidates delivered 0 of 12 tuning games; 30 won only by stranding less), which is why the evaluation shows no clear gain.
+* At slip 0 the agent still loses 57 % of games, all of them deadlocks. This is the main failure of the current agent and is not caused by fuel or slips. It is a limitation we did not tune away after seeing it.
 
-* **How often replanning triggers:** exactly once per slip (tested), so at 0.20 about 9.5 times per run and every run replans at least once; only about a quarter of the replans actually change the waypoint list.
-* **Extra cost:** each slip costs 20 to 30 cost units on average (random neighbour entered + the way back).
-* **What the deterministic assumption gets wrong:** (1) cost: the plan promises 418, real runs cost 506 to 615 when they finish; (2) fuel: the optimal plan has only 14 fuel units of slack in total, and one slip burns 15 to 25, so after one or two slips on the first leg the tank can no longer reach any station and the agent is **stranded** (93 % at 0.20). That is why our loss rate at slip 0.20 is 87 %: it is a fuel problem caused by slips, not a rival problem. (3) A fuel reserve (`fuel_reserve = 20`) helps at slip 0.10 (77 % delivered vs 53 %) but costs more and does not fix 0.20.
+**Loss causes elsewhere:** at slip 0.20 with patience 0 the losses are 92 % fuel; with patience 2 they are 66 % fuel, 17 to 21 % deadlock, 14 to 17 % budget; with unlimited patience 79 to 83 % deadlock. So fuel stranding dominates at slip 0.20 unless the rival can park, and patience only shifts the mix.
+
+**Sensitivity: budgets** (`stage4_budgets.md`, not the main result). At slip 0.20 no budget choice matters: 0 to 3 % wins and 97 % losses for every (B1, B2). At slip 0.05, B2 = 3 turns 16 points of losses into draws (loss 67 % to 50 %) and B1 = 2.0 raises wins from 27 % to 33 %. The conclusion that the agent loses most games does not depend on how generous the budget is.
+
+**Sensitivity: fuel capacity** (`stage4_capacity.md`, not the main result, slip 0.20):
+
+| tank | slip-free optimum | A* expansions | setup | reachable states | win / draw / loss (reserve 0) | fuel / deadlock / budget % of losses |
+|---|---|---|---|---|---|---|
+| 160 | 418 | 3,064 | cached | 239,919 | 0 / 3 / 97 % | 66 / 17 / 17 |
+| 200 | 407 | 4,257 | 4.4 s | 406,698 | 0 / 0 / 100 % | 37 / 30 / 33 |
+| 240 | 407 | 6,600 | 7.4 s | 605,109 | 0 / 0 / 100 % | 37 / 30 / 33 |
+
+A bigger tank raises the planning cost (the state space and A* expansions grow roughly in proportion to the capacity: 1.7x and 2.5x states, 1.4x and 2.2x expansions) and removes the fuel constraint from the slip-free plan (the optimum falls to 407, the fuel-free cost, so the twist no longer binds). It does **not** produce wins at slip 0.20: fuel losses drop from 66 % to 37 % of losses, but deadlocks and budget overruns take their place (slips alone add about 20 to 25 units each). Budgets are re-based on each tank's own optimum (407 for 200 and 240).
+
+**Slips without a rival** (`stage4_slip.md`, reserve 0 rows): slip 0.05: 70 % delivered, real cost 483 (+16 %); 0.10: 53 %, 550 (+32 %); 0.20: 3 %, 522 (n = 1 delivered); 0.35 and 0.5: none delivered. With reserve 30: slip 0.10: 80 % delivered at cost 610 (+46 %); slip 0.20: 20 % delivered at 1,074 (+157 %). Replanning triggers exactly once per slip (tested) and about a quarter to a third of the replans change the waypoint list.
 
 ## Viva questions
 
 **1. What breaks if the slip probability goes to 0.5?**
-Half of all moves go to a random neighbour, so the agent makes almost no progress per move (expected extra about 20 to 30 cost units for every slip, 23 slips per run). The fuel plan has 14 units of slack, so the tank runs dry long before the tour ends: in our sweep 0 of 30 runs delivered everything, all 30 were stranded, and every turn is a replan. The deterministic assumption fails twice: A* promises 418 and Minimax assumes each move lands where intended. A fix would be an expectimax / MDP model with chance nodes for the slip, which we did not build (the spec says search assumes deterministic moves).
+Half of all moves land in a random neighbour, 23 slips per run, each costing 15 to 25 fuel units and a way back. The plan has 14 units of slack, so every run is stranded (0 of 30 delivered at 0.35 and at 0.5). Both A* (promises 418) and Minimax (each move lands where intended) are wrong. A fix is a stochastic model (expectimax or an MDP with chance nodes), not built because the spec says the search assumes deterministic moves.
 
 **2. Why does pruning save fewer nodes with some move orderings?**
-Alpha-Beta can only cut a branch when an earlier branch already proved a bound (alpha or beta) that the current branch cannot beat. If the best move is tried first, the bound arrives early and most siblings are cut. If it is tried last, the bound arrives too late and nothing is cut. Our measured depth 5: our ordering 73 % saved, default order 64 %, worst (reversed) order 28 %. The textbook tree in `tests/test_game.py` shows it in 13 vs 11 nodes: order MIN nodes (2,4,6), (14,5,2), (3,12,8) and not one leaf is pruned. The value is the same in every order; only the work changes. With a perfect order the node count falls toward the square root of Minimax (b^(d/2)).
+Alpha-Beta can only cut when an earlier sibling has already proved a bound the current branch cannot beat. Best move first: bound arrives early, most siblings are cut. Best move last: nothing is cut. Measured at depth 5: our ordering 84.5 %, default 74.1 %, worst (reversed) 32.2 %. The textbook tree in the tests shows it with 13 versus 11 nodes. The value never changes, only the work.
 
-**3. Are Minimax and Alpha-Beta really equal? How do you know?**
-Pruning only skips branches that cannot change the root value. We check it on random positions at depths 2 to 5 for default, own and reverse order and with either player to move (`test_minimax_alphabeta_agree_on_many_random_positions`), and `node_counts` asserts `same_value` in every row.
+**3. Why bounded patience? Why not "must move" or "may park forever"?**
+A rival that parks forever on a one-way chokepoint makes the delivery impossible for any agent: that is a property of the map and tells us nothing about agent quality (our stress row with unlimited patience: 79 to 83 % of losses are deadlocks). A must-move rival is nearly harmless, because waiting one turn gets past it (Stage 4: mean cost 420 vs 418). Patience 2 sits between: the rival can delay the agent by up to two turns per stop but cannot hold the cell, so the delay is real and finite. The limit is a config field, identical in search and simulator. Note the honest outcome: even this finite delay produces many deadlocks in our agent.
 
-**4. Why a window and why is it a fair model?**
-The full game state is about 240 000 agent states x 860 rival cells; depth 5 sees only 3 of our moves, i.e. 3 cells, so a 7x7 window (3 cells each way) loses nothing at that depth for the cells it covers. What it loses is the rival outside the window and later waypoints; A* and the heuristic carry that information.
+**4. Does the game search help?**
+No: same win/draw/loss as the naive plan-follower in all six settings, better in none of 180 paired games. In this instance the result is decided by fuel (slips) and by waiting for a rival, and a 5-ply window search over local moves does not change either. The Alpha-Beta implementation itself is sound (same value as Minimax, 84.5 % pruning at depth 5); the limitation is what the agent can do with it.
 
-**5. Why do you need an evaluation function if A* already knows the cost?**
-Search stops after 5 plies, long before the stop. At that cut-off the position needs a number. Ours = cost already paid + exact remaining distance (own heuristic) + penalties for things the heuristic cannot see: mud while carrying fragile cargo, low fuel margin, the rival next to our path, dead ends. Tuning showed the fragile feature is the one that matters; w_mobility tuned to 0.
+**5. Why does fuel stranding dominate losses?**
+The optimal plan has 14 spare units over a 418 tour, and a slip burns 15 to 25. After one or two early slips the tank cannot reach any station, and replanning cannot recreate fuel. At slip 0.20 fuel strandings are 66 to 92 % of losses (patience 0 or 2). A reserve cuts the stranded share (0.63 to 0.53) but pays for it in cost, and a bigger tank (200, 240) cuts the fuel share of losses to 37 % but then deadlock and budget losses remain.
 
-**6. How are wins, draws, losses decided and why Wilson intervals?**
-Win = delivered within 1.25 x 418; draw = within 2 x 418; loss otherwise, stranded or timeout. With n = 30 and rates near 0 or 1 the normal interval is wrong (it can leave [0,1]); Wilson stays inside and is accurate for small n. 0 wins out of 30 still has an upper bound of 11 %.
+**6. What would you change to win at slip 0.20?**
+(a) Plan with the slip in the model: an MDP or expectimax with a fuel margin that depends on how many slips are likely, instead of a fixed reserve. (b) Plan fuel stops conservatively from the start, e.g. choose routes through more stations even at higher cost; a reserve of 30 tried this and traded strandings for cost. (c) Make the agent rival-aware at the plan level: replan A* with the rival's cell blocked after a few waits, which is what removes our deadlocks. (d) Redefine the budgets relative to the expected cost under slip rather than the slip-free optimum (the budget sensitivity shows this alone does not rescue slip 0.20: 97 % losses for every budget in the grid). None of these were tried or tuned after seeing results.
 
-**7. Your game agent equals the naive agent. Is Part C pointless?**
-No, but say it straight: against a blocker that must move, waiting 8 units is as good as any detour, so the game search finds nothing better. The Alpha-Beta machinery is correct and effective (73 % pruning), and its advantage would show against a rival that can park (then both fail unless the agent can replan globally around the parked cell, our listed limitation).
+**7. Why do you report losses by cause?**
+A loss rate alone hides why. With the same 97 % loss the causes differ: 66 % fuel at patience 2, 79 % deadlock at unlimited patience. The cause points to the fix: fuel needs a model of slip, deadlock needs rival-aware replanning. The causes are defined before the runs (fuel = stranded; deadlock = at least half the turns spent waiting; budget = everything else).
 
-**8. What does a slip do to fuel, and why does the simulator burn it?**
-The slipped agent really enters a different cell, so it pays that cell's terrain cost in fuel; a station refuels, a stop delivers. Real cars burn fuel when they skid. It is also the dominant failure mode here.
+**8. Are Minimax and Alpha-Beta really equal, with the patience counter in the state?**
+Yes: tested on random positions at depths 2 to 5 for the three orderings, with either player to move, with stay limits 0, 1, 2 and unlimited and with counters 0 and 1 (`test_minimax_alphabeta_agree_with_patience_counter`). Pruning only skips branches that cannot change the root value, and the counter is part of the state, so identical states have identical values.
+
+**9. How are wins, draws, losses decided and why Wilson intervals?**
+Win = delivered within 1.25 x 418; draw = within 2 x 418; loss otherwise, stranded or out of turns. With n = 30 and rates near 0 or 1 the normal interval fails (it can leave [0, 1]); Wilson does not. 0 wins of 30 still allows up to 11 %.
