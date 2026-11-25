@@ -39,7 +39,7 @@ def timed_context(cfg):
 
 
 class ReserveFuelTwist(FuelTwist):
-    """FuelTwist that also forbids dropping below `reserve` fuel unless the move enters a station.
+    """FuelTwist that also forbids dropping below `reserve` fuel, including on the move that enters a station.
     Only used by the replanner as a hedge against slips (a slip burns fuel the plan did not count on)."""
 
     def __init__(self, capacity, stations, reserve, info=None):
@@ -48,15 +48,20 @@ class ReserveFuelTwist(FuelTwist):
 
     def next_extra(self, pos, nxt, terrain_cost, fuel):
         out = super().next_extra(pos, nxt, terrain_cost, fuel)
-        if out is PRUNED or nxt in self.stations or out >= self.reserve:
-            return out
-        return PRUNED
+        if out is PRUNED:
+            return PRUNED
+        left = fuel - terrain_cost                 # fuel BEFORE any refuel the move triggers: the arrival margin
+        # Stage 4 exempted moves that enter a station, so a plan could arrive with 3 units left; now the margin counts
+        # on arrival too. Below the reserve already (after slips) the rule is waived so the plan can still head for fuel.
+        if fuel >= self.reserve and left < self.reserve:
+            return PRUNED
+        return out
 
 
 # Config fields that do NOT change the world, the planner tables or the cached plans: contexts are shared across them
 # (so tuning weights or sweeping the slip probability does not rebuild the problem every time).
 NON_STRUCTURAL = ("slip_probability", "rival_type", "rival_depth", "rival_max_stay", "rival_start", "window_size", "b1_factor",
-                  "b2_factor", "wait_cost", "fuel_reserve", "max_turns", "w_heuristic", "w_rival", "w_fuel",
+                  "b2_factor", "wait_cost", "standoff_waits", "standoff_hold", "fuel_reserve", "max_turns", "w_heuristic", "w_rival", "w_fuel",
                   "w_fragile", "w_mobility", "fuel_margin")
 
 
@@ -84,6 +89,8 @@ class GameContext:
         self.full_mask = self.problem.full_mask
         self.cells = component(self.problem.stack.grid, tuple(cfg.start))
         self._moves, self._plans, self._fields, self._reserve_problems = {}, {}, {}, {}
+        self._blocked, self._rev_terr = {}, None
+        self.plan_stats = {"reserve_ok": 0, "reserve_fallback": 0}   # how often a reserve plan existed / we fell back to reserve 0
         self.optimal = self.plan(self.problem.initial_state())     # no-rival, slip-free optimum
         self.optimal_cost = self.optimal[0]
         self.optimal_path = self.optimal[1]
@@ -120,6 +127,32 @@ class GameContext:
             self._fields[target] = f
         return f
 
+    def blocked_field(self, target, blocked):
+        """{cell: cheapest terrain cost to `target`} on the one-way graph with the cell `blocked` removed
+        (reverse Dijkstra, our own). Cells missing from the result cannot reach the target without that cell:
+        then there is no detour and waiting is the only option. Cached."""
+        import heapq
+        key = (target, blocked)
+        f = self._blocked.get(key)
+        if f is None:
+            if self._rev_terr is None:
+                rev = {c: [] for c in self.cells}
+                for c in self.cells:
+                    for n, _, terr in self.moves0(c, 0):
+                        rev[n].append((c, terr))
+                self._rev_terr = rev
+            f, heap = {target: 0}, [(0, target)]
+            while heap:
+                g, v = heapq.heappop(heap)
+                if g > f[v]:
+                    continue
+                for u, w in self._rev_terr[v]:
+                    if u != blocked and g + w < f.get(u, float("inf")):
+                        f[u] = g + w
+                        heapq.heappush(heap, (g + w, u))
+            self._blocked[key] = f
+        return f
+
     # ---- planning ----
     def reserve_problem(self, reserve):
         if reserve not in self._reserve_problems:
@@ -134,14 +167,21 @@ class GameContext:
 
     def plan(self, state, reserve=0):
         """(cost, path, expanded) of the optimal remaining plan from `state`, or (None, None, n). Memoised.
-        With reserve > 0 the plan never lets the tank fall below `reserve` between stations; if no such plan is
-        found within RESERVE_MAX_NODES the plain optimal plan is returned instead."""
+        With reserve > 0 the plan never lets the tank fall below `reserve` (arrival at a station included). If no such
+        plan exists (or none within RESERVE_MAX_NODES) the reserve is relaxed along the ladder R, 2R/3, R/3 and finally 0
+        (the plain optimal plan): we want the largest margin the map allows, not a silent switch-off of the hedge."""
         key = (state, reserve)
         if key not in self._plans:
             res = None
             if reserve and self.capacity is not None:
-                r = astar(self.reserve_problem(reserve).from_state(state), self.heur, max_nodes=RESERVE_MAX_NODES)
-                res = (r.cost, r.path, r.expanded) if r.solved else None
+                for r_try in (reserve, round(reserve * 2 / 3), round(reserve / 3)):
+                    if r_try <= 0:
+                        continue
+                    r = astar(self.reserve_problem(r_try).from_state(state), self.heur, max_nodes=RESERVE_MAX_NODES)
+                    if r.solved:
+                        res = (r.cost, r.path, r.expanded)
+                        break
+                self.plan_stats["reserve_ok" if res else "reserve_fallback"] += 1
             if res is None:
                 r = astar(self.problem.from_state(state), self.heur)
                 res = (r.cost, r.path, r.expanded) if r.solved else (None, None, r.expanded)

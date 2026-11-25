@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 from src import config as C
 from src.game.alphabeta import alphabeta
-from src.game.context import get_context
+from src.game.context import BIG, get_context
 from src.game.game import WindowGame
 from src.game.minimax import SearchStats
 
@@ -37,6 +37,7 @@ class World:
         self.rival = tuple(rival_start) if rival_start is not None else None
         self.cost = 0
         self.turns = self.slips = self.waits = 0
+        self.wait_log = []                                   # one bool per agent turn: did it wait?
         self.max_stay = max_stay
         self.rival_stay = self.max_stay_seen = 0
 
@@ -59,10 +60,12 @@ class World:
     def agent_step(self, intended):
         """Apply the agent's intended move (None = wait). Returns 'ok', 'slip', 'wait'."""
         self.turns += 1
+        self.wait_log.append(False)
         options = self.legal()
         pick = next((o for o in options if o[0] == intended), None) if intended is not None else None
         if pick is None:                     # None, the current cell, or an illegal/blocked cell = wait
             self.waits += 1
+            self.wait_log[-1] = True
             self.cost += self.wait_cost
             return "wait"
         outcome = "ok"
@@ -186,15 +189,92 @@ class GameAgent(PlanAgent):
     def __init__(self, ctx, cfg, search="alphabeta", ordering="own"):
         super().__init__(ctx, cfg)
         self.search, self.ordering = search, ordering
+        self._init_standoff()
+
+    def _init_standoff(self):
+        self.avoid = None                  # (cell, until_turn, distance field): rival cell closed during a commit
+        self.commit_until = 0              # turn until which the agent follows exact distances instead of searching
+        self.best_d, self.best_turn, self.track_wp = float("inf"), 0, None
+        self.standoffs = self.detours = self.no_detours = 0
+
+    def reset(self, world):
+        super().reset(world)
+        self._init_standoff()
+
+    def on_slip(self, world):
+        super().on_slip(world)
+        self.best_d = float("inf")        # a slip moves us off the route: progress is measured from the new cell
+
+    # ---- standoff handling (Stage 4c) ----
+    def _fuel_ok(self, world, wp, d):
+        """After a detour of cost d we must still be able to reach a station from the waypoint (as the plan assumed)."""
+        if world.fuel is None:
+            return True
+        after = 0 if wp in self.ctx.stations else min((self.ctx.dist(wp, s) for s in self.ctx.stations), default=0)
+        return world.fuel - d >= after
+
+    def _standoff(self, world, wp):
+        """Stall rule (Config.standoff_waits = k, 0 = off). The agent is STALLED if in its last 2k turns it waited at
+        least k times, or it made no new progress (no new minimum of the exact cost to the waypoint). A stalled agent
+        COMMITS for `standoff_hold` turns: it stops searching and takes the move that minimises step cost + exact
+        cost to the waypoint (see _greedy), so it cannot dither or wait forever. If the rival stands somewhere that
+        matters, its current cell is also closed and the distances avoid it (a detour); if the waypoint cannot be
+        reached without that cell (one-way chokepoint) or the tank cannot pay for the detour, there is no detour: the
+        agent still commits, waits while the cell is blocked and advances the moment it frees up (the rival's patience
+        limit guarantees it does)."""
+        k = self.cfg.standoff_waits
+        if k <= 0:
+            return
+        d_now = self.ctx.dist(world.pos, wp)
+        if wp != self.track_wp:
+            self.track_wp, self.best_d, self.best_turn = wp, d_now, world.turns
+        elif d_now < self.best_d:
+            self.best_d, self.best_turn = d_now, world.turns
+        if self.commit_until > world.turns:
+            return
+        self.avoid = None
+        waited = sum(world.wait_log[-2 * k:]) >= k
+        stalled = world.turns - self.best_turn >= 2 * k
+        if not (waited or stalled):
+            return
+        self.standoffs += 1
+        self.commit_until = world.turns + self.cfg.standoff_hold
+        self.best_turn = world.turns                       # restart the stall clock
+        if world.rival is not None:
+            field = self.ctx.blocked_field(wp, world.rival)
+            if world.pos in field and self._fuel_ok(world, wp, field[world.pos]):
+                self.avoid = (world.rival, self.commit_until, field)
+                self.detours += 1
+            else:
+                self.no_detours += 1
+
+    def _greedy(self, world, wp):
+        """Commit mode: best legal move by step cost + exact cost to the waypoint; wait if even that is worse than
+        waiting one turn. Strictly follows a distance field, so it cannot go back and forth."""
+        field = self.avoid[2] if self.avoid else None
+        dist = (lambda c: field.get(c, BIG)) if field is not None else (lambda c: self.ctx.dist(c, wp))
+        best, best_v = None, None
+        for nxt, _, _ in world.legal():
+            if self.avoid and nxt == self.avoid[0]:
+                continue
+            v = self.ctx.stack0.terrain_cost(nxt) + dist(nxt)      # same metric as the distance field (terrain cost)
+            if best_v is None or v < best_v:
+                best, best_v = nxt, v
+        if best is not None and best_v - dist(world.pos) <= self.cfg.wait_cost:      # detour no worse than one wait
+            return best
+        return None                                          # wait
 
     def choose(self, world):
         wp = self.waypoint(world)
         if wp is None:
             return None
+        self._standoff(world, wp)
+        if self.commit_until > world.turns and self.cfg.standoff_waits > 0:
+            return self._greedy(world, wp)
         game = WindowGame(self.ctx, self.cfg, world.pos, world.mask, world.fuel, wp, None, ordering=self.ordering)
         rival = world.rival if world.rival in game.cells else None      # a rival outside the window is not in the game
         st = SearchStats()
-        root = game.root(world.pos, rival, 0, world.fuel, world.mask)
+        root = game.root(world.pos, rival, 0, world.fuel, world.mask, world.rival_stay)
         _, move = alphabeta(game, root, self.cfg.rival_depth, stats=st) if self.search == "alphabeta" else \
             _minimax(game, root, self.cfg.rival_depth, st)
         self.nodes += st.nodes
@@ -250,21 +330,34 @@ class EpisodeResult:
     rival_nodes: int = 0
     min_fuel: float | None = None
     max_stay_seen: int = 0        # longest run of consecutive turns the rival stood still
+    detours: int = 0              # standoffs answered with a detour (GameAgent only)
+    no_detours: int = 0           # standoffs where no detour existed
+    waits_rival_adjacent: int = 0  # waits taken while the rival stood on a neighbouring cell (a physical block)
+    standoffs: int = 0            # stall rule firings (GameAgent only)
     trace: list = field(default_factory=list)
 
 
+STANDOFF_SHARE = 0.30       # a loss with at least this share of the turns spent waiting is a "standoff"
+
+
 def loss_cause(r):
-    """Why a game was lost (None if it was not). Fixed in advance, checked in this order:
-    fuel     = the agent was stranded (tank cannot reach any station or undelivered stop);
-    deadlock = not stranded, and at least half of the agent's turns were spent waiting;
-    budget   = everything else (delivered or not, but over budget B2 / out of turns)."""
+    """Why a game was lost (None if it was not). Categories fixed before the Stage 4c data, checked in this order:
+    fuel     = stranded: the tank cannot reach any station or undelivered stop
+    limit    = the hard turn limit Config.max_turns was hit (reason "timeout")
+    standoff = waiting turns >= STANDOFF_SHARE of all turns (the agent mostly stood still)
+    budget   = cost went over B2 x optimum (delivered or not)
+    other    = anything else (should stay empty; it is there so a bug cannot hide)"""
     if r.outcome != "loss":
         return None
     if r.reason == "stranded":
         return "fuel"
-    if r.turns and r.waits >= 0.5 * r.turns:
-        return "deadlock"
-    return "budget"
+    if r.reason == "timeout":
+        return "limit"
+    if r.turns and r.waits >= STANDOFF_SHARE * r.turns:
+        return "standoff"
+    if r.reason in ("over_budget", "delivered"):
+        return "budget"
+    return "other"
 
 
 def classify(ctx, cfg, cost, delivered_all):
@@ -289,14 +382,19 @@ def run_episode(cfg, agent_cls=GameAgent, rival_start=None, slip=None, seed_tag=
     budget = cfg.b2_factor * ctx.optimal_cost
     reason, log = "timeout", []
     min_fuel = world.fuel
+    adj_waits = 0
     while world.turns < cfg.max_turns:
         if world.stranded():
             reason = "stranded"
             break
         move = agent.choose(world)
+        if (move is None or move == world.pos) and world.rival is not None and world.rival in ctx.neighbours(world.pos):
+            adj_waits += 1
         outcome = world.agent_step(move)
         if trace:
-            log.append((world.pos, world.rival, outcome, world.cost, world.fuel))
+            # (cell after the move, rival cell BEFORE its reply, outcome, cost, fuel, intended cell, replans so far, waypoint)
+            log.append((world.pos, world.rival, outcome, world.cost, world.fuel, move, agent.replans,
+                        agent.wps[0] if agent.wps else None))
         if world.fuel is not None:
             min_fuel = world.fuel if min_fuel is None else min(min_fuel, world.fuel)
         if world.delivered_all():
@@ -314,7 +412,8 @@ def run_episode(cfg, agent_cls=GameAgent, rival_start=None, slip=None, seed_tag=
     return EpisodeResult(classify(ctx, cfg, world.cost, delivered), reason, world.cost, world.turns, world.slips,
                          world.waits, agent.replans, agent.plan_changes, agent.infeasible_replans,
                          bin(world.mask).count("1"), world.fuel, getattr(agent, "nodes", 0), rival.nodes,
-                         min_fuel, world.max_stay_seen, log)
+                         min_fuel, world.max_stay_seen, getattr(agent, "detours", 0), getattr(agent, "no_detours", 0), adj_waits,
+                         getattr(agent, "standoffs", 0), log)
 
 
 def rival_start_for(cfg, tag):

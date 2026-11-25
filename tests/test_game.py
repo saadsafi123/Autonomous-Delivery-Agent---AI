@@ -335,7 +335,8 @@ def test_loss_cause_rules():
     mk = lambda outcome, reason, turns, waits: EpisodeResult(outcome, reason, 0, turns, 0, waits, 0, 0, 0, 0, None)  # noqa: E731
     assert loss_cause(mk("win", "delivered", 50, 0)) is None
     assert loss_cause(mk("loss", "stranded", 50, 40)) == "fuel"
-    assert loss_cause(mk("loss", "over_budget", 100, 60)) == "deadlock"
+    assert loss_cause(mk("loss", "over_budget", 100, 60)) == "standoff"
+    assert loss_cause(mk("loss", "timeout", 600, 5)) == "limit"
     assert loss_cause(mk("loss", "over_budget", 100, 10)) == "budget"
 
 
@@ -348,3 +349,164 @@ def test_default_fuel_reserve_is_the_chosen_one():
 
 def test_stay_limit_config_values():
     assert CFG.rival_max_stay == 2 and C.UNLIMITED_STAY >= 10 ** 6
+
+
+# ------------------------------------------------------------ Stage 4c: diagnosis and fixes
+def test_fuel_feature_counts_stations_not_stops_as_refuel_points(ctx):
+    """Stage 4 bug: undelivered stops were counted as refuel points, so burning fuel looked bad and waiting looked good."""
+    (pos, mask, fuel), wp, rival = sample_positions(CFG, 3, tag="test_reach")[1]
+    g = WindowGame(ctx, CFG, pos, 0, fuel, wp, None)               # nothing delivered: 3 undelivered stops
+    for c in list(g.cells)[:10]:
+        assert g.reach[c] == min(ctx.dist(c, s) for s in ctx.stations)
+
+
+def test_reserve_applies_on_arrival_and_is_waived_when_already_below():
+    from src.game.context import ReserveFuelTwist
+    from src.twists.base import PRUNED
+    t = ReserveFuelTwist(160, {(0, 0)}, 30)
+    assert t.next_extra((1, 1), (0, 0), 15, 40) is PRUNED          # arrives at a station with 25 < 30: not allowed
+    assert t.next_extra((1, 1), (0, 0), 5, 40) == 160              # arrives with 35: fine, refuels
+
+
+def test_reserve_move_rules_precisely():
+    from src.game.context import ReserveFuelTwist
+    from src.twists.base import PRUNED
+    t = ReserveFuelTwist(160, {(0, 0)}, 30)
+    assert t.next_extra((1, 1), (2, 2), 8, 50) == 42               # stays above the reserve
+    assert t.next_extra((1, 1), (2, 2), 8, 35) is PRUNED           # would drop to 27
+    assert t.next_extra((1, 1), (2, 2), 8, 29) == 21               # already below: waived, can still head for fuel
+
+
+def test_reserve_plan_ladder_gives_the_largest_feasible_margin(ctx):
+    st = ctx.problem.initial_state()
+    plain = ctx.plan(st, 0)
+    big = ctx.plan(st, 90)                       # too large for a 160 tank: relaxed along the ladder, never None
+    assert big[0] is not None and big[0] >= plain[0]
+
+
+def test_blocked_field_excludes_the_cell_and_never_gets_cheaper(ctx):
+    path = ctx.optimal_path
+    wp = ctx.waypoints(path, 0)[0]
+    cell = path[len(path) // 4]
+    f = ctx.blocked_field(wp, cell)
+    assert cell not in f
+    for c, d in list(f.items())[:200]:
+        assert d >= ctx.dist(c, wp)
+
+
+def _agent_at(ctx, idx, rival, standoff_waits=3):
+    import numpy as np
+    c = CFG0.with_(standoff_waits=standoff_waits)
+    _, state = ctx.problem.replay(ctx.optimal_path[:idx + 1])
+    w = World(ctx, rival, np.random.default_rng(0), 0.0, c.wait_cost, 10 ** 6)
+    w.pos, w.mask, w.fuel = state
+    ag = GameAgent(ctx, c)
+    ag.reset(w)
+    return w, ag
+
+
+def test_standoff_rule_detours_when_possible_and_waits_when_not(ctx):
+    path = ctx.optimal_path
+    wp = ctx.waypoints(path, 0)[0]
+    span = range(8, path.index(wp) - 3)
+    k_open = next((i for i in span if path[i] in ctx.blocked_field(wp, path[i + 1])), None)
+    k_corridor = next((i for i in span if path[i] not in ctx.blocked_field(wp, path[i + 1])), None)
+    assert k_open is not None and k_corridor is not None
+    # open ground: 3 waits in the last 6 turns -> close the rival's cell, steer around it for standoff_hold turns
+    w, ag = _agent_at(ctx, k_open, path[k_open + 1])
+    w.wait_log = [True, False, True, True]
+    ag._standoff(w, wp)
+    assert ag.detours == 1 and ag.avoid[0] == path[k_open + 1] and path[k_open] in ag.avoid[2]
+    assert ag.commit_until == w.turns + CFG.standoff_hold                      # committed for the hold period
+    ag._standoff(w, wp)                                                         # still committed: nothing changes
+    assert ag.standoffs == 1
+    # not enough waits: nothing happens; rule switched off: nothing happens
+    w, ag = _agent_at(ctx, k_open, path[k_open + 1])
+    w.wait_log = [True, False, False, False, False, True]
+    ag._standoff(w, wp)
+    assert ag.detours == 0
+    w, ag = _agent_at(ctx, k_open, path[k_open + 1], standoff_waits=0)
+    w.wait_log = [True] * 10
+    ag._standoff(w, wp)
+    assert ag.detours == 0 and ag.avoid is None
+    # one-way chokepoint: no detour exists -> keep waiting, do not re-check every turn
+    w, ag = _agent_at(ctx, k_corridor, path[k_corridor + 1])
+    w.wait_log = [True, True, True]
+    ag._standoff(w, wp)
+    assert ag.detours == 0 and ag.no_detours == 1 and ag.avoid is None and ag.commit_until > w.turns
+
+
+def test_agent_walks_past_a_rival_that_never_moves(ctx):
+    """Where there is room the window game itself goes around a parked rival; the agent must not stall."""
+    path = ctx.optimal_path
+    wp = ctx.waypoints(path, 0)[0]
+    k = next(i for i in range(8, path.index(wp) - 3) if path[i] in ctx.blocked_field(wp, path[i + 1]))
+    w, ag = _agent_at(ctx, k, path[k + 1])
+    for _ in range(14):
+        w.agent_step(ag.choose(w))
+    assert w.waits <= 3 and w.pos != path[k]
+
+
+def test_simulator_audit_finds_no_double_counting(ctx):
+    from src.game.diagnose import audit_trace
+    for slip, stay, tag in ((0.2, 2, "t:aud1"), (0.0, 2, "t:aud2"), (0.2, 0, "t:aud3")):
+        c = CFG.with_(rival_max_stay=stay)
+        r = run_episode(c, GameAgent, rival_start=rival_start_for(c, tag), slip=slip, seed_tag=tag, trace=True)
+        assert audit_trace(ctx, c, r.trace, slip) == []
+
+
+def test_audit_detects_a_planted_double_count(ctx):
+    from src.game.diagnose import audit_trace
+    r = run_episode(CFG0, GameAgent, slip=0.0, with_rival=False, trace=True)
+    bad = [list(t) for t in r.trace]
+    bad[5][3] += 7                                  # pretend a step was charged twice
+    assert audit_trace(ctx, CFG0, [tuple(t) for t in bad], 0.0) != []
+
+
+def test_categorize_losses_in_fixed_order():
+    from src.game.diagnose import categorize
+    mk = lambda outcome, reason, turns, waits: EpisodeResult(outcome, reason, 0, turns, 0, waits, 0, 0, 0, 0, None)  # noqa: E731
+    from src.sim import EpisodeResult
+    assert categorize(mk("win", "delivered", 50, 0)) is None
+    assert categorize(mk("loss", "stranded", 50, 40)) == "fuel"
+    assert categorize(mk("loss", "timeout", 600, 400)) == "limit"
+    assert categorize(mk("loss", "over_budget", 100, 40)) == "standoff"
+    assert categorize(mk("loss", "over_budget", 100, 10)) == "budget"
+    assert categorize(mk("loss", "weird", 100, 10)) == "other"
+
+
+def test_stall_without_waiting_also_triggers_a_commit(ctx):
+    """Dithering (moving back and forth, no new best distance to the waypoint) is a stall too."""
+    path = ctx.optimal_path
+    wp = ctx.waypoints(path, 0)[0]
+    w, ag = _agent_at(ctx, 10, None)
+    for t in range(2 * CFG.standoff_waits + 1):
+        w.turns = t
+        w.wait_log.append(False)
+        ag._standoff(w, wp)
+    assert ag.standoffs == 1 and ag.commit_until > w.turns
+
+
+def test_commit_mode_never_goes_back_and_waits_when_blocked(ctx):
+    path = ctx.optimal_path
+    wp = ctx.waypoints(path, 0)[0]
+    w, ag = _agent_at(ctx, 10, None)
+    ag.commit_until = 10 ** 6
+    seen = [ctx.dist(w.pos, wp)]
+    while seen[-1] > 0 and len(seen) < 13:
+        w.agent_step(ag._greedy(w, wp))
+        seen.append(ctx.dist(w.pos, wp))
+    assert all(b < a for a, b in zip(seen, seen[1:])), "exact distance to the waypoint must fall every turn"
+    # blocked next cell: with the only improving cell occupied, the agent waits instead of wandering
+    w, ag = _agent_at(ctx, 10, path[11])
+    assert ag._greedy(w, wp) in (None, path[11]) or ctx.dist(ag._greedy(w, wp), wp) < ctx.dist(w.pos, wp) + CFG.wait_cost
+
+
+def test_detour_is_refused_when_the_tank_cannot_pay(ctx):
+    path = ctx.optimal_path
+    wp = ctx.waypoints(path, 0)[0]
+    w, ag = _agent_at(ctx, 10, path[11])
+    w.fuel = 1
+    assert not ag._fuel_ok(w, wp, 50)
+    w.fuel = 160
+    assert ag._fuel_ok(w, wp, 20)

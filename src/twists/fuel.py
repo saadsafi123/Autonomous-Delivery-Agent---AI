@@ -5,7 +5,9 @@ Rules (all numbers are Config fields):
   * A move burns fuel equal to the terrain cost of the cell ENTERED (mud/ford drain more).
   * You cannot make a move that needs more fuel than you have (that move is pruned).
   * Entering a charging station (or the depot) refuels to full, at no extra travel cost.
-  * A SLIPPED move still burns fuel (see burn_on_slip) - the simulator uses that.
+  * A SLIPPED move still burns fuel: in the simulator (src/sim.py) the agent really ENTERS the neighbour it
+    slipped into, so it burns THAT cell's terrain cost (once), refuels if it is a station and delivers if it is a stop.
+    (burn_on_slip below is only the Stage 0 helper for "an attempt that goes nowhere"; the simulator does not use it.)
   * Stranded states are pruned by the planner: if fuel is below the cheapest cost to reach ANY
     station or any still-undelivered stop (or the depot when it must return), nothing useful
     is reachable any more (see make_dead_fn).

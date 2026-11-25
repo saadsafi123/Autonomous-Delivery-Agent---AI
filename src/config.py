@@ -122,15 +122,17 @@ class Config:
     b1_factor: float = 1.25             # win: all stops delivered within b1_factor x no-rival optimal cost
     b2_factor: float = 2.0              # draw: delivered within b2_factor x optimal; otherwise loss
     rival_max_stay: int = 2             # rival may stand still at most this many CONSECUTIVE turns; 0 = must move, UNLIMITED_STAY = never forced
+    standoff_waits: int = 3             # after this many waits within the last 2x this many turns, detour around the rival (0 = off)
+    standoff_hold: int = 10             # turns during which the rival's cell (at trigger time) stays closed after a detour decision
     wait_cost: float = 8.0              # cost of one turn waiting in place (about one average step; no fuel burned)
-    fuel_reserve: float = 30.0          # replanning keeps this much fuel unspent between stations (chosen on tuning seeds; 0 = plain plan)
+    fuel_reserve: float = 0.0           # replanning keeps this much fuel unspent on arrival (Stage 4c choice on tuning seeds: 0 = plain plan)
     max_turns: int = 600                # hard stop for an episode (counts as a loss if not finished)
     # evaluation weights (Part C). Defaults = best row of the tuning grid (report/tables/stage4_tuning.csv)
     w_heuristic: float = 1.0            # cost still to pay to the remaining stops (scale of the whole function)
-    w_rival: float = 6.0                # penalty per step the rival is closer than 4 to the agent's best path
-    w_fuel: float = 1.0                 # penalty per fuel unit of safety margin that is missing
+    w_rival: float = 0.0                # penalty per step the rival is closer than 4 to the agent's best path
+    w_fuel: float = 0.5                 # penalty per fuel unit of safety margin that is missing
     w_fragile: float = 1.0              # weight on the fragile surcharge still ahead on the in-window path
-    w_mobility: float = 0.0             # penalty per missing legal move (tuned to 0: it hurt on this instance)
+    w_mobility: float = 3.0             # penalty per missing legal move (Stage 4c re-tune; weakly determined, see docs/rival.md)
     fuel_margin: float = 20.0           # fuel we want to keep after reaching a station or stop
 
     def with_(self, **kw) -> "Config":

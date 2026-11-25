@@ -38,14 +38,85 @@ Textbook recursion written from scratch on the game interface above; they count 
 ### `src/game/stage4.py`: the experiments
 `node_counts`, `tuning`, `games`, `slip_study`, plus Wilson and mean-CI helpers and table/figure writers (all stamped).
 
-## What changed in Stage 4b (design fixed before looking at results)
+## Stage 4c: diagnosis and fixes (READ THIS FIRST: it supersedes the Stage 4b numbers below)
+
+### What was asked
+Slip 0.20 gave 0 wins and 87 to 100 % losses everywhere, the agent deadlocked in 57 % of slip-0 games against the patient rival, and the game agent never beat the naive follower. Before touching any weight, budget or reserve we diagnosed the losses (`python -m src.game.diagnose`, tables `stage4c_*`, traces in `report/traces/`).
+
+### How the diagnosis was done
+* **Grid:** slip {0, 0.05, 0.10, 0.20} x rival_max_stay {0, 2} x tank {160, 240}, 30 seeded games per cell = 480 games, run before and after the fixes.
+* **Loss causes (defined before the data, each loss gets one, in this order):** `fuel` (stranded), `limit` (hard turn limit `max_turns` hit), `standoff` (waiting turns >= 30 % of all turns), `budget` (cost over B2), `other` (empty on purpose, so a bug cannot hide).
+* **Audit of the simulator:** every step of every trace is replayed against the twist rules (`audit_trace`): a wait must add exactly `wait_cost` and no fuel burn; a move must be legal, add its step cost once, burn its terrain cost once, refill at a station. **35,908 steps (after) and 36,876 steps (before): 0 mismatches.** A planted double count is detected by a test. So there is **no double counting** of fuel or cost on slips, waits or refuels. The slip rule is consistent in simulator, replanner and docs (the old Stage 0 helper `burn_on_slip` and two sentences in `environment.md` / `explain_stage0.md` described a different, unused rule; they are corrected).
+* **Hard limits:** the only limits are `max_turns` = 600 and the budget stop (cost > B2 x 418). The longest game used **132 turns**, the turn limit was hit **0 times in 960 games**. The budget stop is a rule, not a bug: it ends a game as soon as the cost passes 836. (With free waiting, `wait_cost` 0, the turn limit does bite: 3 to 8 of 30 games.)
+* **Traces:** `report/traces/trace_before_*` and `trace_after_*` (position, intended move, slip or wait, cost, fuel, rival, replans, waypoint), 8 losing games each; read and quoted below.
+
+### What we found (root causes, plain language)
+
+**1. The slip budget makes wins impossible at 0.20 even for a perfect world (design, not a bug).** With the fuel rule OFF and NO rival (`stage4c_pure_slip.md`) the agent finishes every game, yet only 90 % / 60 % / **3 %** of games fit B1 = 1.25 x at slip 0.05 / 0.10 / 0.20 and 100 / 100 / **80 %** fit B2 = 2 x (median cost 443 / 497 / 682 against 407). A slip costs about 17 cost units on average, and 0.20 x 55 moves = 11 slips = +190 (+47 %). B1 is a multiple of the slip-FREE optimum, so at slip 0.20 the best case is about 3 % wins and 80 % draws. The 0 wins were therefore mostly the budget definition; the extra 77 points of losses come from fuel and from the rival (items 2 and 3).
+
+**2. Fuel stranding is structural: the stations are too far apart for slips (not a bug).** Fuel distances on the one-way map (`GameContext.dist`): depot to the nearest station (25,8) = 80, depot to (20,20) = 119, (25,8) to (20,20) = 115, (20,20) to (18,24) = 70, other pairs 60 to 230. The optimal plan leaves the depot, reaches (20,20) with **41 units left** and finishes with 14. A slip does not cost one move: the agent enters a random neighbour (about 7 fuel) and must come back (about 7 more), about **15 fuel per slip**. Three slips on the first 19 moves burn 45 > 41, and the agent is stranded. Trace `trace_before_cap160_stay0_slip0.05_game11_fuel.csv`: stranded at cost 145 with 0 stops delivered after 3 slips, at slip probability 0.05. Expected slips on that leg at 0.20 are 3.8, so the first leg alone fails about every second game; fuel is 62 to 92 % of losses at tank 160. A bigger tank does not fix it: the planner spends the extra capacity on a cheaper route with longer legs (tank 240, slip-free optimum 407, `fuel` is still 47 to 50 % of losses). No plan with a 70-unit margin exists at tank 160 (depot to (20,20) needs 119 of 160 either way), so even a perfect reserve could not hedge it.
+
+**3. Standoff = a rolling blockade plus the price of waiting (design, partly mine).** Traces `trace_*_stay2_slip0_*_standoff.csv`: in a one-way corridor (column 20, rows 23 to 18) the rival walks one cell AHEAD of the agent, stands 2 turns, steps one cell further, stands 2 turns. The agent advances one cell per three turns. 83 to 90 % of all waits are taken with the rival on a neighbouring cell, so the agent is genuinely blocked, not hesitating. In a one-way corridor no detour exists, so waiting is correct. The loss comes from **how we price waiting**: `wait_cost` = 8 is added to the cost that B1 / B2 are measured on, so a rival that merely delays the agent shows up as cost (43 to 57 % of the cost of stay-2 games is waiting, `stage4c_diagnosis_after.md`). Sensitivity (`stage4c_wait_cost.md`, tank 160, patience 2, slip 0): wait cost 8: 11 wins / 17 losses (all standoff); wait cost 4: 11 / 13; **wait cost 0: 19 wins, 8 draws, 3 losses** (the 3 are turn-limit losses after 177 turns on average). At slip 0.05, wait cost 0: 5 wins, 12 draws, 13 losses.
+
+**4. Real bugs found in my earlier code (fixed).**
+* *Fuel-margin feature counted undelivered stops as refuel points.* A stop does not refuel, and the feature compared the margin after a move with the margin of staying, so burning fuel looked bad and waiting looked good. Reproduced on a real position (agent at (18,17), rival at (19,18), step forward was 5 units worse than waiting purely because of this feature). Now only stations count, plus the last undelivered stop (finishing there needs no more fuel).
+* *The fuel reserve exempted the move that enters a station*, so a plan with "reserve 30" could arrive at a station with 3 units. The reserve now applies on arrival, is waived once the tank is already below it (so a plan can still head for fuel), and if no plan with that margin exists it relaxes along R, 2R/3, R/3, 0 instead of silently switching the hedge off.
+* *The agent's own search assumed a fresh patience counter for the rival* (the stay counter was not passed to the agent's root). Fixed.
+* *No stall handling:* the agent could dither or wait indefinitely. Added `standoff_waits` (k = 3) and `standoff_hold` (10): the agent is STALLED if it waited at least k times in its last 2k turns or made no new progress (no new minimum of the exact cost to the waypoint) in 2k turns. A stalled agent commits for 10 turns: it stops searching and takes the move minimising terrain cost + exact cost to the waypoint, waiting only if every move is worse than one wait, so it cannot go back and forth and it advances the moment a cell frees up. If the rival stands where it matters, its cell is closed and the distances avoid it (detour), but only if the tank can pay for the detour (`_fuel_ok`: after the detour the waypoint must still reach a station); with no detour (one-way chokepoint) it waits. A first version ignored the tank and stranded the agent at slip 0 (tank 240: 15 fuel losses), it is kept in the tables as `after_pass1`.
+
+### Before / after (same 480 games each; `stage4c_before_after.md`)
+The fixes changed little in the outcome counts, which is the point of the diagnosis: the losses are not caused by the bugs.
+
+| tank | stay | slip | before W/D/L (fuel, standoff, budget) | after W/D/L (fuel, standoff, budget) |
+|---|---|---|---|---|
+| 160 | 0 | 0.05 | 19/7/4 (3, 1, 0) | 17/10/3 (3, 0, 0) |
+| 160 | 0 | 0.20 | 0/3/27 (22, 0, 5) | 0/3/27 (17, 0, 10) |
+| 160 | 2 | 0 | 11/2/17 (0, 17, 0) | 11/2/17 (0, 17, 0) |
+| 160 | 2 | 0.20 | 0/1/29 (16, 13, 0) | 0/1/29 (12, 16, 1) |
+| 240 | 0 | 0.20 | 0/11/19 (13, 0, 6) | 0/12/18 (11, 0, 7) |
+| 240 | 2 | 0 | 1/8/21 (0, 21, 0) | 1/0/29 (7, 22, 0) |
+
+The tank-240, patience-2 row got worse (draws 8 to 0): with slip 0 the stall commit sometimes leaves the plan and strands the agent (7 fuel losses that did not exist before). We report it; we did not tune it away.
+
+### Re-tuning and the game agent vs the naive follower (evaluation seeds, paired by seed)
+* **Weights** re-tuned once on tuning seeds: best (w_rival, w_fuel, w_fragile, w_mobility) = (0, 0.5, 1, 3). All 48 sets lose all 12 tuning games at slip 0.20 with patience 2 (delivered 0 or 0.08), so the objective differences are only in strandings; the winning values are weakly determined and w_rival = 0 means the "rival to path" feature currently does nothing. Do not read more into them.
+* **Fuel reserve** chosen on tuning seeds from {0, 20, 40, 60}: **0** (1291.9 vs 1302.7 to 1336.0). With the corrected reserve rule no margin helped on the tuning games.
+* **Naive vs game agent** (`stage4_patience.md`): slip 0.20: identical in all three patience settings (0 wins, 83 to 97 % losses, 0 games better or worse). Slip 0.05: patience 0: identical (63 % wins); **patience 2: both 23 % wins, but the game agent has 7 % draws against 30 % for the naive agent and 70 % losses against 47 %; the game agent was worse in 7 games and better in none**; unlimited: 37 % vs 33 % wins (better in 1 game). **The game search does not help, and against the patient rival it is worse than just following the plan.** Likely reason (not isolated by a separate experiment): against a rolling blocker the search waits and re-waits (the stall rule only fires after 6 turns), while the naive agent follows the corridor immediately; the naive agent's cost for delivered games is higher (609 vs 486) because it delivers the games the game agent loses.
+* **Robustness** (`stage4_robust.md`, reserve 0 chosen): wins at slip 0 / 0.05 / 0.10 / 0.20 = 40 / 23 / 7 / 0 %; at slip 0 all 13 losses are standoffs.
+* **Budgets and capacity** (sensitivity only): all B1/B2 pairs still give 93 to 97 % losses at slip 0.20; tank 200 and 240: 0 wins, 47 to 50 % of losses are fuel. Capacity also grows the planning cost: reachable states 239,919 / 406,698 / 605,109, A* expansions 3,064 / 4,257 / 6,600, setup 0 / 5.1 / 6.8 s.
+* **Pruning** (rival patience 2): at depth 5 Minimax 17,044 nodes, Alpha-Beta default order 4,403 (74.2 %), our ordering 2,639 (84.5 %), worst order 12,502 (26.6 %).
+
+### Why slip 0.20 is still hard, with numbers
+1. B1 cannot be met: even without fuel limits and rival only 3 % of games fit 1.25 x (80 % fit 2 x).
+2. The first refuel leg is 119 fuel with 41 spare; each slip burns about 15; the expected number of slips on that leg at 0.20 is 3.8. 62 % of losses at tank 160 are strandings, 47 to 50 % at 200 and 240.
+3. A patient rival in one-way corridors turns waiting into 43 to 57 % of the cost; with wait cost 0 that disappears (19 wins instead of 11 at slip 0).
+4. The agent and the plan assume slip-free moves.
+
+### Why the earlier results were misleading
+* Stage 4 / 4b reported "deadlock" as an agent failure. It is mostly a rolling blockade in one-way corridors priced at 8 per turn: a modelling choice, not a search bug (wait cost 0 turns 17 standoff losses into 3 turn-limit losses).
+* The tuned weights and the "reserve 30" choice in 4b came from tuning games the agent lost 100 %, with a fuel feature that rewarded waiting and a reserve that did not protect arrivals; they should not be quoted.
+* "Capacity 240 gives 0 wins" and "all budgets give about 97 % losses" were true but not independent evidence: the fuel plan stretches to use any extra capacity, and at slip 0.20 B1 is out of reach in a perfect world.
+* The 4b claim that game search did not beat the naive agent stands, and is stronger than stated: at slip 0.05 with a patient rival it is worse.
+
+### New viva questions
+**What was the bug, and why were the earlier results misleading?** A fuel feature that counted stops as refuel points made waiting look attractive; a reserve that ignored arrivals gave no protection; and the budgets and the wait price are definitions that hide the real picture. Tuning on games that are all lost gave meaningless weights. See above for the numbers.
+
+**Why does fuel stranding dominate even with a bigger tank?** The optimal plan stretches legs to use all capacity; one slip is about 15 fuel; the depot-to-first-station leg is 119 of 160. A bigger tank lengthens the legs of the optimal plan instead of adding margin. Only a plan that pays for slip fuel in advance (expected slip overhead in the fuel model) would help, and at tank 160 no plan has a 70-unit margin.
+
+**What would you change to win at slip 0.20?** Define the budget from the expected slip cost (B1 = 1.25 x the median pure-slip cost instead of the slip-free optimum); plan fuel with an expected slip overhead of about 15 units per slip per 6 moves; price waiting as time, not distance (wait cost 0 with a time budget); make the planner aware of the rival (replan with the rival cell closed when the stall fires, which we did only inside the window). None of these was tuned after seeing the data.
+
+**Why is waiting legitimate in a one-way corridor, and what guarantees progress?** There is no other route (the blocked-cell distance field does not contain our cell), and the rival's patience limit forces it to move every third turn, so the agent advances one cell per three turns; the stall rule makes sure it commits and takes the step the moment the cell is free.
+
+---
+
+## What changed in Stage 4b (design fixed before looking at results; its NUMBERS are superseded by Stage 4c above)
 
 * **Bounded rival patience** (`Config.rival_max_stay`, default 2; 0 = must move; `UNLIMITED_STAY` = may park). The game state has a 7th element, the number of consecutive turns the rival has stood still; `WindowGame.children` offers the "stay" move only while that counter is below the limit and resets it on a move. `World.rival_step` keeps the same counter and forces a move once the limit is hit, so the search and the simulator obey one rule. Tests: the rival never exceeds its limit (limits 0, 1, 2), Minimax and Alpha-Beta still agree with the counter in the state.
 * **Fuel reserve as an agent feature**, chosen on tuning seeds (grid 0, 10, 20, 30), evaluated once on evaluation seeds at slip 0, 0.05, 0.10, 0.20. **Loss causes** (`fuel`, `deadlock`, `budget`) in every games table.
 * **Sensitivity tables** for the budgets and the tank size (labelled sensitivity; the primary definition stays B1 = 1.25, B2 = 2.0, capacity 160).
 * The weights were re-tuned once under the new default rival (announced beforehand). Defaults are now (w_h, w_rival, w_fuel, w_fragile, w_mobility) = (1, 6, 1, 1, 0) and fuel_reserve = 30. Because the default reserve changes plans (a reserve-30 plan costs more than 418 even without slips), tests that assert "cost = 418" use `CFG0`, the same config with reserve 0.
 
-## The numbers (full run, `python -m src.game.stage4`, about 24 minutes)
+## The Stage 4b numbers (SUPERSEDED: the Stage 4c rerun replaced these tables; kept only to show what we believed then)
 
 **Pruning** (24 seeded positions, rival patience 2; all four searches return the same value in every position):
 

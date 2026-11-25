@@ -44,7 +44,7 @@ Why the practical number is so much smaller: fuel is not free. It equals the tan
 ## 3. Decisions to remember
 - **Strong connectivity, not just "stops reachable"**: after a slip or replan the agent can be anywhere, and return-to-depot must always be possible. No cell is ever a trap.
 - **Dead-state pruning is sound**: if fuel is below the cheapest cost to any station or any remaining stop, nothing useful can be reached, so the state can never finish.
-- **Slip + fuel**: the planner assumes no slips; the simulator (a later stage) will burn fuel on slipped moves with `burn_on_slip`. A slip can therefore strand a plan that was feasible, which is a good failure-analysis case.
+- **Slip + fuel**: the planner assumes no slips; the simulator (Stage 4) makes the slipped agent enter a random other neighbour and burns THAT cell's terrain cost once (`burn_on_slip` is only the Stage 0 helper for an attempt that goes nowhere and is not used by the simulator). A slip can therefore strand a plan that was feasible, which is a good failure-analysis case.
 - Station feasibility is re-checked whenever the config changes (capacity, stops, flag), so a live viva change reruns in seconds. If a capacity is so large that one tank suffices, the code raises an error telling you to lower it, instead of silently running without the twist.
 - Fixed a bug found by a test: `free_neighbours` assumed a square grid. The instance is square so results were unaffected, but it now handles any rectangle.
 
@@ -63,7 +63,7 @@ Why the practical number is so much smaller: fuel is not free. It equals the tan
    We aim for 25% of road pairs. 49 candidate orientations would have disconnected the graph and were left two-way, but the loop continues down the shuffled list, so the target was still met (314 of 1256 = 0.250). The order and directions come from `derived_rng("one_way")`, seeded by the CMS IDs, so it is identical on every run and on the instructor's machine. If the target cannot be met, the actual (lower) value is what we report.
 
 5. **Why is stranded-state pruning safe, and what happens when a slip occurs under the fuel rule?**
-   To refuel or deliver you must reach a station or a stop, which costs at least the shortest-path cost to it (computed on the one-way graph). If fuel is less than that for every station and remaining stop, none is reachable, so the state cannot finish. Pruning removes only hopeless states, so the optimal cost is unchanged. In the simulator a slipped move still burns fuel without moving us forward, so a plan that was exactly feasible can strand; the replanner must handle that.
+   To refuel or deliver you must reach a station or a stop, which costs at least the shortest-path cost to it (computed on the one-way graph). If fuel is less than that for every station and remaining stop, none is reachable, so the state cannot finish. Pruning removes only hopeless states, so the optimal cost is unchanged. In the simulator a slipped move burns the fuel of the cell we slipped into and moves us off the route, so a plan that was exactly feasible can strand; the replanner must handle that.
 
 ---
 

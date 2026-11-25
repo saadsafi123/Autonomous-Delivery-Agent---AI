@@ -29,7 +29,8 @@ def manhattan(a, b):
 
 
 class WindowGame:
-    def __init__(self, ctx, cfg, center, mask, fuel, waypoint, rival, ordering="own", weights=None):
+    def __init__(self, ctx, cfg, center, mask, fuel, waypoint, rival, ordering="own", weights=None,
+                 blocked=None, dist_field=None):
         self.ctx, self.cfg = ctx, cfg
         self.mask0, self.waypoint, self.ordering = mask, tuple(waypoint), ordering
         self.w = weights or E.weights_from_config(cfg)
@@ -38,17 +39,25 @@ class WindowGame:
         r0 = min(max(center[0] - size // 2, 0), n - size)        # window is size x size, clipped to the grid
         c0 = min(max(center[1] - size // 2, 0), n - size)
         self.bounds = (r0, c0, r0 + size, c0 + size)
-        self.cells = frozenset(c for c in ctx.cells if r0 <= c[0] < r0 + size and c0 <= c[1] < c0 + size)
+        # `blocked` (standoff detour): one cell is closed to both players; `dist_field` = exact costs to the waypoint with it closed
+        self.cells = frozenset(c for c in ctx.cells if r0 <= c[0] < r0 + size and c0 <= c[1] < c0 + size
+                               and (c != blocked or c == tuple(center)))
+        self.dist_field = dist_field
         self._adj = {}
         self.stations = ctx.stations
         self.capacity = ctx.capacity
         # anchor = the window cell to steer for (the waypoint itself if inside the window)
+        dist = (lambda c: dist_field.get(c, BIG)) if dist_field is not None else (lambda c: ctx.dist(c, self.waypoint))
+        self.d_wp = {c: dist(c) for c in self.cells}                                # exact cost to the waypoint
         if self.waypoint in self.cells:
             self.anchor = self.waypoint
         else:
-            self.anchor = min(self.cells, key=lambda c: (ctx.dist(c, self.waypoint), c))
-        self.d_wp = {c: ctx.dist(c, self.waypoint) for c in self.cells}            # exact cost to the waypoint
-        targets = list(self.stations) + ctx.undelivered(mask)
+            self.anchor = min(self.cells, key=lambda c: (self.d_wp[c], c))
+        # refuel points: charging stations, plus the LAST undelivered stop (finishing there needs no more fuel).
+        # (Stage 4 also counted every undelivered stop; a stop does not refuel, and that made waiting look attractive
+        # because moving "used up" fuel margin. See docs/explain_stage4.md, Stage 4c.)
+        undelivered = ctx.undelivered(mask)
+        targets = list(self.stations) + (undelivered if len(undelivered) == 1 else [])
         self.reach = {c: min((ctx.dist(c, t) for t in targets), default=0) for c in self.cells}
         # in-window reverse Dijkstra to the anchor: real costs (with surcharge) and plain terrain costs
         self.dist_true = self._reverse_dijkstra(use_true=True)

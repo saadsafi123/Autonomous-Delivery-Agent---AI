@@ -27,10 +27,10 @@ MOBILITY_TARGET = 3      # we like at least this many exits
 @dataclass(frozen=True)
 class Weights:
     heuristic: float = 1.0
-    rival: float = 6.0
-    fuel: float = 1.0
+    rival: float = 0.0
+    fuel: float = 0.5
     fragile: float = 1.0
-    mobility: float = 0.0
+    mobility: float = 3.0
 
     def as_tuple(self):
         return (self.heuristic, self.rival, self.fuel, self.fragile, self.mobility)
