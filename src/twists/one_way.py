@@ -81,5 +81,9 @@ def _cached(start, fraction, tag):
 
 
 def build_one_way(cfg) -> OneWayTwist:
-    forbidden, info = _cached(tuple(cfg.start), cfg.one_way_fraction, C.tagged("one_way", cfg))
+    # The result does not depend on WHICH cell of the component we call "start" (strong connectivity
+    # is the same from every root), so cache on a canonical root. Reduced problems that move the
+    # start therefore reuse the same one-way streets instead of regenerating them.
+    root = min(component(C.INSTANCE.grid, tuple(cfg.start)))
+    forbidden, info = _cached(root, cfg.one_way_fraction, C.tagged("one_way", cfg))
     return OneWayTwist(forbidden, info)

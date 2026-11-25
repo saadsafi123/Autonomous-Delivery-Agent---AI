@@ -1,0 +1,14 @@
+# Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+problem,algorithm,status,cost,moves,cost_gap_pct,expanded,generated,time_s,peak_mem_kb,peak_stored_nodes,note
+"FULL: 3 stops, 3 twists + fuel",BFS,solved,437.0000,54.0000,4.5455,53849,130041,2.5571,10245.6797,56790,
+"FULL: 3 stops, 3 twists + fuel",DLS,cap_nodes,,,,300000,585637,24.0279,14.6562,133,"depth limit 54; did not finish within cap (300,000 nodes / 60 s)"
+"FULL: 3 stops, 3 twists + fuel",IDS,cap_nodes,,,,300000,809465,20.0204,4.1641,40,"did not finish within cap (300,000 nodes / 60 s); stopped while searching depth 14 (a solution needs 54 moves)"
+"FULL: 3 stops, 3 twists + fuel",UCS,solved,418.0000,54.0000,0.0000,49335,119940,4.6560,11559.5859,52688,
+"FULL: 3 stops, 3 twists + fuel",Greedy,solved,456.0000,56.0000,9.0909,9919,23762,0.5595,2856.5859,12326,
+"FULL: 3 stops, 3 twists + fuel",A*,solved,418.0000,54.0000,0.0000,25010,59943,1.6033,5691.4141,27140,
+"REDUCED: 1 stop, start 10 moves away, no fuel rule",BFS,solved,95.0000,10.0000,15.8537,44,103,0.0013,6.7969,58,
+"REDUCED: 1 stop, start 10 moves away, no fuel rule",DLS,solved,95.0000,10.0000,15.8537,13,35,0.0007,2.7188,23,depth limit 10
+"REDUCED: 1 stop, start 10 moves away, no fuel rule",IDS,solved,95.0000,10.0000,15.8537,243,607,0.0075,3.2891,23,"found at depth 10, 11 iterations"
+"REDUCED: 1 stop, start 10 moves away, no fuel rule",UCS,solved,82.0000,10.0000,0.0000,46,111,0.0014,6.3125,61,
+"REDUCED: 1 stop, start 10 moves away, no fuel rule",Greedy,solved,95.0000,10.0000,15.8537,12,34,0.0005,4.6641,23,
+"REDUCED: 1 stop, start 10 moves away, no fuel rule",A*,solved,82.0000,10.0000,0.0000,19,50,0.0012,3.3281,26,

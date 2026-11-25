@@ -20,7 +20,7 @@ Expected output (verify on first run; if instance_id differs, STOP: numpy versio
 - start (row,col): (29,15); delivery_stops: (27,23), (14,24), (21,24)   [3 stops]
 - adversary: blocker, search depth 5, slip_probability 0.20
 - assigned twists: one_way_streets, fuel_limit_with_charging_stations
-- third twist: TBD (proposed by group, needs instructor approval)
+- third twist: Fragile Cargo with Rough-Terrain Damage (approved). Fragile stop (21,24), multiplier x2; while it is undelivered, entering mud or ford costs 2x. Cost-only (no extra fuel, no extra state). Config: fragile_enabled (default True), fragile_stop, fragile_multiplier, rough_terrains.
 
 Known issues to keep in mind:
 - PDF says 4-6 stops; the script yields 3-6. Our instance has 3. Do not change the script; mention in report.
@@ -64,3 +64,47 @@ Secrets: Gemini keys only in `.env` (GEMINI_API_KEYS=k1,k2,k3), `.env` in .gitig
 Commit at the end of every stage and after every meaningful green step.
 Message format: 'Stage N: <what changed>'. Never amend or rewrite commits once they exist unless I ask.
 Run the full test suite before every commit. Never commit .env or API keys.
+
+## Keep this file current (standing rule)
+Keep CLAUDE.md up to date as we go. At the end of every stage, update the Status section below with the current status (stages done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
+
+## Status (update at the end of every stage, commit together with the stage)
+Last updated: end of Stage 2. Tests: 101 passing (python -m pytest -q tests, about 80 s).
+
+Stages done
+- Stage 0: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/explain_stage0.md.
+- Stage 1: world.py (vectorised vs loop cost map + benchmark), docs/peas.md, docs/environment.md. docs/explain_stage1.md.
+- Third twist (fragile cargo) + housekeeping: fragile_enabled default True, commit rule.
+- Stage 2: Part B algorithms (BFS, DLS, IDS, UCS, Greedy, A*), DeliveryProblem, comparison table + figures. docs/explain_stage2.md.
+
+Key numbers (all three twists on, fuel on)
+- Instance b4af44b6, 34x34, start (29,15), stops (27,23) (14,24) (21,24), blocker depth 5, slip 0.20.
+- One-way: 314 of 1256 pairs (actual fraction 0.250, 49 orientations rejected). Fuel: capacity 160, depot + 5 stations
+  (12,19) (14,29) (18,24) (20,20) (25,8); least fuel any tour needs 323. Fragile stop (21,24), x2 on mud/ford.
+- Optimal tour: 418 (fuel-free 407). Twist-off comparisons: 359 (fuel, no fragile), 323 (one-way only), 290 (plain grid).
+- Full problem search (cap 300k expansions / 60 s): UCS 418 (49,335 exp), A* with placeholder h 418 (25,010), BFS 437 (54 moves),
+  Greedy 456, DLS and IDS did not finish within cap (IDS reached depth 14 of 54). Reachable (pos, mask, fuel) states: 239,919.
+- Reduced problem (1 stop, 10 moves away, no fuel rule): UCS/A* 82, others 95. IDS peak stored nodes 10 to 41 for depth 4 to 20.
+
+Files and modules
+- src/config.py, src/world.py, src/twists/{base,graph,one_way,fuel,third,build,verify}.py
+- src/search/{common,problem,bfs,dfs_dls,ids,ucs,greedy,astar,placeholder,compare}.py  (placeholder.py is test-only)
+- tests/: test_config, test_twists, test_third, test_world, test_stage1_claims, test_search, test_search_report
+- report/tables: world_benchmark, stage0_twists, stage2_comparison, stage2_scaling; report/figures: world_benchmark, stage2_*.png
+- Regenerate: python -m src.twists.verify | python -m src.world | python -m src.search.compare (run_all.py not written yet)
+
+Decisions
+- State = (position, delivered bitmask, fuel); fuel None when the fuel twist is off. Fragile cost derives from the bitmask (no extra field).
+- Interface: TwistStack.moves(pos, extras, delivered); only fuel may carry search state in DeliveryProblem.
+- Fuel burn = terrain cost (not travel cost); stranded pruning and the "fuel binds" check use terrain cost.
+- Costs are for ENTERING a cell. Blocked cells are inf in the cost map. Same caps for every algorithm; capped runs are reported, not tuned.
+- IDS uses a current-path cycle check only (no global closed set). DLS limit on the full problem = BFS fewest moves (54).
+- One-way streets are cached per component (result does not depend on the start cell).
+- Dependencies installed in .venv: numpy, scipy, pandas, matplotlib, pytest only.
+
+Open items / next
+- Stage 3: own heuristic (admissibility proof, consistency test, 2 baselines, inadmissible faster variant with its gap), IDS vs A* under a memory limit.
+- Later: stochastic simulator (slip, burn_on_slip, replans), reduced rival game (Minimax/Alpha-Beta, own evaluation, tuning, 30+ games),
+  LLM dispatcher (Gemini, 3+ tools incl. check_fragile_exposure, 20 requests, validator, traces), Streamlit UI, experiments (30 scenarios, CI, ablation),
+  run_all.py, README, IEEE report (8-10 pages), ethics paragraph.
+- Slip semantics (where a slipped move ends up) and the rival's exact rules and win condition are still to be defined in Part C.
