@@ -39,9 +39,9 @@ How to read it honestly: the speed-up is large (12x to 30x) but **not a steady u
 
 ## 4. Decisions
 - Cost = cost of **entering** a cell (matches `TwistStack.terrain_cost` from Stage 0; a test checks they agree).
-- Environment answers are tied to specific twists (see `docs/environment.md`) and the concrete examples used there (the (32,13) to (32,14) edge: 5 vs 80; the nearest-first fuel failure: 128 then 130 with 32 left) are asserted in `tests/test_stage1_claims.py`, so the documents cannot drift from the code.
+- Environment answers are tied to specific twists (see `docs/environment.md`) and the concrete examples used there (the (32,13) to (32,14) edge: 5 vs 80 in plain terrain cost; the nearest-first fuel failure: 128 then 130 with 32 left) are asserted in `tests/test_stage1_claims.py`, so the documents cannot drift from the code.
 - Agent type: utility-based, containing a goal-based planner.
-- The third-twist sections in the PEAS and environment documents were placeholders here; they were filled in later (fragile cargo, see the addendum in `explain_stage0.md`). The cost numbers in this stage are with that twist off, which is the default.
+- The third-twist sections in the PEAS and environment documents were placeholders here; they were filled in later (fragile cargo, see the addendum in `explain_stage0.md`). The third twist is now on by default and the numbers were regenerated; examples about one-way streets and fuel burn (5 vs 80, 128 then 130) are in plain terrain cost, which is the fuel burn and does not depend on that twist.
 - Rival behaviour (what exactly the blocker does and the win rule) is only sketched in the PEAS and is fixed in Part C.
 
 ## 5. Five likely viva questions
@@ -56,7 +56,7 @@ How to read it honestly: the speed-up is large (12x to 30x) but **not a steady u
    `np.array_equal` on the full arrays in the tests, for the real grid, five synthetic sizes, a rectangular grid and an all-blocked grid; the benchmark also asserts equality before timing each size, so a faster-but-wrong version cannot be benchmarked.
 
 4. **Why utility-based and not just goal-based? And why does a reflex agent fail?**
-   Many plans reach the goal at very different costs (359 vs 323 without fuel rules, different fuel slack, different exposure to the blocker), so we need a numeric measure to rank them: that is utility. A reflex agent keeps no state: at (32,13) it sees a cost-5 neighbour that is forbidden (the legal route costs 80), and "nearest stop first" burns 128 of 160 fuel and then faces a 130-cost leg with 32 left.
+   Many plans reach the goal at very different costs (418 for the best full-twist plan vs 407 without fuel rules; 359 and 323 with fragile cargo off; different fuel slack, different exposure to the blocker), so we need a numeric measure to rank them: that is utility. A reflex agent keeps no state: at (32,13) it sees a cost-5 neighbour that is forbidden (the legal route costs 80), and "nearest stop first" burns 128 of 160 fuel and then faces a 130-cost leg with 32 left.
 
 5. **Is your environment deterministic? Is it static?**
    It is stochastic: a move slips with probability 0.20, and a slipped move still burns fuel. The blocker adds strategic (not random) uncertainty. It is static *while the agent thinks* (turn-based), but the blocker and the slips change the world between turns, so we call it semi-dynamic and replan. It is fully observable because neither assigned twist hides information (fog was not assigned).

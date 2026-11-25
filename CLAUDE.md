@@ -59,3 +59,8 @@ app/streamlit_app.py UI
 experiments/         scenarios, ablation, CI stats, failure analysis
 run_all.py  README.md  requirements.txt  tests/  docs/  report/
 Secrets: Gemini keys only in `.env` (GEMINI_API_KEYS=k1,k2,k3), `.env` in .gitignore, never print keys.
+
+## Commit rule
+Commit at the end of every stage and after every meaningful green step.
+Message format: 'Stage N: <what changed>'. Never amend or rewrite commits once they exist unless I ask.
+Run the full test suite before every commit. Never commit .env or API keys.

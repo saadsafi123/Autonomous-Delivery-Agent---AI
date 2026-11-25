@@ -166,8 +166,9 @@ def save_stage0_tables(rep, path=None):
     if "fuel" in rep:
         f = rep["fuel"]
         L += ["## Fuel", f"- capacity {f['capacity']}, stations {rep['stations']}",
-              f"- least fuel any tour needs {f['min_fuel_needed']} (> capacity, so the twist binds); "
-              f"optimum without fuel rule {f['fuel_free_optimum']}, with {f['fuel_optimum']}",
+              f"- least fuel any tour needs {f['min_fuel_needed']} (> capacity, so the twist binds)",
+              f"- optimal tour cost with the twists enabled in the config: fuel-free {f['fuel_free_optimum']}, "
+              f"with fuel rules {f['fuel_optimum']}",
               f"- state space: bound {rep['state_space_bound']}, reachable {rep['flood']['distinct_states']}, "
               f"UCS expanded {rep['constrained']['expanded']}", ""]
     fr = rep.get("fragile")

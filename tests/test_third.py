@@ -15,9 +15,10 @@ from src.twists.verify import delivery_order, reverse_dists, solve_tour, ucs_tou
 
 CFG = C.DEFAULT
 GRID = C.INSTANCE.grid
-ON = CFG.with_(fragile_enabled=True)
+ON = CFG.with_(fragile_enabled=True)     # the default
+OFF = CFG.with_(fragile_enabled=False)   # explicit twist-off comparison
 ON_FF = ON.with_(fuel_limit=False)          # fuel-free versions are fast
-OFF_FF = CFG.with_(fuel_limit=False)
+OFF_FF = OFF.with_(fuel_limit=False)
 ROUGH = {2, 3}                              # mud, ford
 
 
@@ -32,7 +33,7 @@ def rough_cell_with_free_neighbour():
 
 # ---------------- config ----------------
 def test_config_defaults():
-    assert CFG.fragile_enabled is False                       # off by default: Stage 0/1 numbers unchanged
+    assert CFG.fragile_enabled is True                        # on by default (all three twists are part of the instance)
     assert CFG.fragile_multiplier == 2 and CFG.rough_terrains == ("mud", "ford")
     assert CFG.fragile_stop in CFG.stops
 
@@ -64,7 +65,7 @@ def test_build_validation():
 def test_flag_off_has_no_fragile_twist_and_old_numbers():
     assert build_stack(OFF_FF).get("fragile_cargo") is None
     assert ucs_tour(build_stack(OFF_FF), CFG.start, CFG.stops)["cost"] == 323   # Stage 0 number
-    assert solve_tour(CFG)["cost"] == 359                                      # Stage 0 number with fuel
+    assert solve_tour(OFF)["cost"] == 359                                      # two-twist number with fuel
 
 
 def test_multiplier_one_is_a_noop():
@@ -123,7 +124,7 @@ def test_costs_never_below_plain_terrain():
 
 # ---------------- cost-only: no extra fuel, no bigger state ----------------
 def test_twist_is_stateless_and_adds_no_fuel_burn():
-    st_on, st_off = build_stack(ON), build_stack(CFG)
+    st_on, st_off = build_stack(ON), build_stack(OFF)
     assert st_on.get("fragile_cargo").init_extra() is None
     fo = st_on.twists.index(st_on.get("fuel_limit_with_charging_stations"))
     ff = st_off.twists.index(st_off.get("fuel_limit_with_charging_stations"))
@@ -143,7 +144,7 @@ def test_state_space_size_unchanged():
 
 # ---------------- composition: fuel and one-way unchanged ----------------
 def test_one_way_and_fuel_identical_with_twist_on():
-    on, off = build_stack(ON), build_stack(CFG)
+    on, off = build_stack(ON), build_stack(OFF)
     assert on.get("one_way_streets").forbidden == off.get("one_way_streets").forbidden
     f_on, f_off = on.get("fuel_limit_with_charging_stations"), off.get("fuel_limit_with_charging_stations")
     assert f_on.stations == f_off.stations and f_on.capacity == f_off.capacity
@@ -155,9 +156,9 @@ def test_one_way_and_fuel_identical_with_twist_on():
 
 def test_stranded_pruning_ignores_the_surcharge():
     """Fuel burn is terrain cost, so the dead-state test must not change when fragile is on."""
-    st_on, st_off = build_stack(ON), build_stack(CFG)
+    st_on, st_off = build_stack(ON), build_stack(OFF)
     d_on = make_dead_fn(st_on, build_stack(ON.with_(fuel_limit=False)), ON)
-    d_off = make_dead_fn(st_off, build_stack(OFF_FF), CFG)
+    d_off = make_dead_fn(st_off, build_stack(OFF_FF), OFF)
     fpos_on = st_on.twists.index(st_on.get("fuel_limit_with_charging_stations"))
     fpos_off = st_off.twists.index(st_off.get("fuel_limit_with_charging_stations"))
     cells = sorted(component(GRID, CFG.start))[::13]
@@ -183,7 +184,7 @@ def test_reverse_dists_terrain_metric_ignores_surcharge():
 def test_tour_cost_on_vs_off_and_feasibility_with_fuel():
     off_ff, on_ff = solve_tour(OFF_FF), solve_tour(ON_FF)
     assert off_ff["cost"] == 323 and on_ff["cost"] == 407      # default fragile stop (21,24), x2
-    off, on = solve_tour(CFG), solve_tour(ON)
+    off, on = solve_tour(OFF), solve_tour(ON)
     assert off["cost"] == 359 and on["found"] and on["cost"] == 418   # full delivery still feasible
     assert on["cost"] > off["cost"]
 
@@ -197,7 +198,7 @@ def test_delivery_order_can_change_fuel_free():
 
 def test_delivery_order_can_change_with_fuel_when_first_stop_fragile():
     cfg = ON.with_(fragile_stop=(27, 23))
-    off, on = solve_tour(CFG), solve_tour(cfg)
+    off, on = solve_tour(OFF), solve_tour(cfg)
     assert on["found"]
     assert delivery_order(off["path"], list(CFG.stops))[0] != (27, 23)
     assert delivery_order(on["path"], list(CFG.stops))[0] == (27, 23)   # fragile parcel now delivered first

@@ -7,8 +7,9 @@ Instance b4af44b6
 
 ## Fuel
 - capacity 160, stations [(12, 19), (14, 29), (18, 24), (20, 20), (25, 8), (29, 15)]
-- least fuel any tour needs 323 (> capacity, so the twist binds); optimum without fuel rule 323, with 359
-- state space: bound 1105104, reachable 239919, UCS expanded 54168
+- least fuel any tour needs 323 (> capacity, so the twist binds)
+- optimal tour cost with the twists enabled in the config: fuel-free 407, with fuel rules 418
+- state space: bound 1105104, reachable 239919, UCS expanded 49335
 
 ## Fragile cargo (third twist)
 - fragile stop (21, 24) (config), multiplier 2, rough ('mud', 'ford'), fuel rules on

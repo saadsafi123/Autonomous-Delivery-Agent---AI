@@ -11,6 +11,7 @@ from src.twists.build import build_stack
 from src.twists.fuel import FuelTwist, burn_on_slip, make_dead_fn
 from src.twists.graph import bfs_reach, component, free_neighbours, is_strongly_connected
 from src.twists.one_way import generate_one_way
+from src.twists.third import check_fragile_exposure
 from src.twists.verify import ucs_tour
 
 CFG = C.DEFAULT
@@ -141,7 +142,8 @@ def test_fuel_plan_replays_legally(solved):
         fuel = CFG.fuel_capacity if b in stations else fuel - cost
         total += cost
         seen.add(b)
-    assert total == con["cost"]
+    # travel cost = terrain cost + fragile surcharge; fuel burn above used terrain cost only
+    assert total + check_fragile_exposure(path, CFG)["damage_cost"] == con["cost"]
     assert set(CFG.stops) <= seen
 
 
@@ -168,15 +170,16 @@ def test_return_to_depot_flag_is_feasible_and_costs_more(solved):
 
 # ---------------- config switches and third-twist hook ----------------
 def test_twists_off_gives_plain_grid():
-    plain = build_stack(CFG.with_(one_way_streets=False, fuel_limit=False))
+    plain = build_stack(CFG.with_(one_way_streets=False, fuel_limit=False, fragile_enabled=False))
     assert plain.twists == []
     cell = CFG.start
     assert sorted(m[0] for m in plain.moves(cell, ())) == sorted(free_neighbours(GRID, cell))
 
 
-def test_third_twist_disabled_by_default():
-    assert CFG.fragile_enabled is False
-    assert all(t.name != "fragile_cargo" for t in build_stack(CFG).twists)   # see tests/test_third.py
+def test_third_twist_enabled_by_default_and_switchable():
+    assert CFG.fragile_enabled is True
+    assert build_stack(CFG).get("fragile_cargo") is not None                     # see tests/test_third.py
+    assert build_stack(CFG.with_(fragile_enabled=False)).get("fragile_cargo") is None
 
 
 def test_slip_probability_override_does_not_touch_defaults():

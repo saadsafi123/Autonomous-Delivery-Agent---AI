@@ -104,7 +104,7 @@ class Config:
     # twist flags (turn a twist off to compare against the plain problem)
     one_way_streets: bool = "one_way_streets" in INSTANCE.twists
     fuel_limit: bool = "fuel_limit_with_charging_stations" in INSTANCE.twists
-    fragile_enabled: bool = False       # third twist: fragile cargo (see src/twists/third.py)
+    fragile_enabled: bool = True        # third twist: fragile cargo (see src/twists/third.py)
     # does the agent have to drive back to the depot after the last parcel?
     return_to_depot: bool = False
     seed_tag: str = "main"      # change to get a different set of derived random choices

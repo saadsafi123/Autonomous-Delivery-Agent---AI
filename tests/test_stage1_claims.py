@@ -1,4 +1,7 @@
-"""Locks in the concrete numbers quoted in docs/environment.md so the docs cannot drift from the code."""
+"""Locks in the concrete numbers quoted in docs/environment.md so the docs cannot drift from the code.
+
+These examples are about one-way streets and fuel burn (= plain terrain cost), so they use the
+fragile-cargo twist OFF; the surcharge would only add to the travel cost, not to the fuel burn."""
 import heapq
 import sys
 from pathlib import Path
@@ -13,8 +16,8 @@ from src.twists.graph import component, free_neighbours
 from src.twists.verify import reverse_dists
 
 CFG = C.DEFAULT
-BASE = build_stack(CFG.with_(fuel_limit=False))
-FULL = build_stack(CFG)
+BASE = build_stack(CFG.with_(fuel_limit=False, fragile_enabled=False))
+FULL = build_stack(CFG.with_(fragile_enabled=False))
 
 
 def _dist_from(src):
@@ -63,3 +66,13 @@ def test_stop_1_to_start_not_symmetric_because_of_one_way():
     cells = component(C.INSTANCE.grid, CFG.start)
     d = reverse_dists(BASE, [CFG.start, (27, 23)], cells)
     assert d[(27, 23)][CFG.start] != d[CFG.start][(27, 23)]       # 128 vs 139
+
+
+def test_cost_ladder_quoted_in_the_docs():
+    """Fuel-free optimal tour: plain 290 -> +one-way 323 -> +fragile 407 (docs/peas.md, explain_stage0.md)."""
+    from src.twists.verify import ucs_tour
+    free = CFG.with_(fuel_limit=False)
+    cost = lambda c: ucs_tour(build_stack(c), c.start, c.stops)["cost"]
+    assert cost(free.with_(one_way_streets=False, fragile_enabled=False)) == 290
+    assert cost(free.with_(fragile_enabled=False)) == 323
+    assert cost(free) == 407
