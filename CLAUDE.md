@@ -60,6 +60,16 @@ experiments/         scenarios, ablation, CI stats, failure analysis
 run_all.py  README.md  requirements.txt  tests/  docs/  report/
 Secrets: Gemini keys only in `.env` (GEMINI_API_KEYS=k1,k2,k3), `.env` in .gitignore, never print keys.
 
+## Testing-speed rules (follow always; they change WHEN checks run, never WHAT is required)
+- Every requirement of the OEL PDF stays fully implemented, verified and documented. Never cut scope for speed.
+- While developing, run only the tests of the module being changed. Run the complete suite, including heavy tests
+  (exhaustive checks, full experiments), once at the end of the stage, before the commit.
+- Slow tests carry @pytest.mark.slow (registered in pytest.ini); skip them while developing with `-m "not slow"`.
+- Experiment scripts have a --quick mode for development (writes to report/quick/). The final stage numbers come from the
+  full mode, run once.
+- Do not re-read files already known, keep chat messages short. Docs and code stay as thorough as needed.
+- Python: use `.venv/Scripts/python.exe -m pytest` (pytest is only installed in the venv).
+
 ## Commit rule
 Commit at the end of every stage and after every meaningful green step.
 Message format: 'Stage N: <what changed>'. Never amend or rewrite commits once they exist unless I ask.
@@ -69,7 +79,7 @@ Run the full test suite before every commit. Never commit .env or API keys.
 Keep CLAUDE.md up to date as we go. At the end of every stage, update the Status section below with the current status (stages done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
 
 ## Status (update at the end of every stage, commit together with the stage)
-Last updated: end of Stage 3. Tests: 155 passing (python -m pytest -q tests, about 165 s).
+Last updated: end of Stage 4. Tests: 181 passing (172 fast in ~95 s with -m "not slow", 9 slow; full suite ~205 s).
 
 Stages done
 - Stage 0: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/explain_stage0.md.
@@ -78,6 +88,8 @@ Stages done
 - Stage 2: Part B algorithms (BFS, DLS, IDS, UCS, Greedy, A*), DeliveryProblem, comparison table + figures. docs/explain_stage2.md.
 - Stage 3: own heuristic + proof (docs/heuristic.md), exhaustive admissibility/consistency checks, A* heuristic comparison,
   weighted A* on real scenarios, IDS vs A* under a memory budget. docs/explain_stage3.md.
+- Stage 4: reduced rival game (7x7 window), Minimax + Alpha-Beta with own ordering, own 5-feature evaluation + tuning,
+  simulator with slips + replanning, 30-game evaluations with Wilson CIs, slip sweep. docs/rival.md, docs/explain_stage4.md.
 
 Key numbers (all three twists on, fuel on)
 - Instance b4af44b6, 34x34, start (29,15), stops (27,23) (14,24) (21,24), blocker depth 5, slip 0.20.
@@ -95,8 +107,20 @@ Key numbers (all three twists on, fuel on)
 - IDS vs A*, budget 4 x (depth+1): IDS always fits (10 to 42 stored) and is depth-optimal; UCS, BFS and A* with the baseline
   heuristic exceed it; A* with own h never does (11 to 62), but IDS expands about 1000x more nodes at depth 20.
 
+Stage 4 numbers (python -m src.game.stage4, ~12 min; --quick for development)
+- Pruning, depth 5, 24 positions: Minimax 8,604 nodes; Alpha-Beta default order 3,140 (63.5 % saved); our ordering 2,294 (73.3 %);
+  worst order 6,241 (27.5 %). Same value everywhere. Depths 2/3/4 with our ordering: 25.4 / 43.2 / 62.8 % saved.
+- Tuning (48 sets, 12 tuning games, slip 0.20): best (w_rival, w_fuel, w_fragile, w_mobility) = (1, 0.5, 1, 0); fragile weight is essential,
+  mobility 3 hurts, rival/fuel weights tie. Defaults in Config; test checks they equal stage4_tuning_best.json.
+- Games (30 each, eval seeds, B1 = 522.5, B2 = 836): alpha-beta vs blocker slip 0.20: win 0 / draw 13 / loss 87 % (87 % stranded);
+  slip 0: 100 % win (naive agent identical); slip 0.05: 67 / 7 / 27 %; blocker that may stand still, slip 0: 40 % win, 60 % loss.
+- Slip sweep (no rival): replans = slips (once per slip); delivered 100 / 73 / 53 / 7 / 0 / 0 % at slip 0 / .05 / .1 / .2 / .35 / .5;
+  real cost when delivered 506 (+21 %) at .05, 550 (+32 %) at .1, 615 (+47 %) at .2 vs plan 418. Cause: only 14 fuel units of slack.
+  fuel_reserve 20 helps at slip 0.1 (77 % delivered) but not at 0.2.
+
 Files and modules
 - src/config.py, src/world.py, src/heuristics.py, src/twists/{base,graph,one_way,fuel,third,build,verify}.py
+- src/game/{context,game,evaluation,minimax,alphabeta,stage4}.py, src/sim.py, tests/test_game.py, pytest.ini
 - src/search/{common,problem,bfs,dfs_dls,ids,ucs,greedy,astar,placeholder,state_graph,compare,stage3}.py
   (placeholder.py is the Stage 2 test heuristic and baseline 2; state_graph.py = exhaustive checks)
 - tests/: test_config, test_twists, test_third, test_world, test_stage1_claims, test_search, test_search_report,
@@ -104,7 +128,7 @@ Files and modules
 - report/tables: world_benchmark, stage0_twists, stage2_comparison, stage2_scaling, stage3_comparison (+ csv files);
   report/figures: world_benchmark, stage2_*.png, stage3_*.png
 - Regenerate: python -m src.twists.verify | python -m src.world | python -m src.search.compare (~4 min) |
-  python -m src.search.stage3 (~10 min)   (run_all.py not written yet)
+  python -m src.search.stage3 (~10 min)   | python -m src.game.stage4 (~12 min)   (run_all.py not written yet)
 
 Decisions
 - State = (position, delivered bitmask, fuel); fuel None when the fuel twist is off. Fragile cost derives from the bitmask (no extra field).
@@ -117,10 +141,20 @@ Decisions
 - Memory budget for IDS vs A* is a formula, 4 x (depth + 1) stored nodes, fixed before looking at results.
 - Dependencies installed in .venv: numpy, scipy, pandas, matplotlib, pytest only.
 
+Decisions (Stage 4)
+- Utility = minus estimated cost, agent = MAX. Depth = plies; agent and rival both search rival_depth (5).
+- Waypoints (next delivery or station of the A* plan) steer the window game; replan with A* after every slip (memoised in GameContext).
+- Slip: random OTHER legal neighbour (not rival cell, fuel payable), pays that cell's cost and fuel; no alternative = no slip.
+- Agent may WAIT (wait_cost 8, no fuel); rival must move (rival_may_stay=False) because a parking blocker stops the agent completely.
+- Outcome budgets are multiples of the slip-free optimum 418, so wins are rare at slip 0.20 by construction.
+- Optional fuel_reserve hedge (ReserveFuelTwist) in the replanner, default 0.
+- Tuning at the instance slip with a graded objective (undelivered stops penalised); tie-break fewer losses, more active features, grid order.
+- get_context() shares one context across NON_STRUCTURAL config fields (slip, weights, window...).
+- Pytest: use .venv/Scripts/python.exe -m pytest; heavy tests marked slow.
+
 Open items / next
-- Stage 4 (next): stochastic simulator (slip, burn_on_slip, replan counting, extra cost; slip semantics still to define).
-- Later: reduced rival game (Minimax/Alpha-Beta, own evaluation >= 4 features, tuning, 30+ games, CIs), LLM dispatcher (Gemini,
-  3+ tools incl. check_fragile_exposure, 20 requests, validator, traces), Streamlit UI, experiments (30 scenarios per config, CI,
-  ablation with the heuristic components, failure analysis), run_all.py, README, IEEE report (8-10 pages), ethics paragraph.
-- The rival's exact rules and win condition are still to be defined in Part C.
-- Part B item still open: none (heuristic, baselines, inadmissible variant and IDS memory comparison are done).
+- Stage 5 (next): LLM dispatcher (Gemini, >= 3 tools incl. check_fragile_exposure, 20 requests, validator, traces).
+- Later: Streamlit UI, experiments (30 scenarios per config, CI, ablation, failure analysis), run_all.py, README, IEEE report (8-10 pages), ethics paragraph.
+- Known weak spots to mention in the report: the must-move blocker is harmless (game agent = naive agent); a parked blocker defeats both agents
+  (no global replan around a blocked cell); slip 0.20 strands 87-93 % of runs because the optimal plan has 14 fuel units of slack.
+- Part C done: reduced game, Minimax, Alpha-Beta + own ordering, slips + replanning report, own evaluation + tuning, 30+ games with CIs.

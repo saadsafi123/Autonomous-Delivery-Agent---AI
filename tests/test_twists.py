@@ -158,6 +158,7 @@ def test_station_selection_is_deterministic(solved):
     assert again.stations == stack.get("fuel_limit_with_charging_stations").stations
 
 
+@pytest.mark.slow
 def test_return_to_depot_flag_is_feasible_and_costs_more(solved):
     _, _, con, _ = solved
     cfg = CFG.with_(return_to_depot=True)

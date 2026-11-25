@@ -143,6 +143,7 @@ def real():
     return p, g, exact_cost_to_go(g)
 
 
+@pytest.mark.slow
 def test_state_graph_size_matches_stage0(real):
     _, g, hstar = real
     assert len(g.states) == 239_919                       # same count as the Stage 0 flood
@@ -204,6 +205,7 @@ def test_own_dominates_both_baselines_pointwise(real):
         assert own(s) >= b1(s) and own(s) >= b2(s)
 
 
+@pytest.mark.slow
 def test_exact_cost_to_go_sample_of_200_states_against_forward_ucs(real):
     """200 reachable states over several delivered sets, fuel levels and station neighbourhoods:
     a FORWARD ucs from each gives the exact cost-to-go; h must not exceed it."""
@@ -247,6 +249,7 @@ def test_return_to_depot_admissible_and_consistent_without_fuel():
     assert ucs(p).cost == hstar[0] and OwnHeuristic(p)(p.initial_state()) <= hstar[0]
 
 
+@pytest.mark.slow
 def test_return_to_depot_with_fuel_stations():
     cfg = C.DEFAULT.with_(return_to_depot=True)
     p = DeliveryProblem.from_config(cfg)
@@ -311,6 +314,7 @@ def runs(real):
             "b1": astar(p, baseline_nearest(p)), "b2": astar(p, baseline_farthest(p)), "ucs": ucs(p)}
 
 
+@pytest.mark.slow
 def test_every_heuristic_returns_the_optimum_418(runs):
     for name, r in runs.items():
         assert r.solved and r.cost == 418, name
@@ -344,6 +348,7 @@ def test_weighted_astar_never_beats_optimal_and_w1_equals_astar(real):
     assert all(astar(p, h, weight=w).cost == 418 for w in (1.5, 2, 3, 5))
 
 
+@pytest.mark.slow
 def test_weighted_astar_real_case_returns_a_worse_plan():
     """Not constructed: the fragile parcel is the first stop (27,23), a valid instance variant."""
     cfg = C.DEFAULT.with_(fragile_stop=(27, 23))

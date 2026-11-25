@@ -115,6 +115,22 @@ class Config:
     fragile_stop: tuple = FRAGILE_STOP  # which stop carries the fragile parcel (derived_rng("fragile"))
     fragile_multiplier: float = 2       # rough cells cost multiplier x terrain cost while carrying it
     rough_terrains: tuple = ("mud", "ford")
+    # --- Part C: reduced game, rival, slips, evaluation (see docs/rival.md) ---
+    window_size: int = 7                # side of the square window around the agent used by game search
+    rival_start: tuple | None = None    # None = a seeded cell on the agent's route per game; or fix a cell
+    b1_factor: float = 1.25             # win: all stops delivered within b1_factor x no-rival optimal cost
+    b2_factor: float = 2.0              # draw: delivered within b2_factor x optimal; otherwise loss
+    rival_may_stay: bool = False        # False: the rival must move every turn; True: it may also stand still (parks on chokepoints)
+    wait_cost: float = 8.0              # cost of one turn waiting in place (about one average step; no fuel burned)
+    fuel_reserve: float = 0.0           # replanning keeps this much fuel unspent between stations (0 = plain plan)
+    max_turns: int = 600                # hard stop for an episode (counts as a loss if not finished)
+    # evaluation weights (Part C). Defaults = best row of the tuning grid (report/tables/stage4_tuning.csv)
+    w_heuristic: float = 1.0            # cost still to pay to the remaining stops (scale of the whole function)
+    w_rival: float = 1.0                # penalty per step the rival is closer than 4 to the agent's best path
+    w_fuel: float = 0.5                 # penalty per fuel unit of safety margin that is missing
+    w_fragile: float = 1.0              # weight on the fragile surcharge still ahead on the in-window path
+    w_mobility: float = 0.0             # penalty per missing legal move (tuned to 0: it hurt on this instance)
+    fuel_margin: float = 20.0           # fuel we want to keep after reaching a station or stop
 
     def with_(self, **kw) -> "Config":
         return replace(self, **kw)

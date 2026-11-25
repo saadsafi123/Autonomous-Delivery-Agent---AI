@@ -228,6 +228,7 @@ def full():
     return p, h, {"UCS": ucs(p), "A*": astar(p, h), "Greedy": greedy(p, h), "BFS": bfs(p)}
 
 
+@pytest.mark.slow
 def test_real_instance_ucs_and_astar_match_verify(full):
     from src.twists.verify import solve_tour
     p, h, res = full

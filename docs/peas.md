@@ -17,14 +17,15 @@ What "good" means, in priority order:
 - **One-way streets:** 314 of 1256 road pairs (25.0%) can be driven in one direction only. The map stays strongly connected, so every stop is reachable from everywhere, but legal routes can be much longer than the straight line (for example (32,13) to (32,14) is 5 on the map but 80 by legal route, in plain terrain cost).
 - **Charging stations:** the depot plus 5 stations at (12,19), (14,29), (18,24), (20,20), (25,8).
 - **Stochastic movement:** each move slips with probability 0.20.
-- **Rival:** a blocker agent that moves on the same grid and tries to get in the way of our route.
+- **Rival:** a blocker (search depth 5) that moves one cell per turn on the same grid, same blocked cells and one-way streets, must move every turn and cannot enter the agent's cell (and the agent cannot enter its cell). Start cell: a seeded cell on the agent's no-rival route (`Config.rival_start` overrides). It maximises the agent's cost. Full rules: `docs/rival.md`.
 - **Fragile cargo (third twist):** one stop's parcel (default (21,24), picked with `derived_rng("fragile")`) is fragile. Until it is delivered, entering mud or ford costs 2x. This changes the cost function only (no extra fuel, no extra state). With it on (the default) our optimal tour costs 418; with it off (twist off) it costs 359.
 
 ## Actuators
 - Move one cell up, down, left or right (4 actions). A move is illegal if the target is blocked, outside the grid, forbidden by a one-way street, or costs more fuel than the tank holds.
 - Deliver: happens automatically on entering an undelivered stop's cell.
 - Refuel: happens automatically on entering a station or the depot (tank becomes full).
-- Replan: a computation step the agent triggers after a slip or when the rival blocks the route.
+- Replan: a computation step (A* from the current state) the agent triggers after every slip, or when the plan has run dry or the tank cannot reach the next waypoint.
+- Wait: stay in the current cell for one turn at `Config.wait_cost` (no fuel). It exists so a blocker cannot hold the agent in place forever (added in Part C).
 - *(Fragile cargo adds no new action; it changes what existing moves cost.)*
 
 ## Sensors
@@ -32,7 +33,7 @@ What "good" means, in priority order:
 - The direction of every street (one-way flags), known from the map.
 - Own position and own fuel level (a gauge).
 - The set of parcels already delivered.
-- The rival's current position.
+- The rival's current position (seen by the game search only while it is inside the 7x7 window around the agent; outside it the rival just walks toward the agent's waypoint).
 - The outcome of each move (did it slip or not), observed after the move.
 - Which stop is fragile and whether it has been delivered (needed to know the current cost of mud and ford).
 
@@ -41,3 +42,8 @@ What "good" means, in priority order:
 | P | E | A | S |
 |---|---|---|---|
 | all stops delivered; minimum total terrain cost; never out of fuel; few replans; win/draw/loss vs blocker | 34x34 grid with terrain costs 5/7/8/9, 25.6% blocked; 314 one-way pairs; depot + 5 stations; slip 0.20; blocker rival (depth 5); fragile cargo (2x on mud/ford until the fragile stop is delivered) | move N/S/E/W; deliver and refuel on entry; replan | terrain map, one-way flags, stations, stops, own position, fuel gauge, delivered set, rival position, slip outcome |
+
+## Part C update (rival game, slips)
+- **Slip rule:** the agent's intended move happens with probability 0.80; otherwise it enters a uniformly random OTHER legal neighbour, pays that cell's cost, burns its terrain cost in fuel (a station still refuels, a stop still delivers). No other legal neighbour = no slip. Search assumes slip-free moves; the agent replans after each slip.
+- **Performance measure, Part C:** win = all stops delivered within B1 = 1.25 x 418; draw = delivered within B2 = 2 x 418; loss = over B2, stranded without fuel, or timeout. Measured over 30+ seeded games per configuration with 95 % Wilson intervals (`report/tables/stage4_games.md`).
+- **Percepts:** the rival's cell is only used by the search inside the window; the evaluation uses the agent's fuel gauge and the delivered set as well.
