@@ -1,0 +1,126 @@
+"""Single place for the instance, the group stamp, seeded randomness and every tunable.
+
+Everything the viva might change live (slip probability, stops, twist flags, rival depth)
+is a field of `Config`. Edit it here (or pass overrides to `Config(...)`) and rerun.
+"""
+from __future__ import annotations
+
+import hashlib
+import sys
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:          # oel_instance.py lives in the project root
+    sys.path.insert(0, str(ROOT))
+
+from oel_instance import make_instance, stamp as _stamp   # noqa: E402  (do NOT edit that file)
+
+# ---- Group (stamp must appear on every output) ---------------------------------------
+MEMBERS = [
+    ("Saad Safi", "466810"),
+    ("Muhammad Aitazaz Ahsan", "457366"),
+    ("Ehtisham Ahmed", "486682"),
+    ("Hina Mehboob", "465967"),
+]
+CMS_IDS = [cms for _, cms in MEMBERS]
+EXPECTED_INSTANCE_ID = "b4af44b6"
+
+# grid code -> terrain name (codes are fixed by oel_instance.py)
+TERRAIN_NAMES = {0: "road", 1: "grass", 2: "mud", 3: "ford"}
+BLOCKED = -1
+
+
+def stamp() -> str:
+    """The group line printed on every plot, table, log and UI screen."""
+    return _stamp(MEMBERS)
+
+
+def derived_rng(tag: str) -> np.random.Generator:
+    """Deterministic RNG for anything the instructor's script does not generate
+    (one-way edges, charging stations, rival start, ...).
+
+    Seed = sha256(sorted upper-cased CMS IDs + '|' + tag), same recipe as oel_instance.py,
+    so the same IDs always give the same numbers and different tags are independent.
+    """
+    key = "|".join(sorted(c.strip().upper() for c in CMS_IDS)) + "|" + tag
+    return np.random.default_rng(int(hashlib.sha256(key.encode()).hexdigest()[:16], 16))
+
+
+def tagged(base: str, cfg) -> str:
+    """RNG tag for a derived choice. The default config uses the plain tag (e.g. "one_way");
+    a different cfg.seed_tag gives an independent draw ("one_way:other")."""
+    return base if cfg.seed_tag == "main" else f"{base}:{cfg.seed_tag}"
+
+
+# ---- Instance ------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Instance:
+    """Read-only facts produced by oel_instance.py (before any live override)."""
+    instance_id: str
+    n: int
+    terrain_cost: dict          # {"road": 5, ...}
+    obstacle_density: float
+    start: tuple
+    stops: tuple                # tuple of (row, col)
+    adversary: str
+    slip_probability: float
+    adversary_depth: int
+    twists: tuple
+    grid: np.ndarray            # int8, -1 blocked, 0..3 terrain
+
+
+def load_instance(cms_ids=None) -> Instance:
+    """Regenerate the instance from the CMS IDs (no cached .npy needed)."""
+    d, grid = make_instance(list(cms_ids or CMS_IDS))
+    return Instance(
+        instance_id=d["instance_id"], n=d["grid_size"], terrain_cost=d["terrain_cost"],
+        obstacle_density=d["obstacle_density"], start=tuple(d["start"]),
+        stops=tuple(tuple(s) for s in d["delivery_stops"]), adversary=d["adversary"],
+        slip_probability=d["slip_probability"], adversary_depth=d["adversary_search_depth"],
+        twists=tuple(d["twists"]), grid=np.asarray(grid, dtype=np.int8),
+    )
+
+
+INSTANCE = load_instance()
+
+
+# ---- The one editable config ---------------------------------------------------------
+@dataclass(frozen=True)
+class Config:
+    """Defaults come from the instance; override any field for a live viva change,
+    e.g. `Config(slip_probability=0.5)` or `Config(stops=((5, 5), (9, 9)))`."""
+    slip_probability: float = INSTANCE.slip_probability
+    stops: tuple = INSTANCE.stops
+    start: tuple = INSTANCE.start
+    rival_type: str = INSTANCE.adversary
+    rival_depth: int = INSTANCE.adversary_depth
+    # twist flags (turn a twist off to compare against the plain problem)
+    one_way_streets: bool = "one_way_streets" in INSTANCE.twists
+    fuel_limit: bool = "fuel_limit_with_charging_stations" in INSTANCE.twists
+    third_twist: bool = False   # TBD, needs instructor approval
+    # does the agent have to drive back to the depot after the last parcel?
+    return_to_depot: bool = False
+    seed_tag: str = "main"      # change to get a different set of derived random choices
+    # --- twist parameters (all editable) ---
+    one_way_fraction: float = 0.25      # target share of road pairs made one-way (actual is reported)
+    fuel_capacity: int = 160            # fuel units; a move burns the terrain cost of the entered cell
+    n_stations: int = 5                 # charging stations besides the depot (depot always refuels)
+
+    def with_(self, **kw) -> "Config":
+        return replace(self, **kw)
+
+
+DEFAULT = Config()
+
+
+def cost_of(code: int) -> int:
+    """Travel cost of entering a cell with grid code `code` (blocked cells have none)."""
+    return INSTANCE.terrain_cost[TERRAIN_NAMES[code]]
+
+
+if __name__ == "__main__":
+    print(stamp())
+    print(INSTANCE.instance_id, INSTANCE.n, DEFAULT)
