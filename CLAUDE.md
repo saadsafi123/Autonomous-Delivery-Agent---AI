@@ -80,7 +80,7 @@ Run the full test suite before every commit. Never commit .env or API keys.
 Keep CLAUDE.md up to date as we go. At the end of every stage, update the Status section below with the current status (stages done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
 
 ## Status (update at the end of every stage, commit together with the stage)
-Last updated: end of Stage 5b (request 3 + validator fault injection). Fast tests: tests/test_llm.py 32 passing (no network); older suites unchanged (not rerun this stage, per the testing-speed rule).
+Last updated: end of Stage 6 (Part E UI). Fast suite: 243 passed (tests/test_ui.py 11 new, ~40 s). Fast tests: tests/test_llm.py 32 passing (no network); older suites unchanged (not rerun this stage, per the testing-speed rule).
 
 Stages done
 - Stage 0: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/explain_stage0.md.
@@ -122,6 +122,13 @@ Stage 5: LLM dispatcher (Part D)  (docs/llm_agent.md, docs/explain_stage5.md; py
 - Instance facts: avoiding any single terrain makes the stops unreachable (infeasible); min possible burn 304, cost-optimal tour burns 359 (fuel caps below 359 infeasible).
 - Tests use OracleLLM / ScriptedLLM / fake clients (src/llm/mock.py); no key can appear in logs, traces, cache or docs (tested).
 
+
+Stage 6: Streamlit UI (docs/explain_stage6.md, README "Running the UI"). `streamlit run app/streamlit_app.py`. Files: app/streamlit_app.py (widgets, caches, 5 tabs
+Plan / Play / Compare / LLM dispatcher / Report tables, full stamp via banner() in every tab) and src/ui_backend.py (no streamlit: make_config, param_problems, structural() cache key,
+get_context_safe -> message for infeasible settings, run_algorithm with caps, fuel_profile, draw_grid/draw_fuel/draw_bars with stamp). streamlit installed in .venv.
+Decisions: slip/rival changes reuse world + plan (structural key); Play plays one seeded episode then steps through the trace; LLM replay uses default config (cache key contains the
+system prompt); live checkbox only if keys exist (count only); figures cached as PNG bytes. Measured: A* 418 in ~1 s, UCS ~5 s, UI rerun ~4 s uncached; first world build ~8 s;
+tank 20 takes ~25 s once to report "no feasible station set". Open: Stage 7 (run_all.py, experiments, README full, report).
 
 Stage 5b: request 3 answered live (`python -m src.llm.run --live --only 3`, one call run); all 20 requests now answered: 20/20 success (flash-lite, validator ON and OFF),
 mean gap 0.30 %, 1.45 tool calls vs 1.10 direct, 5 runs with an unneeded tool (requests 3, 6, 7, 12, 17), 1 invented argument (request 9). Supersedes the "19/19 / request 3 NOT RUN" lines above.
@@ -194,7 +201,7 @@ Decisions (Stage 4, 4b, 4c)
 - Pytest: use .venv/Scripts/python.exe -m pytest; heavy tests marked slow.
 
 Open items / next
-- Stage 6 (next): Streamlit UI. Stage 7: experiments + run_all.py (must also rerun the slow suite and the Part D replay).
+- Stage 7 (next): experiments + run_all.py (must also rerun the slow suite and the Part D replay).
 - Later: Streamlit UI, experiments (30 scenarios per config, CI, ablation, failure analysis), run_all.py, README, IEEE report (8-10 pages), ethics paragraph.
 - Known weak spots to mention in the report (numbers in docs/explain_stage4.md, Stage 4c): game search never beats the naive agent and is worse at slip 0.05 vs the patient
   rival; wait pricing makes a rolling blockade a loss; fuel geometry strands the agent at slip >= 0.10; B1 unreachable at slip 0.20; the tank-240 patience-2 row got worse after the stall rule.
