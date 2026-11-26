@@ -1,0 +1,709 @@
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+mode=full instance=b4af44b6 started=2026-11-26 12:37:26
+
+===== world: -m src.world
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+        grid   cells  loop_ms_median  loop_ms_iqr  vec_ms_median  vec_ms_iqr  speedup_median speedup_range
+34x34 (real)    1156          0.8793       0.3119         0.0627      0.0168         14.0197          3-36
+       64x64    4096          3.3724       1.5697         0.1047      0.0109         32.2023         22-91
+     128x128   16384         11.4592       2.9817         0.2847      0.0434         40.2501         24-58
+     256x256   65536         38.7167      18.3253         1.8165      0.3881         21.3144         10-38
+     512x512  262144        118.9560      17.4176         7.2271      1.4543         16.4597         14-26
+   1024x1024 1048576        751.3197     209.8230        32.8755      6.4274         22.8535         18-33
+saved to E:\BE SE-29\7th Semester\AI\OEL\report
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== world finished with exit code 0 in 20.2 s
+
+===== twists: -m src.twists.verify
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+instance b4af44b6 | config Config(slip_probability=0.2, stops=((27, 23), (14, 24), (21, 24)), start=(29, 15), rival_type='blocker', rival_depth=5, one_way_streets=True, fuel_limit=True, fragile_enabled=True, return_to_depot=False, seed_tag='main', one_way_fraction=0.25, fuel_capacity=160, n_stations=5, station_attempt=0, station_attempts=200, station_tag='', fragile_stop=(21, 24), fragile_multiplier=2, rough_terrains=('mud', 'ford'), window_size=7, rival_start=None, b1_factor=1.25, b2_factor=2.0, rival_max_stay=2, standoff_waits=3, standoff_hold=10, wait_cost=8.0, fuel_reserve=0.0, max_turns=600, w_heuristic=1.0, w_rival=0.0, w_fuel=0.5, w_fragile=1.0, w_mobility=3.0, fuel_margin=20.0)
+one_way : {'pairs': 1256, 'target_fraction': 0.25, 'target_count': 314, 'oriented': 314, 'rejected': 49, 'actual_fraction': 0.25, 'component_size': 858}
+unconstrained : {'found': True, 'cost': 407, 'expanded': 2137, 'generated': 2306, 'pruned': 0, 'distinct_states': 2307, 'seconds': 0.08044099999824539}
+fuel : {'attempt': 0, 'feasible': True, 'binds': True, 'fuel_free_optimum': 407, 'min_fuel_needed': 323, 'fuel_optimum': 418, 'fuel_penalty': 11, 'capacity': 160, 'n_stations': 5, 'component_cells': 858}
+stations : [(12, 19), (14, 29), (18, 24), (20, 20), (25, 8), (29, 15)]
+constrained : {'found': True, 'cost': 418, 'expanded': 49335, 'generated': 52687, 'pruned': 15217, 'distinct_states': 52688, 'seconds': 3.422398200025782}
+flood : {'found': False, 'cost': None, 'expanded': 239919, 'generated': 239918, 'pruned': 56427, 'distinct_states': 239919, 'seconds': 14.627998300013132}
+state_space_bound : 1105104
+fragile : {'fragile_stop': (21, 24), 'source': 'config', 'multiplier': 2, 'rough_terrains': ('mud', 'ford'), 'fuel_on': True, 'cost_off': 359, 'cost_on': 418, 'extra_cost': 59, 'order_off': [(14, 24), (21, 24), (27, 23)], 'order_on': [(14, 24), (21, 24), (27, 23)], 'route_changed': False, 'feasible_with_fuel': True, 'exposure_on_optimal_route': {'fragile_stop': (21, 24), 'damage_cost': 59, 'rough_cells': 7, 'cells_carrying': 37, 'delivered': True, 'delivered_at_step': 37, 'route_cost': 418}, 'order_changed': False}
+    {'fragile_stop': (27, 23), 'multiplier': 2, 'cost_off': 323, 'cost_on': 348, 'order_off': [(27, 23), (14, 24), (21, 24)], 'order_on': [(27, 23), (14, 24), (21, 24)], 'order_changed': False}
+    {'fragile_stop': (27, 23), 'multiplier': 3, 'cost_off': 323, 'cost_on': 373, 'order_off': [(27, 23), (14, 24), (21, 24)], 'order_on': [(27, 23), (14, 24), (21, 24)], 'order_changed': False}
+    {'fragile_stop': (27, 23), 'multiplier': 5, 'cost_off': 323, 'cost_on': 423, 'order_off': [(27, 23), (14, 24), (21, 24)], 'order_on': [(27, 23), (14, 24), (21, 24)], 'order_changed': False}
+    {'fragile_stop': (14, 24), 'multiplier': 2, 'cost_off': 323, 'cost_on': 382, 'order_off': [(27, 23), (14, 24), (21, 24)], 'order_on': [(27, 23), (14, 24), (21, 24)], 'order_changed': False}
+    {'fragile_stop': (14, 24), 'multiplier': 3, 'cost_off': 323, 'cost_on': 427, 'order_off': [(27, 23), (14, 24), (21, 24)], 'order_on': [(14, 24), (21, 24), (27, 23)], 'order_changed': True}
+    {'fragile_stop': (14, 24), 'multiplier': 5, 'cost_off': 323, 'cost_on': 495, 'order_off': [(27, 23), (14, 24), (21, 24)], 'order_on': [(14, 24), (21, 24), (27, 23)], 'order_changed': True}
+    {'fragile_stop': (21, 24), 'multiplier': 2, 'cost_off': 323, 'cost_on': 407, 'order_off': [(27, 23), (14, 24), (21, 24)], 'order_on': [(27, 23), (14, 24), (21, 24)], 'order_changed': False}
+    {'fragile_stop': (21, 24), 'multiplier': 3, 'cost_off': 323, 'cost_on': 477, 'order_off': [(27, 23), (14, 24), (21, 24)], 'order_on': [(14, 24), (21, 24), (27, 23)], 'order_changed': True}
+    {'fragile_stop': (21, 24), 'multiplier': 5, 'cost_off': 323, 'cost_on': 595, 'order_off': [(27, 23), (14, 24), (21, 24)], 'order_on': [(14, 24), (21, 24), (27, 23)], 'order_changed': True}
+    {'fragile_stop': (27, 23), 'found': True, 'cost_on': 413, 'cost_off': 359, 'order_on': [(27, 23), (14, 24), (21, 24)], 'order_changed': True}
+    {'fragile_stop': (14, 24), 'found': True, 'cost_on': 393, 'cost_off': 359, 'order_on': [(14, 24), (21, 24), (27, 23)], 'order_changed': False}
+    {'fragile_stop': (21, 24), 'found': True, 'cost_on': 418, 'cost_off': 359, 'order_on': [(14, 24), (21, 24), (27, 23)], 'order_changed': False}
+saved E:\BE SE-29\7th Semester\AI\OEL\report\tables\stage0_twists.md
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== twists finished with exit code 0 in 48.6 s
+
+===== search: -m src.search.compare
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+                                           problem algorithm    status   cost  moves  cost_gap_pct  expanded  generated  time_s  peak_mem_kb  peak_stored_nodes
+                    FULL: 3 stops, 3 twists + fuel       BFS    solved 437.00  54.00          4.55     53849     130041    2.41     10245.21              56790
+                    FULL: 3 stops, 3 twists + fuel       DLS cap_nodes    NaN    NaN           NaN    300000     585637   18.50        14.66                133
+                    FULL: 3 stops, 3 twists + fuel       IDS cap_nodes    NaN    NaN           NaN    300000     809465   16.69         4.16                 40
+                    FULL: 3 stops, 3 twists + fuel       UCS    solved 418.00  54.00          0.00     49335     119940    2.44     11559.52              52688
+                    FULL: 3 stops, 3 twists + fuel    Greedy    solved 456.00  56.00          9.09      9919      23762    0.50      2856.59              12326
+                    FULL: 3 stops, 3 twists + fuel        A*    solved 418.00  54.00          0.00     25010      59943    1.54      5672.16              27140
+REDUCED: 1 stop, start 10 moves away, no fuel rule       BFS    solved  95.00  10.00         15.85        44        103    0.00         6.77                 58
+REDUCED: 1 stop, start 10 moves away, no fuel rule       DLS    solved  95.00  10.00         15.85        13         35    0.00         2.70                 23
+REDUCED: 1 stop, start 10 moves away, no fuel rule       IDS    solved  95.00  10.00         15.85       243        607    0.01         3.27                 23
+REDUCED: 1 stop, start 10 moves away, no fuel rule       UCS    solved  82.00  10.00          0.00        46        111    0.00         6.23                 61
+REDUCED: 1 stop, start 10 moves away, no fuel rule    Greedy    solved  95.00  10.00         15.85        12         34    0.00         4.64                 23
+REDUCED: 1 stop, start 10 moves away, no fuel rule        A*    solved  82.00  10.00          0.00        19         50    0.00         3.30                 26
+ moves_to_stop algorithm status  cost  moves  expanded  time_s  peak_mem_kb  peak_stored_nodes
+             4       IDS solved    35      4        13   0.001        2.094                 10
+             4       BFS solved    35      4         6   0.000        2.914                 11
+             4       UCS solved    33      4        10   0.000        2.625                 18
+             4        A* solved    33      4         5   0.000        2.172                 13
+             6       IDS solved    47      6        96   0.003        2.281                 14
+             6       BFS solved    47      6        29   0.001        5.438                 37
+             6       UCS solved    47      6        35   0.001        4.219                 42
+             6        A* solved    47      6        12   0.000        3.273                 22
+             8       IDS solved    83      8       133   0.004        2.922                 14
+             8       BFS solved    83      8        24   0.001        5.016                 29
+             8       UCS solved    83      8        35   0.001        5.508                 43
+             8        A* solved    83      8        21   0.001        3.352                 27
+            10       IDS solved    95     10       243   0.008        3.133                 23
+            10       BFS solved    95     10        44   0.001        6.531                 58
+            10       UCS solved    82     10        46   0.001        6.062                 61
+            10        A* solved    82     10        19   0.001        3.180                 26
+            12       IDS solved   123     12      2220   0.073        3.617                 28
+            12       BFS solved   123     12        52   0.001        6.461                 63
+            12       UCS solved   103     12        59   0.002        6.672                 74
+            12        A* solved   103     12        33   0.001        3.883                 42
+            14       IDS solved   150     14      2368   0.075        3.789                 30
+            14       BFS solved   150     14       110   0.003       15.453                130
+            14       UCS solved   126     14       147   0.005       21.883                182
+            14        A* solved   126     14        34   0.001        5.820                 47
+            16       IDS solved   164     16      5385   0.169        5.773                 33
+            16       BFS solved   164     16       151   0.004       17.156                173
+            16       UCS solved   140     16       188   0.006       20.977                218
+            16        A* solved   140     16        48   0.002        6.734                 66
+            18       IDS solved   196     18     70708   2.432        6.141                 41
+            18       BFS solved   196     18       287   0.008       52.602                322
+            18       UCS solved   172     18       340   0.011       37.852                365
+            18        A* solved   172     18       109   0.004       11.328                132
+            20       IDS solved   188     20     40402   1.357        6.250                 40
+            20       BFS solved   188     20       203   0.006       19.500                228
+            20       UCS solved   164     20       214   0.007       20.977                246
+            20        A* solved   164     20        54   0.002        6.516                 67
+saved E:\BE SE-29\7th Semester\AI\OEL\report E:\BE SE-29\7th Semester\AI\OEL\report
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== search finished with exit code 0 in 201.0 s
+
+===== heuristic: -m src.search.stage3
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+   states   edges  states_with_finite_hstar  states_no_completion  admissibility_violations  max_admissibility_violation  consistency_violations  max_consistency_violation  h_start  hstar_start  tight_states  mean_h_over_hstar
+0  239919  576055                    231660                  8259                         0                        0.000                       0                      0.000      304          418         83980              0.769
+1  239919  576055                    231660                  8259                         0                        0.000                       0                      0.000      304          418        100062              0.804
+2  239919  576055                    231660                  8259                         0                        0.000                       0                      0.000       50          418         60648              0.319
+3  239919  576055                    231660                  8259                         0                        0.000                       0                      0.000      120          418         60648              0.396 {'cross_checked': 24, 'cross_check_disagreements': 0, 'unfinishable_states': 8259}
+                                  heuristic  precompute_s  h_at_start  status  cost  moves  expanded  generated  search_s  peak_mem_kb  peak_stored
+0                               UCS (h = 0)         0.000           0  solved   418     54     49335     119940     3.488    11558.906        52688
+1   baseline 1: 5 x Manhattan, nearest stop         0.000          50  solved   418     54     32918      80030     2.047     7439.812        36033
+2  baseline 2: 5 x Manhattan, farthest stop         0.000         120  solved   418     54     25010      59943     1.467     5671.570        27140
+3             own: nearest + MST + farthest         0.132         304  solved   418     54      4355      11098     0.281     1334.422         5962
+4                         own + refuel term         0.110         304  solved   418     54      3064       7785     0.227      823.008         4475
+                           variant  h_at_start  cost  expanded  search_s
+0  nearest + MST + farthest (main)         304   418      4355     0.367
+1                 without farthest         304   418      4355     0.258
+2                      without MST         223   418     14074     1.018
+3                  without nearest         223   418     11284     0.647
+4                     nearest only         128   418     26659     1.520
+5                         MST only         176   418     17062     0.847
+6                    farthest only         223   418     14074     0.984
+7                    main + refuel         304   418      3064     0.268
+                                               scenario  weight  optimal_cost  cost  gap_pct  optimal_expanded  expanded  nodes_saved_pct  optimal_s  time_s
+0                             fragile stop (27, 23), x2    1.50           413   462    11.86              3852      1321            65.71       0.26    0.09
+1                             fragile stop (27, 23), x2    2.00           413   462    11.86              3852      1146            70.25       0.26    0.13
+2                             fragile stop (27, 23), x2    3.00           413   462    11.86              3852       923            76.04       0.26    0.08
+3                             fragile stop (27, 23), x2    5.00           413   462    11.86              3852       600            84.42       0.26    0.04
+4                             fragile stop (27, 23), x3    1.50           446   446     0.00              5424      2302            57.56       0.32    0.13
+5                             fragile stop (27, 23), x3    2.00           446   565    26.68              5424      1316            75.74       0.32    0.07
+6                             fragile stop (27, 23), x3    3.00           446   565    26.68              5424       895            83.50       0.32    0.05
+7                             fragile stop (27, 23), x3    5.00           446   565    26.68              5424       744            86.28       0.32    0.04
+8                             fragile stop (27, 23), x5    1.50           512   512     0.00              7622      4324            43.27       0.40    0.24
+9                             fragile stop (27, 23), x5    2.00           512   512     0.00              7622      2327            69.47       0.40    0.13
+10                            fragile stop (27, 23), x5    3.00           512   512     0.00              7622      1094            85.65       0.40    0.06
+11                            fragile stop (27, 23), x5    5.00           512   771    50.59              7622       867            88.63       0.40    0.05
+12                            fragile stop (14, 24), x2    1.50           393   393     0.00              2475      1320            46.67       0.14    0.07
+13                            fragile stop (14, 24), x2    2.00           393   393     0.00              2475      1146            53.70       0.14    0.06
+14                            fragile stop (14, 24), x2    3.00           393   393     0.00              2475       923            62.71       0.14    0.05
+15                            fragile stop (14, 24), x2    5.00           393   393     0.00              2475       600            75.76       0.14    0.03
+16                            fragile stop (14, 24), x3    1.50           427   427     0.00              3824      1811            52.64       0.20    0.10
+17                            fragile stop (14, 24), x3    2.00           427   427     0.00              3824      1312            65.69       0.20    0.07
+18                            fragile stop (14, 24), x3    3.00           427   427     0.00              3824       895            76.60       0.20    0.05
+19                            fragile stop (14, 24), x3    5.00           427   427     0.00              3824       744            80.54       0.20    0.04
+20                            fragile stop (14, 24), x5    1.50           495   495     0.00              6616      3586            45.80       0.38    0.19
+21                            fragile stop (14, 24), x5    2.00           495   495     0.00              6616      2084            68.50       0.38    0.12
+22                            fragile stop (14, 24), x5    3.00           495   648    30.91              6616      1094            83.46       0.38    0.06
+23                            fragile stop (14, 24), x5    5.00           495   495     0.00              6616       867            86.90       0.38    0.06
+24                  fragile stop (21, 24), x2 (default)    1.50           418   418     0.00              4355      1321            69.67       0.23    0.07
+25                  fragile stop (21, 24), x2 (default)    2.00           418   418     0.00              4355      1146            73.69       0.23    0.06
+26                  fragile stop (21, 24), x2 (default)    3.00           418   418     0.00              4355       923            78.81       0.23    0.05
+27                  fragile stop (21, 24), x2 (default)    5.00           418   418     0.00              4355       600            86.22       0.23    0.03
+28                            fragile stop (21, 24), x3    1.50           477   477     0.00              8866      2107            76.24       0.46    0.11
+29                            fragile stop (21, 24), x3    2.00           477   477     0.00              8866      1313            85.19       0.46    0.07
+30                            fragile stop (21, 24), x3    3.00           477   477     0.00              8866       895            89.91       0.46    0.05
+31                            fragile stop (21, 24), x3    5.00           477   477     0.00              8866       744            91.61       0.46    0.04
+32                            fragile stop (21, 24), x5    1.50           595   595     0.00             12458      8604            30.94       0.66    0.49
+33                            fragile stop (21, 24), x5    2.00           595   595     0.00             12458      2820            77.36       0.66    0.16
+34                            fragile stop (21, 24), x5    3.00           595   748    25.71             12458      1100            91.17       0.66    0.06
+35                            fragile stop (21, 24), x5    5.00           595   595     0.00             12458       867            93.04       0.66    0.05
+36                                    fuel capacity 120    1.50           460   460     0.00              5318      1043            80.39       0.28    0.06
+37                                    fuel capacity 120    2.00           460   460     0.00              5318       324            93.91       0.28    0.02
+38                                    fuel capacity 120    3.00           460   460     0.00              5318       174            96.73       0.28    0.01
+39                                    fuel capacity 120    5.00           460   460     0.00              5318       142            97.33       0.28    0.01
+40                                    fuel capacity 200    1.50           407   407     0.00              5276       162            96.93       0.30    0.01
+41                                    fuel capacity 200    2.00           407   407     0.00              5276       124            97.65       0.30    0.01
+42                                    fuel capacity 200    3.00           407   407     0.00              5276       108            97.95       0.30    0.01
+43                                    fuel capacity 200    5.00           407   407     0.00              5276       165            96.87       0.30    0.01
+44    random stops seed 0: ((30, 27), (6, 7), (16, 20))    1.50           647   647     0.00             12287      3905            68.22       0.70    0.22
+45    random stops seed 0: ((30, 27), (6, 7), (16, 20))    2.00           647   647     0.00             12287      4614            62.45       0.70    0.26
+46    random stops seed 0: ((30, 27), (6, 7), (16, 20))    3.00           647   658     1.70             12287      5769            53.05       0.70    0.37
+47    random stops seed 0: ((30, 27), (6, 7), (16, 20))    5.00           647   661     2.16             12287      7805            36.48       0.70    0.47
+48   random stops seed 1: ((22, 12), (9, 23), (17, 23))    1.50           546   546     0.00             14936      8370            43.96       0.78    0.46
+49   random stops seed 1: ((22, 12), (9, 23), (17, 23))    2.00           546   546     0.00             14936      1064            92.88       0.78    0.06
+50   random stops seed 1: ((22, 12), (9, 23), (17, 23))    3.00           546   546     0.00             14936       336            97.75       0.78    0.02
+51   random stops seed 1: ((22, 12), (9, 23), (17, 23))    5.00           546   546     0.00             14936       248            98.34       0.78    0.01
+52    random stops seed 2: ((32, 20), (10, 0), (5, 24))    1.50          1010  1010     0.00             13309      4935            62.92       0.82    0.31
+53    random stops seed 2: ((32, 20), (10, 0), (5, 24))    2.00          1010  1010     0.00             13309      1196            91.01       0.82    0.07
+54    random stops seed 2: ((32, 20), (10, 0), (5, 24))    3.00          1010  1010     0.00             13309       553            95.84       0.82    0.03
+55    random stops seed 2: ((32, 20), (10, 0), (5, 24))    5.00          1010  1010     0.00             13309       268            97.99       0.82    0.01
+56  random stops seed 3: ((21, 12), (32, 23), (24, 22))    1.50           391   391     0.00              9464      4313            54.43       0.75    0.33
+57  random stops seed 3: ((21, 12), (32, 23), (24, 22))    2.00           391   391     0.00              9464      2688            71.60       0.75    0.16
+58  random stops seed 3: ((21, 12), (32, 23), (24, 22))    3.00           391   391     0.00              9464      1389            85.32       0.75    0.09
+59  random stops seed 3: ((21, 12), (32, 23), (24, 22))    5.00           391   391     0.00              9464       335            96.46       0.75    0.02
+60   random stops seed 4: ((32, 20), (2, 31), (26, 10))    1.50           882   882     0.00             37561     23682            36.95       1.76    1.12
+61   random stops seed 4: ((32, 20), (2, 31), (26, 10))    2.00           882   887     0.57             37561     19208            48.86       1.76    0.96
+62   random stops seed 4: ((32, 20), (2, 31), (26, 10))    3.00           882   887     0.57             37561     19255            48.74       1.76    0.93
+63   random stops seed 4: ((32, 20), (2, 31), (26, 10))    5.00           882   887     0.57             37561     20356            45.81       1.76    0.98
+64    random stops seed 5: ((7, 29), (2, 10), (30, 23))    1.50           818   818     0.00             17874      3451            80.69       0.92    0.16
+65    random stops seed 5: ((7, 29), (2, 10), (30, 23))    2.00           818   859     5.01             17874      2646            85.20       0.92    0.12
+66    random stops seed 5: ((7, 29), (2, 10), (30, 23))    3.00           818   897     9.66             17874      2615            85.37       0.92    0.11
+67    random stops seed 5: ((7, 29), (2, 10), (30, 23))    5.00           818   860     5.13             17874      2487            86.09       0.92    0.20 []
+    stops  depth  budget        algorithm status_with_budget  stored_needed  within_budget  cost  moves  expanded  time_s  peak_mem_kb
+0       1      4      20              IDS             solved             10           True    35      4        13   0.001        2.047
+1       1      4      20       A* (own h)             solved             11           True    33      4         4   0.000        2.047
+2       1      4      20  A* (baseline 2)             solved             13           True    33      4         5   0.000        2.172
+3       1      4      20              UCS             solved             18           True    33      4        10   0.000        2.508
+4       1      4      20              BFS             solved             11           True    35      4         6   0.000        2.797
+5       1      8      36              IDS             solved             14           True    83      8       133   0.003        2.883
+6       1      8      36       A* (own h)             solved             19           True    83      8        11   0.000        2.578
+7       1      8      36  A* (baseline 2)             solved             27           True    83      8        21   0.001        3.352
+8       1      8      36              UCS       memory_limit             43          False    83      8        35   0.001        5.508
+9       1      8      36              BFS             solved             29           True    83      8        24   0.001        5.016
+10      1     12      52              IDS             solved             28           True   123     12      2220   0.062        3.586
+11      1     12      52       A* (own h)             solved             31           True   103     12        17   0.001        3.820
+12      1     12      52  A* (baseline 2)             solved             42           True   103     12        33   0.001        3.883
+13      1     12      52              UCS       memory_limit             74          False   103     12        59   0.002        6.672
+14      1     12      52              BFS       memory_limit             63          False   123     12        52   0.001        6.461
+15      1     16      68              IDS             solved             33           True   164     16      5385   0.167        5.750
+16      1     16      68       A* (own h)             solved             38           True   140     16        25   0.001        4.508
+17      1     16      68  A* (baseline 2)             solved             66           True   140     16        48   0.002        6.734
+18      1     16      68              UCS       memory_limit            218          False   140     16       188   0.005       20.977
+19      1     16      68              BFS       memory_limit            173          False   164     16       151   0.004       17.156
+20      1     20      84              IDS             solved             40           True   188     20     40402   1.091        6.242
+21      1     20      84       A* (own h)             solved             48           True   164     20        33   0.001        6.203
+22      1     20      84  A* (baseline 2)             solved             67           True   164     20        54   0.002        6.516
+23      1     20      84              UCS       memory_limit            246          False   164     20       214   0.006       20.977
+24      1     20      84              BFS       memory_limit            228          False   188     20       203   0.005       19.500
+25      2      7      32              IDS             solved             18           True    50      7       104   0.003        2.117
+26      2      7      32       A* (own h)             solved             19           True    48      7         7   0.000        2.633
+27      2      7      32  A* (baseline 2)             solved             26           True    48      7        10   0.000        3.594
+28      2      7      32              UCS       memory_limit             48          False    48      7        33   0.001        5.945
+29      2      7      32              BFS       memory_limit             43          False    50      7        29   0.001        5.859
+30      2     11      48              IDS             solved             22           True   105     11       385   0.010        3.484
+31      2     11      48       A* (own h)             solved             27           True   105     11        14   0.001        3.688
+32      2     11      48  A* (baseline 2)             solved             38           True   105     11        29   0.001        3.844
+33      2     11      48              UCS       memory_limit             80          False   105     11        65   0.002        7.164
+34      2     11      48              BFS       memory_limit             66          False   105     11        47   0.001        7.742
+35      2     12      52              IDS             solved             29           True   103     12      2674   0.071        3.516
+36      2     12      52       A* (own h)             solved             30           True   103     12        16   0.001        3.758
+37      2     12      52  A* (baseline 2)             solved             42           True   103     12        32   0.001        3.883
+38      2     12      52              UCS       memory_limit             75          False   103     12        59   0.002        6.734
+39      2     12      52              BFS       memory_limit             75          False   103     12        59   0.002        7.727
+40      2     16      68              IDS             solved             33           True   153     16      5408   0.149        5.617
+41      2     16      68       A* (own h)             solved             41           True   140     16        25   0.001        4.656
+42      2     16      68  A* (baseline 2)       memory_limit             72          False   140     16        50   0.002        7.133
+43      2     16      68              UCS       memory_limit            230          False   140     16       194   0.005       21.227
+44      2     16      68              BFS       memory_limit            185          False   153     16       156   0.004       17.969
+45      2     20      84              IDS             solved             42           True   188     20     40412   1.122        6.133
+46      2     20      84       A* (own h)             solved             62           True   175     20        42   0.002        6.977
+47      2     20      84  A* (baseline 2)       memory_limit             88          False   175     20        68   0.003       11.039
+48      2     20      84              UCS       memory_limit            324          False   175     20       272   0.009       23.453
+49      2     20      84              BFS       memory_limit            239          False   188     20       208   0.006       20.188
+saved E:\BE SE-29\7th Semester\AI\OEL\report E:\BE SE-29\7th Semester\AI\OEL\report
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== heuristic finished with exit code 0 in 351.5 s
+
+===== game: -m src.game.stage4
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+Stage 4/4b experiments (FULL), instance b4af44b6
+node counts
+ depth  positions  minimax  ab_default  ab_own  ab_reverse  saved_default_pct  saved_own_pct  saved_reverse_pct  same_value
+     2         24      400         299     255         386          25.250000      36.250000           3.500000        True
+     3         24     1446         828     646        1299          42.738589      55.325035          10.165975        True
+     4         24     4821        1750    1165        3318          63.700477      75.834889          31.176105        True
+     5         24    17044        4321    2640       10771          74.647970      84.510678          36.804741        True
+weight tuning (tuning seeds)
+  tuning {'w_rival': 0.0, 'w_fuel': 0.0, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 0.0, 'w_fuel': 0.0, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1386.0
+  tuning {'w_rival': 0.0, 'w_fuel': 0.0, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 0.0, 'w_fuel': 0.0, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1291.9
+  tuning {'w_rival': 0.0, 'w_fuel': 0.5, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1352.7
+  tuning {'w_rival': 0.0, 'w_fuel': 0.5, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1419.3
+  tuning {'w_rival': 0.0, 'w_fuel': 0.5, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1352.7
+  tuning {'w_rival': 0.0, 'w_fuel': 0.5, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1291.9
+  tuning {'w_rival': 0.0, 'w_fuel': 1.0, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 0.0, 'w_fuel': 1.0, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1369.3
+  tuning {'w_rival': 0.0, 'w_fuel': 1.0, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1352.7
+  tuning {'w_rival': 0.0, 'w_fuel': 1.0, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1291.9
+  tuning {'w_rival': 1.0, 'w_fuel': 0.0, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1369.3
+  tuning {'w_rival': 1.0, 'w_fuel': 0.0, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1369.3
+  tuning {'w_rival': 1.0, 'w_fuel': 0.0, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 1.0, 'w_fuel': 0.0, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1336.0
+  tuning {'w_rival': 1.0, 'w_fuel': 0.5, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1369.3
+  tuning {'w_rival': 1.0, 'w_fuel': 0.5, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1419.3
+  tuning {'w_rival': 1.0, 'w_fuel': 0.5, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 1.0, 'w_fuel': 0.5, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1352.7
+  tuning {'w_rival': 1.0, 'w_fuel': 1.0, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 1.0, 'w_fuel': 1.0, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1369.3
+  tuning {'w_rival': 1.0, 'w_fuel': 1.0, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1352.7
+  tuning {'w_rival': 1.0, 'w_fuel': 1.0, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1336.0
+  tuning {'w_rival': 3.0, 'w_fuel': 0.0, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1369.3
+  tuning {'w_rival': 3.0, 'w_fuel': 0.0, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1402.7
+  tuning {'w_rival': 3.0, 'w_fuel': 0.0, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 3.0, 'w_fuel': 0.0, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1336.0
+  tuning {'w_rival': 3.0, 'w_fuel': 0.5, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1369.3
+  tuning {'w_rival': 3.0, 'w_fuel': 0.5, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1402.7
+  tuning {'w_rival': 3.0, 'w_fuel': 0.5, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 3.0, 'w_fuel': 0.5, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1336.0
+  tuning {'w_rival': 3.0, 'w_fuel': 1.0, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 3.0, 'w_fuel': 1.0, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1369.3
+  tuning {'w_rival': 3.0, 'w_fuel': 1.0, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 3.0, 'w_fuel': 1.0, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1336.0
+  tuning {'w_rival': 6.0, 'w_fuel': 0.0, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1369.3
+  tuning {'w_rival': 6.0, 'w_fuel': 0.0, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1419.3
+  tuning {'w_rival': 6.0, 'w_fuel': 0.0, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1369.3
+  tuning {'w_rival': 6.0, 'w_fuel': 0.0, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1352.7
+  tuning {'w_rival': 6.0, 'w_fuel': 0.5, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1352.7
+  tuning {'w_rival': 6.0, 'w_fuel': 0.5, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1402.7
+  tuning {'w_rival': 6.0, 'w_fuel': 0.5, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1369.3
+  tuning {'w_rival': 6.0, 'w_fuel': 0.5, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1352.7
+  tuning {'w_rival': 6.0, 'w_fuel': 1.0, 'w_fragile': 0.0, 'w_mobility': 0.0} -> 1336.0
+  tuning {'w_rival': 6.0, 'w_fuel': 1.0, 'w_fragile': 0.0, 'w_mobility': 3.0} -> 1386.0
+  tuning {'w_rival': 6.0, 'w_fuel': 1.0, 'w_fragile': 1.0, 'w_mobility': 0.0} -> 1369.3
+  tuning {'w_rival': 6.0, 'w_fuel': 1.0, 'w_fragile': 1.0, 'w_mobility': 3.0} -> 1352.7
+ w_rival  w_fuel  w_fragile  w_mobility   objective      win  draw     loss  delivered  stranded
+     0.0     0.5        1.0         3.0 1291.916667 0.083333   0.0 0.916667   0.083333  0.666667
+     0.0     1.0        1.0         3.0 1291.916667 0.083333   0.0 0.916667   0.083333  0.583333
+     0.0     0.0        1.0         3.0 1291.916667 0.083333   0.0 0.916667   0.083333  0.666667
+     1.0     1.0        1.0         3.0 1336.000000 0.000000   0.0 1.000000   0.000000  0.750000
+     3.0     0.5        1.0         3.0 1336.000000 0.000000   0.0 1.000000   0.000000  0.750000
+fuel-reserve choice (tuning seeds)
+  reserve 0.0: objective 1291.9 delivered 0.08
+  reserve 20.0: objective 1336.0 delivered 0.00
+  reserve 40.0: objective 1302.7 delivered 0.00
+  reserve 60.0: objective 1302.7 delivered 0.00
+ fuel_reserve   objective      win  draw     loss  delivered  stranded
+          0.0 1291.916667 0.083333   0.0 0.916667   0.083333  0.666667
+         40.0 1302.666667 0.000000   0.0 1.000000   0.000000  0.333333
+         60.0 1302.666667 0.000000   0.0 1.000000   0.000000  0.333333
+         20.0 1336.000000 0.000000   0.0 1.000000   0.000000  0.416667
+using weights [0.0, 0.5, 1.0, 3.0] and fuel_reserve 0.0
+PAIRED outcome definition (primary) and absolute (secondary), evaluation seeds
+  paired game agent slip 0.0 stay 0: paired W30 D0 L0 | absolute W30 D0 L0 | baseline failed 0
+  paired game agent slip 0.0 stay 2: paired W12 D5 L13 | absolute W12 D5 L13 | baseline failed 0
+  paired game agent slip 0.05 stay 0: paired W21 D0 L9 | absolute W19 D2 L9 | baseline failed 8
+  paired game agent slip 0.05 stay 2: paired W7 D3 L20 | absolute W7 D2 L21 | baseline failed 8
+  paired game agent slip 0.1 stay 0: paired W13 D0 L17 | absolute W7 D6 L17 | baseline failed 16
+  paired game agent slip 0.1 stay 2: paired W5 D1 L24 | absolute W2 D3 L25 | baseline failed 16
+  paired game agent slip 0.2 stay 0: paired W7 D0 L23 | absolute W0 D5 L25 | baseline failed 23
+  paired game agent slip 0.2 stay 2: paired W1 D0 L29 | absolute W0 D1 L29 | baseline failed 23
+  paired naive follower slip 0.0 stay 0: paired W30 D0 L0 | absolute W30 D0 L0 | baseline failed 0
+  paired naive follower slip 0.0 stay 2: paired W12 D18 L0 | absolute W12 D18 L0 | baseline failed 0
+  paired naive follower slip 0.05 stay 0: paired W21 D0 L9 | absolute W19 D2 L9 | baseline failed 8
+  paired naive follower slip 0.05 stay 2: paired W7 D12 L11 | absolute W7 D9 L14 | baseline failed 8
+  paired naive follower slip 0.1 stay 0: paired W13 D0 L17 | absolute W7 D6 L17 | baseline failed 16
+  paired naive follower slip 0.1 stay 2: paired W4 D6 L20 | absolute W2 D3 L25 | baseline failed 16
+  paired naive follower slip 0.2 stay 0: paired W7 D0 L23 | absolute W0 D5 L25 | baseline failed 23
+  paired naive follower slip 0.2 stay 2: paired W1 D0 L29 | absolute W0 D1 L29 | baseline failed 23
+ slip  runs  delivered  slips_per_run  slip_free_fuel  mean_fuel_burned  extra_fuel_per_slip  extra_cost_per_slip
+  0.0    30        1.0            2.5             323             355.7                 12.9                 16.5
+  0.1    30        1.0            6.0             323             399.8                 12.8                 16.9
+  0.2    30        1.0           17.2             323             554.3                 13.5                 18.2
+  0.5    30        1.0          433.9             323            6258.9                 13.7                 19.1
+patience comparison (evaluation seeds)
+  patience slip 0.05 reserve 0.0 stay 0: naive win 0.63 ab win 0.63 (ab better in 0, worse in 0 games)
+  patience slip 0.05 reserve 0.0 stay 2: naive win 0.23 ab win 0.23 (ab better in 0, worse in 7 games)
+  patience slip 0.05 reserve 0.0 stay unlimited: naive win 0.33 ab win 0.37 (ab better in 1, worse in 0 games)
+  patience slip 0.2 reserve 0.0 stay 0: naive win 0.00 ab win 0.00 (ab better in 0, worse in 0 games)
+  patience slip 0.2 reserve 0.0 stay 2: naive win 0.00 ab win 0.00 (ab better in 0, worse in 0 games)
+  patience slip 0.2 reserve 0.0 stay unlimited: naive win 0.00 ab win 0.00 (ab better in 0, worse in 0 games)
+robustness (evaluation seeds)
+  robust slip 0.0 reserve 0.0: win 0.40 delivered 0.57
+  robust slip 0.05 reserve 0.0: win 0.23 delivered 0.30
+  robust slip 0.1 reserve 0.0: win 0.07 delivered 0.20
+  robust slip 0.2 reserve 0.0: win 0.00 delivered 0.03
+budget sensitivity
+capacity sensitivity
+  capacity 160 reserve 0.0: optimum 418, states 239919, win 0.00 delivered 0.03
+  capacity 200 reserve 0.0: optimum 407, states 406698, win 0.00 delivered 0.00
+  capacity 240 reserve 0.0: optimum 407, states 605109, win 0.00 delivered 0.00
+slip study
+  slip 0.0 reserve 0.0: delivered 1.00 stranded 0.00
+  slip 0.05 reserve 0.0: delivered 0.73 stranded 0.27
+  slip 0.1 reserve 0.0: delivered 0.53 stranded 0.47
+  slip 0.2 reserve 0.0: delivered 0.07 stranded 0.93
+  slip 0.35 reserve 0.0: delivered 0.00 stranded 1.00
+  slip 0.5 reserve 0.0: delivered 0.00 stranded 1.00
+  slip 0.1 reserve 0.0: delivered 0.53 stranded 0.47
+  slip 0.2 reserve 0.0: delivered 0.07 stranded 0.93
+ slip  fuel_reserve  runs  slips_per_run  slip_rate_observed  runs_with_replan  plan_changed_after_slip  delivered  stranded  predicted_cost  cost_if_delivered  extra_cost  extra_ci  extra_pct  extra_per_slip  min_fuel_mean
+ 0.00           0.0    30           0.00                0.00              0.00                     0.00       1.00      0.00             418             418.00        0.00      0.00       0.00            0.00          14.00
+ 0.05           0.0    30           3.23                0.05              0.90                     0.26       0.73      0.27             418             506.45       88.45     50.51      21.16           30.41          19.20
+ 0.10           0.0    30           7.07                0.10              0.97                     0.28       0.53      0.47             418             549.81      131.81     43.65      31.53           22.68          20.87
+ 0.20           0.0    30           9.53                0.19              1.00                     0.26       0.07      0.93             418             615.00      197.00    182.28      47.13           19.70          20.87
+ 0.35           0.0    30          13.97                0.35              1.00                     0.26       0.00      1.00             418                NaN         NaN       NaN        NaN             NaN          26.37
+ 0.50           0.0    30          22.93                0.50              1.00                     0.22       0.00      1.00             418                NaN         NaN       NaN        NaN             NaN          24.80
+ 0.10           0.0    30           7.07                0.10              0.97                     0.28       0.53      0.47             418             549.81      131.81     43.65      31.53           22.68          20.87
+ 0.20           0.0    30           9.53                0.19              1.00                     0.26       0.07      0.93             418             615.00      197.00    182.28      47.13           19.70          20.87
+done in 4448 s; tables/figures in E:\BE SE-29\7th Semester\AI\OEL\report
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== game finished with exit code 0 in 4451.2 s
+
+===== diagnose: -m src.game.diagnose --tag after
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+Stage 4c diagnosis (after the fixes), reserve 0.0, standoff_waits 3
+  cap 160 stay 0 slip 0.0: W30 D0 L0 fuel=0 limit=0 standoff=0 budget=0 other=0 audit_mismatch=0
+  cap 160 stay 0 slip 0.05: W19 D2 L9 fuel=9 limit=0 standoff=0 budget=0 other=0 audit_mismatch=0
+  cap 160 stay 0 slip 0.1: W7 D6 L17 fuel=17 limit=0 standoff=0 budget=0 other=0 audit_mismatch=0
+  cap 160 stay 0 slip 0.2: W0 D5 L25 fuel=23 limit=0 standoff=0 budget=2 other=0 audit_mismatch=0
+  cap 160 stay 2 slip 0.0: W12 D5 L13 fuel=0 limit=0 standoff=13 budget=0 other=0 audit_mismatch=0
+  cap 160 stay 2 slip 0.05: W7 D2 L21 fuel=8 limit=0 standoff=12 budget=1 other=0 audit_mismatch=0
+  cap 160 stay 2 slip 0.1: W2 D3 L25 fuel=12 limit=0 standoff=12 budget=1 other=0 audit_mismatch=0
+  cap 160 stay 2 slip 0.2: W0 D1 L29 fuel=18 limit=0 standoff=10 budget=1 other=0 audit_mismatch=0
+  cap 240 stay 0 slip 0.0: W30 D0 L0 fuel=0 limit=0 standoff=0 budget=0 other=0 audit_mismatch=0
+  cap 240 stay 0 slip 0.05: W25 D2 L3 fuel=3 limit=0 standoff=0 budget=0 other=0 audit_mismatch=0
+  cap 240 stay 0 slip 0.1: W16 D6 L8 fuel=7 limit=0 standoff=0 budget=1 other=0 audit_mismatch=0
+  cap 240 stay 0 slip 0.2: W1 D8 L21 fuel=17 limit=0 standoff=0 budget=4 other=0 audit_mismatch=0
+  cap 240 stay 2 slip 0.0: W1 D17 L12 fuel=0 limit=0 standoff=12 budget=0 other=0 audit_mismatch=0
+  cap 240 stay 2 slip 0.05: W0 D5 L25 fuel=9 limit=0 standoff=16 budget=0 other=0 audit_mismatch=0
+  cap 240 stay 2 slip 0.1: W1 D0 L29 fuel=7 limit=0 standoff=22 budget=0 other=0 audit_mismatch=0
+  cap 240 stay 2 slip 0.2: W0 D0 L30 fuel=15 limit=0 standoff=14 budget=1 other=0 audit_mismatch=0
+8 traces written to E:\BE SE-29\7th Semester\AI\OEL\report\traces
+ slip  optimum  delivered  median_cost  mean_cost  within_B1  within_B2
+ 0.05      407        1.0          443     448.77        0.9        1.0
+ 0.10      407        1.0          497     508.60        0.6        1.0
+ 0.20      407        1.0          693     719.60        0.0        0.8
+wait-cost sensitivity
+  wait_cost 8.0 slip 0.0: W12 D5 L13 turns 80 fuel=0 limit=0 standoff=13 budget=0 other=0
+  wait_cost 8.0 slip 0.05: W7 D2 L21 turns 75 fuel=8 limit=0 standoff=12 budget=1 other=0
+  wait_cost 4.0 slip 0.0: W17 D1 L12 turns 99 fuel=0 limit=0 standoff=12 budget=0 other=0
+  wait_cost 4.0 slip 0.05: W8 D4 L18 turns 97 fuel=7 limit=0 standoff=11 budget=0 other=0
+  wait_cost 0.0 slip 0.0: W13 D14 L3 turns 154 fuel=0 limit=3 standoff=0 budget=0 other=0
+  wait_cost 0.0 slip 0.05: W7 D8 L15 turns 214 fuel=8 limit=7 standoff=0 budget=0 other=0
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== diagnose finished with exit code 0 in 376.8 s
+
+===== llm: -m src.llm.run
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+MAIN: pool ['gemini-3.5-flash-lite', 'gemini-3.5-flash'], validator ON
+  ON  request  1 (d1) OK  tools=1 rejected=0 
+  ON  request  2 (d1) OK  tools=1 rejected=0 
+  ON  request  3 (d1) OK  tools=3 rejected=0 
+  ON  request  4 (d2) OK  tools=1 rejected=0 
+  ON  request  5 (d2) OK  tools=1 rejected=0 
+  ON  request  6 (d2) OK  tools=2 rejected=0 
+  ON  request  7 (d2) OK  tools=2 rejected=0 
+  ON  request  8 (d3) OK  tools=1 rejected=0 
+  ON  request  9 (d3) OK  tools=1 rejected=1 
+  ON  request 10 (d3) OK  tools=2 rejected=0 
+  ON  request 11 (d3) OK  tools=1 rejected=0 
+  ON  request 12 (d3) OK  tools=2 rejected=0 
+  ON  request 13 (d4) OK  tools=2 rejected=0 
+  ON  request 14 (d4) OK  tools=1 rejected=0 
+  ON  request 15 (d4) OK  tools=2 rejected=0 
+  ON  request 16 (d4) OK  tools=3 rejected=0 
+  ON  request 17 (d5) OK  tools=2 rejected=0 
+  ON  request 18 (d5) OK  tools=1 rejected=0 
+  ON  request 19 (d5) OK  tools=0 rejected=0 
+  ON  request 20 (d5) OK  tools=0 rejected=0 
+ABLATION: validator OFF
+  OFF request  1 (d1) OK  tools=1 rejected=0 
+  OFF request  2 (d1) OK  tools=1 rejected=0 
+  OFF request  3 (d1) OK  tools=3 rejected=0 
+  OFF request  4 (d2) OK  tools=1 rejected=0 
+  OFF request  5 (d2) OK  tools=1 rejected=0 
+  OFF request  6 (d2) OK  tools=2 rejected=0 
+  OFF request  7 (d2) OK  tools=2 rejected=0 
+  OFF request  8 (d3) OK  tools=1 rejected=0 
+  OFF request  9 (d3) OK  tools=2 rejected=0 
+  OFF request 10 (d3) OK  tools=2 rejected=0 
+  OFF request 11 (d3) OK  tools=1 rejected=0 
+  OFF request 12 (d3) OK  tools=2 rejected=0 
+  OFF request 13 (d4) OK  tools=2 rejected=0 
+  OFF request 14 (d4) OK  tools=1 rejected=0 
+  OFF request 15 (d4) OK  tools=2 rejected=0 
+  OFF request 16 (d4) OK  tools=3 rejected=0 
+  OFF request 17 (d5) OK  tools=2 rejected=0 
+  OFF request 18 (d5) OK  tools=1 rejected=0 
+  OFF request 19 (d5) OK  tools=0 rejected=0 
+  OFF request 20 (d5) OK  tools=0 rejected=0 
+BONUS: model gemini-3.5-flash-lite alone
+  gemini-3.5-fla request  1 (d1) OK  tools=1 rejected=0 
+  gemini-3.5-fla request  2 (d1) OK  tools=1 rejected=0 
+  gemini-3.5-fla request  3 (d1) OK  tools=3 rejected=0 
+  gemini-3.5-fla request  4 (d2) OK  tools=1 rejected=0 
+  gemini-3.5-fla request  5 (d2) OK  tools=1 rejected=0 
+  gemini-3.5-fla request  6 (d2) OK  tools=2 rejected=0 
+  gemini-3.5-fla request  7 (d2) OK  tools=2 rejected=0 
+  gemini-3.5-fla request  8 (d3) OK  tools=1 rejected=0 
+  gemini-3.5-fla request  9 (d3) FAIL tools=0 rejected=1 ERROR CacheMiss: cache_miss: no cached answer for request 9 with m
+  gemini-3.5-fla request 10 (d3) OK  tools=2 rejected=0 
+  gemini-3.5-fla request 11 (d3) OK  tools=1 rejected=0 
+  gemini-3.5-fla request 12 (d3) FAIL tools=2 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 12 with 
+  gemini-3.5-fla request 13 (d4) OK  tools=2 rejected=0 
+  gemini-3.5-fla request 14 (d4) OK  tools=1 rejected=0 
+  gemini-3.5-fla request 15 (d4) OK  tools=2 rejected=0 
+  gemini-3.5-fla request 16 (d4) OK  tools=3 rejected=0 
+  gemini-3.5-fla request 17 (d5) OK  tools=2 rejected=0 
+  gemini-3.5-fla request 18 (d5) OK  tools=1 rejected=0 
+  gemini-3.5-fla request 19 (d5) OK  tools=0 rejected=0 
+  gemini-3.5-fla request 20 (d5) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 20 with 
+BONUS: model gemini-3.5-flash alone
+  gemini-3.5-fla request  1 (d1) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 1 with m
+  gemini-3.5-fla request  2 (d1) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 2 with m
+  gemini-3.5-fla request  3 (d1) FAIL tools=1 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 3 with m
+  gemini-3.5-fla request  4 (d2) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 4 with m
+  gemini-3.5-fla request  5 (d2) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 5 with m
+  gemini-3.5-fla request  6 (d2) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 6 with m
+  gemini-3.5-fla request  7 (d2) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 7 with m
+  gemini-3.5-fla request  8 (d3) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 8 with m
+  gemini-3.5-fla request  9 (d3) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 9 with m
+  gemini-3.5-fla request 10 (d3) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 10 with 
+  gemini-3.5-fla request 11 (d3) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 11 with 
+  gemini-3.5-fla request 12 (d3) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 12 with 
+  gemini-3.5-fla request 13 (d4) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 13 with 
+  gemini-3.5-fla request 14 (d4) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 14 with 
+  gemini-3.5-fla request 15 (d4) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 15 with 
+  gemini-3.5-fla request 16 (d4) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 16 with 
+  gemini-3.5-fla request 17 (d5) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 17 with 
+  gemini-3.5-fla request 18 (d5) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 18 with 
+  gemini-3.5-fla request 19 (d5) FAIL tools=0 rejected=0 ERROR CacheMiss: cache_miss: no cached answer for request 19 with 
+  gemini-3.5-fla request 20 (d5) OK  tools=0 rejected=0 
+
+MAIN success 20/20; traces: ['llm_trace_request3_success.md', 'llm_trace_request9_validator_correction.md']; done in 13 s; tables/figures in E:\BE SE-29\7th Semester\AI\OEL\report
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== llm finished with exit code 0 in 15.4 s
+
+===== fault: -m src.llm.fault_injection
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+  seed 0: injected ON 6, OFF 5
+  seed 1: injected ON 15, OFF 10
+  seed 2: injected ON 6, OFF 6
+  seed 3: injected ON 8, OFF 7
+  seed 4: injected ON 8, OFF 6
+  seed 5: injected ON 10, OFF 6
+  seed 6: injected ON 3, OFF 3
+  seed 7: injected ON 9, OFF 4
+  seed 8: injected ON 11, OFF 9
+  seed 9: injected ON 11, OFF 8
+injected ON 87 (blocked 87), OFF 64; success ON 200, OFF 184 of 200
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== fault finished with exit code 0 in 11.8 s
+
+===== partb: -m experiments.partb
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+Part B scenario study: 30 scenarios, caps {'max_nodes': 150000, 'max_seconds': 25.0}
+scenarios built: 30, candidates discarded 24  (3 s)
+  scenario  0 (3 stops) done, 32 s
+  scenario  1 (3 stops) done, 83 s
+  scenario  2 (4 stops) done, 165 s
+  scenario  3 (4 stops) done, 260 s
+  scenario  4 (3 stops) done, 372 s
+  scenario  5 (3 stops) done, 448 s
+  scenario  6 (3 stops) done, 539 s
+  scenario  7 (5 stops) done, 589 s
+  scenario  8 (5 stops) done, 684 s
+  scenario  9 (3 stops) done, 784 s
+  scenario 10 (3 stops) done, 851 s
+  scenario 11 (3 stops) done, 987 s
+  scenario 12 (3 stops) done, 1076 s
+  scenario 13 (3 stops) done, 1147 s
+  scenario 14 (3 stops) done, 1223 s
+  scenario 15 (4 stops) done, 1302 s
+  scenario 16 (4 stops) done, 1396 s
+  scenario 17 (5 stops) done, 1481 s
+  scenario 18 (4 stops) done, 1583 s
+  scenario 19 (4 stops) done, 1635 s
+  scenario 20 (3 stops) done, 1694 s
+  scenario 21 (3 stops) done, 1732 s
+  scenario 22 (5 stops) done, 1847 s
+  scenario 23 (5 stops) done, 1901 s
+  scenario 24 (3 stops) done, 1980 s
+  scenario 25 (5 stops) done, 2056 s
+  scenario 26 (4 stops) done, 2104 s
+  scenario 27 (5 stops) done, 2175 s
+  scenario 28 (3 stops) done, 2199 s
+  scenario 29 (3 stops) done, 2287 s
+| algorithm | scenarios | finished | DNF (cap) | expanded | runtime_s | peak_mem_kb | mem_n | gap_pct | worse_plans | max_gap_pct |
+|---|---|---|---|---|---|---|---|---|---|---|
+| UCS | 30 | 19 | 11 | 80181 ± 13977 | 4.95 ± 1.09 | 13590 ± 2809 | 12 | 0.00 ± 0.00 | 0 | 0.0 |
+| A* own h | 30 | 30 | 0 | 43401 ± 11359 | 3.42 ± 0.89 | 7946 ± 2169 | 25 | 0.00 ± 0.00 | 0 | 0.0 |
+| A* own h + refuel | 30 | 30 | 0 | 41230 ± 10893 | 3.58 ± 0.93 | 6987 ± 1781 | 24 | 0.00 ± 0.00 | 0 | 0.0 |
+| A* baseline 1 | 30 | 20 | 10 | 68947 ± 14034 | 4.99 ± 1.17 | 11186 ± 1798 | 13 | 0.00 ± 0.00 | 0 | 0.0 |
+| A* baseline 2 | 30 | 23 | 7 | 67992 ± 14273 | 5.16 ± 1.25 | 9491 ± 1755 | 14 | 0.00 ± 0.00 | 0 | 0.0 |
+| Greedy (own h) | 30 | 30 | 0 | 10786 ± 3469 | 0.83 ± 0.26 | 2499 ± 833 | 30 | 21.59 ± 7.55 | 30 | 78.7 |
+| Weighted A* w=1.5 (own h) | 30 | 30 | 0 | 25493 ± 7666 | 2.07 ± 0.61 | 6172 ± 1748 | 30 | 0.43 ± 0.45 | 6 | 5.7 |
+
+done in 2291 s; tables/figures in E:\BE SE-29\7th Semester\AI\OEL\report
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== partb finished with exit code 0 in 2293.4 s
+
+===== ablation: -m experiments.ablation
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+Ablation: 30 scenarios, caps {'max_nodes': 150000, 'max_seconds': 25.0}
+  scenario  0 done, 21 s
+  scenario  1 done, 59 s
+  scenario  2 done, 143 s
+  scenario  3 done, 232 s
+  scenario  4 done, 320 s
+  scenario  5 done, 429 s
+  scenario  6 done, 548 s
+  scenario  7 done, 584 s
+  scenario  8 done, 678 s
+  scenario  9 done, 759 s
+  scenario 10 done, 875 s
+  scenario 11 done, 1006 s
+  scenario 12 done, 1095 s
+  scenario 13 done, 1166 s
+  scenario 14 done, 1241 s
+  scenario 15 done, 1351 s
+  scenario 16 done, 1424 s
+  scenario 17 done, 1547 s
+  scenario 18 done, 1617 s
+  scenario 19 done, 1633 s
+  scenario 20 done, 1693 s
+  scenario 21 done, 1734 s
+  scenario 22 done, 1847 s
+  scenario 23 done, 1928 s
+  scenario 24 done, 2033 s
+  scenario 25 done, 2143 s
+  scenario 26 done, 2222 s
+  scenario 27 done, 2283 s
+  scenario 28 done, 2296 s
+  scenario 29 done, 2375 s
+exhaustive admissibility / consistency on the assigned instance
+| variant | finished | expanded | expanded vs full (x) | runtime_s | runtime vs full (x) | worse plans | scenarios with on-path violation | violations (exhaustive, scen. 0) | consistency violations (scen. 0) | admissible? |
+|---|---|---|---|---|---|---|---|---|---|---|
+| full | 30/30 | 43401 ± 11359 | 1.00 ± 0.00 | 3.47 ± 1.00 | 1.00 ± 0.00 | 0 | 0 | 0 | 0 | yes |
+| manhattan tables | 28/30 | 69494 ± 14689 | 2.76 ± 0.99 | 5.77 ± 1.56 | 2.40 ± 0.56 | 0 | 0 | 0 | 0 | yes |
+| no nearest leg | 29/30 | 54720 ± 12690 | 1.71 ± 0.39 | 4.22 ± 1.11 | 1.53 ± 0.21 | 0 | 0 | 0 | 365 | yes |
+| no MST | 29/30 | 66378 ± 15797 | 2.16 ± 0.51 | 5.70 ± 1.61 | 2.16 ± 0.44 | 0 | 0 | 0 | 0 | yes |
+| no farthest leg | 30/30 | 43636 ± 11403 | 1.01 ± 0.02 | 3.27 ± 0.84 | 0.97 ± 0.06 | 0 | 0 | 0 | 0 | yes |
+| full + refuel term | 30/30 | 41230 ± 10893 | 0.94 ± 0.02 | 3.58 ± 0.93 | 1.07 ± 0.08 | 0 | 0 | 0 | 0 | yes |
+
+done in 2407 s; tables/figures in E:\BE SE-29\7th Semester\AI\OEL\report
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== ablation finished with exit code 0 in 2410.2 s
+
+===== partc: -m experiments.partc
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+Part C scenario study: 30 scenarios x 2 agents x 2 slips x 2 rival patiences
+  scenario  0 (3 stops) done, 8 s
+  scenario  1 (3 stops) done, 14 s
+  scenario  2 (4 stops) done, 220 s
+  scenario  3 (4 stops) done, 247 s
+  scenario  4 (3 stops) done, 266 s
+  scenario  5 (3 stops) done, 310 s
+  scenario  6 (3 stops) done, 527 s
+  scenario  7 (5 stops) done, 539 s
+  scenario  8 (5 stops) done, 584 s
+  scenario  9 (3 stops) done, 619 s
+  scenario 10 (3 stops) done, 634 s
+  scenario 11 (3 stops) done, 666 s
+  scenario 12 (3 stops) done, 782 s
+  scenario 13 (3 stops) done, 800 s
+  scenario 14 (3 stops) done, 909 s
+  scenario 15 (4 stops) done, 972 s
+  scenario 16 (4 stops) done, 1036 s
+  scenario 17 (5 stops) done, 1072 s
+  scenario 18 (4 stops) done, 1445 s
+  scenario 19 (4 stops) done, 1450 s
+  scenario 20 (3 stops) done, 1457 s
+  scenario 21 (3 stops) done, 1469 s
+  scenario 22 (5 stops) done, 1503 s
+  scenario 23 (5 stops) done, 1525 s
+  scenario 24 (3 stops) done, 1534 s
+  scenario 25 (5 stops) done, 1573 s
+  scenario 26 (4 stops) done, 1609 s
+  scenario 27 (5 stops) done, 1675 s
+  scenario 28 (3 stops) done, 1678 s
+  scenario 29 (3 stops) done, 1696 s
+| rival_max_stay | slip | agent | n | win | draw | loss | baseline failed | loss causes (fuel/limit/standoff/budget/other) | cost ratio vs no rival | n_ratio |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 0.05 | game agent | 30 | 8/30 = 27% [14, 44] | 0/30 = 0% [0, 11] | 22/30 = 73% [56, 86] | 20 | 21/0/1/0/0 | 1.00 ± 0.01 | 8 |
+| 0 | 0.05 | naive follower | 30 | 10/30 = 33% [19, 51] | 1/30 = 3% [1, 17] | 19/30 = 63% [46, 78] | 18 | 18/0/1/0/0 | 1.05 ± 0.10 | 11 |
+| 0 | 0.2 | game agent | 30 | 1/30 = 3% [1, 17] | 0/30 = 0% [0, 11] | 29/30 = 97% [83, 99] | 29 | 29/0/0/0/0 | 1.04 | 1 |
+| 0 | 0.2 | naive follower | 30 | 1/30 = 3% [1, 17] | 0/30 = 0% [0, 11] | 29/30 = 97% [83, 99] | 29 | 29/0/0/0/0 | 0.96 | 1 |
+| 2 | 0.05 | game agent | 30 | 2/30 = 7% [2, 21] | 3/30 = 10% [3, 26] | 25/30 = 83% [66, 93] | 20 | 20/0/5/0/0 | 1.32 ± 0.29 | 5 |
+| 2 | 0.05 | naive follower | 30 | 3/30 = 10% [3, 26] | 5/30 = 17% [7, 34] | 22/30 = 73% [56, 86] | 18 | 19/0/3/0/0 | 1.26 ± 0.16 | 8 |
+| 2 | 0.2 | game agent | 30 | 0/30 = 0% [0, 11] | 0/30 = 0% [0, 11] | 30/30 = 100% [89, 100] | 29 | 29/0/1/0/0 | - | 0 |
+| 2 | 0.2 | naive follower | 30 | 0/30 = 0% [0, 11] | 1/30 = 3% [1, 17] | 29/30 = 97% [83, 99] | 29 | 29/0/0/0/0 | 1.64 | 1 |
+
+| rival_max_stay | slip | scenarios | game agent better | same outcome | naive follower better |
+|---|---|---|---|---|---|
+| 0 | 0.05 | 30 | 0 | 27 | 3 |
+| 0 | 0.2 | 30 | 0 | 30 | 0 |
+| 2 | 0.05 | 30 | 0 | 26 | 4 |
+| 2 | 0.2 | 30 | 0 | 29 | 1 |
+
+done in 1699 s; tables/figures in E:\BE SE-29\7th Semester\AI\OEL\report
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== partc finished with exit code 0 in 1703.1 s
+
+===== failure: -m experiments.failure
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+                                                                      failure mode                                                                    how often            source table
+           fuel stranding, slip 0.05 (game agent, 60 games over 2 patience values) 41 of 60 paired losses are fuel; 40 of them already strand without the rival      stage7_partc_games
+            fuel stranding, slip 0.2 (game agent, 60 games over 2 patience values) 58 of 60 paired losses are fuel; 58 of them already strand without the rival      stage7_partc_games
+                                            rival standoff (waits >= 30% of turns)                                       11 of 240 games (stay 0: 2, stay 2: 9)      stage7_partc_games
+            fuel stranding in the baseline (no rival), assigned instance, 30 seeds              slip 0: 0/30; slip 0.05: 8/30; slip 0.1: 16/30; slip 0.2: 23/30          stage4d_paired
+                                                                  DLS hits the cap                                                       1 of 2 problems (FULL)       stage2_comparison
+                                                                  IDS hits the cap                                                       1 of 2 problems (FULL)       stage2_comparison
+                                    UCS did not finish within cap (scenario study)                                                           11 of 30 scenarios       stage7_partb_runs
+                          A* baseline 1 did not finish within cap (scenario study)                                                           10 of 30 scenarios       stage7_partb_runs
+                          A* baseline 2 did not finish within cap (scenario study)                                                            7 of 30 scenarios       stage7_partb_runs
+                         Greedy (own h) did not finish within cap (scenario study)                                                            0 of 30 scenarios       stage7_partb_runs
+                       weighted A* (w = 1.5) returns a worse plan (scenario study)                         6 of 30 scenarios; mean gap over all 0.43%, max 5.7%       stage7_partb_runs
+                                      Greedy returns a worse plan (scenario study)                                       30 of 30 finished scenarios; max 78.7%       stage7_partb_runs
+                    weighted A* worse plan, hand-picked scenarios (w in 1.5/2/3/5)                              8 of 17 scenarios for some w; largest gap 50.6%         stage3_weighted
+LLM dispatcher, validator OFF: wrong tool / invented argument / ignored constraint                        5 / 1 / 0 runs of 20 (success 20/20 (100%) [84, 100])        stage5_validator
+ LLM dispatcher, validator ON: wrong tool / invented argument / ignored constraint                        5 / 1 / 0 runs of 20 (success 20/20 (100%) [84, 100])        stage5_validator
+                                    validator misses (fault injection, controlled)                               0 of 87 injected faults not caught (87 caught) stage5b_fault_injection
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+===== failure finished with exit code 0 in 3.7 s
+
+TIMINGS
+  world      exit 0      20.2 s
+  twists     exit 0      48.6 s
+  search     exit 0     201.0 s
+  heuristic  exit 0     351.5 s
+  game       exit 0    4451.2 s
+  diagnose   exit 0     376.8 s
+  llm        exit 0      15.4 s
+  fault      exit 0      11.8 s
+  partb      exit 0    2293.4 s
+  ablation   exit 0    2410.2 s
+  partc      exit 0    1703.1 s
+  failure    exit 0       3.7 s
+  total       11887.1 s (198.1 min)
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)

@@ -18,25 +18,25 @@ States from which no delivery can be completed (not pruned by the stranded test)
 
 | heuristic | precompute_s | h_at_start | status | cost | moves | expanded | generated | search_s | peak_mem_kb | peak_stored |
 |---|---|---|---|---|---|---|---|---|---|---|
-| UCS (h = 0) | 0.000 | 0 | solved | 418 | 54 | 49,335 | 119,940 | 5.25 | 11,559 | 52,688 |
-| baseline 1: 5 x Manhattan, nearest stop | 0.000 | 50 | solved | 418 | 54 | 32,918 | 80,030 | 3.50 | 7,440 | 36,033 |
-| baseline 2: 5 x Manhattan, farthest stop | 0.000 | 120 | solved | 418 | 54 | 25,010 | 59,943 | 2.03 | 5,672 | 27,140 |
-| own: nearest + MST + farthest | 0.114 | 304 | solved | 418 | 54 | 4,355 | 11,098 | 0.51 | 1,289 | 5,962 |
-| own + refuel term | 0.108 | 304 | solved | 418 | 54 | 3,064 | 7,785 | 0.28 | 823 | 4,475 |
+| UCS (h = 0) | 0.000 | 0 | solved | 418 | 54 | 49,335 | 119,940 | 3.49 | 11,559 | 52,688 |
+| baseline 1: 5 x Manhattan, nearest stop | 0.000 | 50 | solved | 418 | 54 | 32,918 | 80,030 | 2.05 | 7,440 | 36,033 |
+| baseline 2: 5 x Manhattan, farthest stop | 0.000 | 120 | solved | 418 | 54 | 25,010 | 59,943 | 1.47 | 5,672 | 27,140 |
+| own: nearest + MST + farthest | 0.132 | 304 | solved | 418 | 54 | 4,355 | 11,098 | 0.28 | 1,334 | 5,962 |
+| own + refuel term | 0.110 | 304 | solved | 418 | 54 | 3,064 | 7,785 | 0.23 | 823 | 4,475 |
 
 
 Preview of the Stage 7 ablation (same A*, components switched off):
 
 | variant | h_at_start | cost | expanded | search_s |
 |---|---|---|---|---|
-| nearest + MST + farthest (main) | 304 | 418 | 4,355 | 0.41 |
-| without farthest | 304 | 418 | 4,355 | 0.33 |
-| without MST | 223 | 418 | 14,074 | 1.15 |
-| without nearest | 223 | 418 | 11,284 | 1.08 |
-| nearest only | 128 | 418 | 26,659 | 2.44 |
-| MST only | 176 | 418 | 17,062 | 1.16 |
-| farthest only | 223 | 418 | 14,074 | 1.20 |
-| main + refuel | 304 | 418 | 3,064 | 0.93 |
+| nearest + MST + farthest (main) | 304 | 418 | 4,355 | 0.37 |
+| without farthest | 304 | 418 | 4,355 | 0.26 |
+| without MST | 223 | 418 | 14,074 | 1.02 |
+| without nearest | 223 | 418 | 11,284 | 0.65 |
+| nearest only | 128 | 418 | 26,659 | 1.52 |
+| MST only | 176 | 418 | 17,062 | 0.85 |
+| farthest only | 223 | 418 | 14,074 | 0.98 |
+| main + refuel | 304 | 418 | 3,064 | 0.27 |
 
 
 ## 3. Weighted A* (f = g + w h) on real seeded scenarios
@@ -119,54 +119,54 @@ Preview of the Stage 7 ablation (same A*, components switched off):
 
 | stops | depth | budget | algorithm | status_with_budget | stored_needed | cost | moves | expanded | time_s |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 4 | 20 | IDS | solved | 10 | 35 | 4 | 13 | 0.002 |
+| 1 | 4 | 20 | IDS | solved | 10 | 35 | 4 | 13 | 0.001 |
 | 1 | 4 | 20 | A* (own h) | solved | 11 | 33 | 4 | 4 | 0.000 |
 | 1 | 4 | 20 | A* (baseline 2) | solved | 13 | 33 | 4 | 5 | 0.000 |
 | 1 | 4 | 20 | UCS | solved | 18 | 33 | 4 | 10 | 0.000 |
 | 1 | 4 | 20 | BFS | solved | 11 | 35 | 4 | 6 | 0.000 |
 | 1 | 8 | 36 | IDS | solved | 14 | 83 | 8 | 133 | 0.003 |
-| 1 | 8 | 36 | A* (own h) | solved | 19 | 83 | 8 | 11 | 0.001 |
+| 1 | 8 | 36 | A* (own h) | solved | 19 | 83 | 8 | 11 | 0.000 |
 | 1 | 8 | 36 | A* (baseline 2) | solved | 27 | 83 | 8 | 21 | 0.001 |
 | 1 | 8 | 36 | UCS | memory_limit | 43 | 83 | 8 | 35 | 0.001 |
 | 1 | 8 | 36 | BFS | solved | 29 | 83 | 8 | 24 | 0.001 |
-| 1 | 12 | 52 | IDS | solved | 28 | 123 | 12 | 2,220 | 0.115 |
+| 1 | 12 | 52 | IDS | solved | 28 | 123 | 12 | 2,220 | 0.062 |
 | 1 | 12 | 52 | A* (own h) | solved | 31 | 103 | 12 | 17 | 0.001 |
-| 1 | 12 | 52 | A* (baseline 2) | solved | 42 | 103 | 12 | 33 | 0.002 |
+| 1 | 12 | 52 | A* (baseline 2) | solved | 42 | 103 | 12 | 33 | 0.001 |
 | 1 | 12 | 52 | UCS | memory_limit | 74 | 103 | 12 | 59 | 0.002 |
 | 1 | 12 | 52 | BFS | memory_limit | 63 | 123 | 12 | 52 | 0.001 |
-| 1 | 16 | 68 | IDS | solved | 33 | 164 | 16 | 5,385 | 0.244 |
+| 1 | 16 | 68 | IDS | solved | 33 | 164 | 16 | 5,385 | 0.167 |
 | 1 | 16 | 68 | A* (own h) | solved | 38 | 140 | 16 | 25 | 0.001 |
 | 1 | 16 | 68 | A* (baseline 2) | solved | 66 | 140 | 16 | 48 | 0.002 |
 | 1 | 16 | 68 | UCS | memory_limit | 218 | 140 | 16 | 188 | 0.005 |
 | 1 | 16 | 68 | BFS | memory_limit | 173 | 164 | 16 | 151 | 0.004 |
-| 1 | 20 | 84 | IDS | solved | 40 | 188 | 20 | 40,402 | 1.438 |
+| 1 | 20 | 84 | IDS | solved | 40 | 188 | 20 | 40,402 | 1.091 |
 | 1 | 20 | 84 | A* (own h) | solved | 48 | 164 | 20 | 33 | 0.001 |
 | 1 | 20 | 84 | A* (baseline 2) | solved | 67 | 164 | 20 | 54 | 0.002 |
-| 1 | 20 | 84 | UCS | memory_limit | 246 | 164 | 20 | 214 | 0.008 |
-| 1 | 20 | 84 | BFS | memory_limit | 228 | 188 | 20 | 203 | 0.009 |
+| 1 | 20 | 84 | UCS | memory_limit | 246 | 164 | 20 | 214 | 0.006 |
+| 1 | 20 | 84 | BFS | memory_limit | 228 | 188 | 20 | 203 | 0.005 |
 | 2 | 7 | 32 | IDS | solved | 18 | 50 | 7 | 104 | 0.003 |
 | 2 | 7 | 32 | A* (own h) | solved | 19 | 48 | 7 | 7 | 0.000 |
 | 2 | 7 | 32 | A* (baseline 2) | solved | 26 | 48 | 7 | 10 | 0.000 |
 | 2 | 7 | 32 | UCS | memory_limit | 48 | 48 | 7 | 33 | 0.001 |
 | 2 | 7 | 32 | BFS | memory_limit | 43 | 50 | 7 | 29 | 0.001 |
-| 2 | 11 | 48 | IDS | solved | 22 | 105 | 11 | 385 | 0.013 |
+| 2 | 11 | 48 | IDS | solved | 22 | 105 | 11 | 385 | 0.010 |
 | 2 | 11 | 48 | A* (own h) | solved | 27 | 105 | 11 | 14 | 0.001 |
 | 2 | 11 | 48 | A* (baseline 2) | solved | 38 | 105 | 11 | 29 | 0.001 |
-| 2 | 11 | 48 | UCS | memory_limit | 80 | 105 | 11 | 65 | 0.003 |
-| 2 | 11 | 48 | BFS | memory_limit | 66 | 105 | 11 | 47 | 0.002 |
-| 2 | 12 | 52 | IDS | solved | 29 | 103 | 12 | 2,674 | 0.117 |
+| 2 | 11 | 48 | UCS | memory_limit | 80 | 105 | 11 | 65 | 0.002 |
+| 2 | 11 | 48 | BFS | memory_limit | 66 | 105 | 11 | 47 | 0.001 |
+| 2 | 12 | 52 | IDS | solved | 29 | 103 | 12 | 2,674 | 0.071 |
 | 2 | 12 | 52 | A* (own h) | solved | 30 | 103 | 12 | 16 | 0.001 |
-| 2 | 12 | 52 | A* (baseline 2) | solved | 42 | 103 | 12 | 32 | 0.002 |
+| 2 | 12 | 52 | A* (baseline 2) | solved | 42 | 103 | 12 | 32 | 0.001 |
 | 2 | 12 | 52 | UCS | memory_limit | 75 | 103 | 12 | 59 | 0.002 |
-| 2 | 12 | 52 | BFS | memory_limit | 75 | 103 | 12 | 59 | 0.001 |
-| 2 | 16 | 68 | IDS | solved | 33 | 153 | 16 | 5,408 | 0.156 |
+| 2 | 12 | 52 | BFS | memory_limit | 75 | 103 | 12 | 59 | 0.002 |
+| 2 | 16 | 68 | IDS | solved | 33 | 153 | 16 | 5,408 | 0.149 |
 | 2 | 16 | 68 | A* (own h) | solved | 41 | 140 | 16 | 25 | 0.001 |
 | 2 | 16 | 68 | A* (baseline 2) | memory_limit | 72 | 140 | 16 | 50 | 0.002 |
 | 2 | 16 | 68 | UCS | memory_limit | 230 | 140 | 16 | 194 | 0.005 |
 | 2 | 16 | 68 | BFS | memory_limit | 185 | 153 | 16 | 156 | 0.004 |
-| 2 | 20 | 84 | IDS | solved | 42 | 188 | 20 | 40,412 | 1.300 |
+| 2 | 20 | 84 | IDS | solved | 42 | 188 | 20 | 40,412 | 1.122 |
 | 2 | 20 | 84 | A* (own h) | solved | 62 | 175 | 20 | 42 | 0.002 |
-| 2 | 20 | 84 | A* (baseline 2) | memory_limit | 88 | 175 | 20 | 68 | 0.006 |
-| 2 | 20 | 84 | UCS | memory_limit | 324 | 175 | 20 | 272 | 0.010 |
-| 2 | 20 | 84 | BFS | memory_limit | 239 | 188 | 20 | 208 | 0.005 |
+| 2 | 20 | 84 | A* (baseline 2) | memory_limit | 88 | 175 | 20 | 68 | 0.003 |
+| 2 | 20 | 84 | UCS | memory_limit | 324 | 175 | 20 | 272 | 0.009 |
+| 2 | 20 | 84 | BFS | memory_limit | 239 | 188 | 20 | 208 | 0.006 |
 
