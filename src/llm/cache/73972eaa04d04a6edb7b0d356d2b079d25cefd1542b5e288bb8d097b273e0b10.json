@@ -1,0 +1,39 @@
+{
+ "key_index": 13,
+ "model": "gemini-3.5-flash",
+ "request_id": 3,
+ "response": {
+  "calls": [
+   {
+    "args": {
+     "algorithm": "astar"
+    },
+    "name": "plan_route"
+   }
+  ],
+  "raw": {
+   "parts": [
+    {
+     "text": "Thought: I will plan the delivery route using the A* algorithm as requested. cost: plan_route(algorithm='astar')"
+    },
+    {
+     "function_call": {
+      "args": {
+       "algorithm": "astar"
+      },
+      "id": "call_8801837993152104310",
+      "name": "plan_route"
+     },
+     "thought_signature": "ErwFCrkFAWkUfROjzYuIExTGTIkch6g5_7208AIR6VMSxpnV8RvMm22aMWZJ6XhgzLsCc55Bl2MaZdpwn2Fl-TVXmlhyy8xq87M7VG8ydNAE7ovR7ORTnPSBP-f1gA0U2qe5zS3HQjwmE2cVvOLVV8qvp3lF-A52aSI1srWbGiRh7c6XcpiFZOLD7_yiVLzUiuwFbxiZGc6Z-V1XoCiw6uqAe4XneaTOckYu_pEPHzXVYjOPfeCGUyw_NT-_I4tBnzWBebnpvR5sMB-q5br5NY57AaWwUWH2tAtcgDVYVcALmHTGTW_ucvRJI06f6w_UJJ1Rv3CG8AzZiQtdLzuKvzt58Sqr1-5WYZBrikcE6rM2wf6BaugB9Dq2rlqa3W9lsqAqqTBSqOB765283dMhgXtFhSSqqA7P2drLQsUneBFB5s0o9qC2Nq_4UkfQ0MSWgn5OJl-pVZQ55k7znetMjyuMX9HFBlAZByu87VbrRN2NZRTWJd3LgMaHBKksW7b2f_HIgu2yYEOExLbh75mA1y74ZxJEhexHWOa0rFKOWu7WKsEQ4IlgJ1pAdU9UN5fQWeyAMYsDHzab2DdR81K6t06onLTNDYNoQ3bMC2Dp4F1aHzDKaNvmXavrvj6yDEuVP3-JJOtQBdbvkVXQ-ohZ7sGYIKhxqgPhGAFQLqAAEVYCLk6jfEtLtKSVxTSAoXmzUNiBgHuP4VfMkoCQV29rrp5uCK_d_q32lHYZiyuQcFCr6EPFSGuIsUj7SPUIkZgVacIEebT8_cbJkszZgzOYfUMzTaL7pvmFKsqTGdGlCWciBpaccLZlNN7YgoDQ4Hjw_3fJAt1_9s1fVQE8FSfM9cMeKC5Ozi_DeWl41tUZTTsszJ6ySCVMp-Hc-GzZHH7MH4rm4gM01T9IfttYEl2jXjX8aR7FgFiNIV0FWhZ5lw=="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Thought: I will plan the delivery route using the A* algorithm as requested. cost: plan_route(algorithm='astar')",
+  "usage": {
+   "output": 42,
+   "prompt": 1095
+  }
+ },
+ "temperature": 0.0
+}

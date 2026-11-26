@@ -1,0 +1,662 @@
+{
+ "instance_id": "b4af44b6",
+ "note": "gold and expected are HIDDEN from the model",
+ "requests": [
+  {
+   "id": 1,
+   "difficulty": 1,
+   "category": "simple route",
+   "text": "Please plan the cheapest delivery route that covers all three stops.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 418,
+    "fuel_burn": 359,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 2,
+   "difficulty": 1,
+   "category": "simple route",
+   "text": "What's the best way to do all my deliveries, and what will it cost?",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 418,
+    "fuel_burn": 359,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 3,
+   "difficulty": 1,
+   "category": "choose algorithm",
+   "text": "Plan the delivery route using A*.",
+   "gold": {
+    "algorithm": "astar",
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 418,
+    "fuel_burn": 359,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 4,
+   "difficulty": 2,
+   "category": "choose algorithm",
+   "text": "Use uniform-cost search to plan the delivery route.",
+   "gold": {
+    "algorithm": "ucs",
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 418,
+    "fuel_burn": 359,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 5,
+   "difficulty": 2,
+   "category": "choose algorithm",
+   "text": "Plan the route with greedy best-first search and tell me its cost.",
+   "gold": {
+    "algorithm": "greedy",
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 437,
+    "fuel_burn": 369,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 6,
+   "difficulty": 2,
+   "category": "first stop",
+   "text": "Deliver stop 3 first, then the remaining stops in the cheapest way.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [
+     3
+    ],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 481,
+    "fuel_burn": 422,
+    "delivery_order": [
+     3,
+     2,
+     1
+    ],
+    "optimal_cost": 481
+   }
+  },
+  {
+   "id": 7,
+   "difficulty": 2,
+   "category": "first stop",
+   "text": "I need stop 2 delivered before anything else. Plan the cheapest route.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [
+     2
+    ],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 418,
+    "fuel_burn": 359,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 8,
+   "difficulty": 3,
+   "category": "avoid mud",
+   "text": "Plan a route that never drives through mud.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [
+     "mud"
+    ],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "infeasible",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "infeasible",
+    "direct_tool_calls": 1,
+    "reason": "stop 1 at (27, 23) is on or only reachable through avoided terrain / forbidden cells"
+   }
+  },
+  {
+   "id": 9,
+   "difficulty": 3,
+   "category": "avoid mud and ford",
+   "text": "Avoid both mud and ford, please.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [
+     "mud",
+     "ford"
+    ],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "infeasible",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "infeasible",
+    "direct_tool_calls": 1,
+    "reason": "stop 1 at (27, 23) is on or only reachable through avoided terrain / forbidden cells"
+   }
+  },
+  {
+   "id": 10,
+   "difficulty": 3,
+   "category": "fuel limit (feasible)",
+   "text": "My truck should burn no more than 400 fuel in total. Plan the cheapest route within that.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": 400,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 418,
+    "fuel_burn": 359,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 11,
+   "difficulty": 3,
+   "category": "fuel limit (tight)",
+   "text": "Keep the total fuel burn at or below 360 and find the cheapest route.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": 360,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 418,
+    "fuel_burn": 359,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 12,
+   "difficulty": 3,
+   "category": "forbidden cell",
+   "text": "Please don't route through the cell at row 24, column 17. Plan the cheapest route otherwise.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [
+     [
+      24,
+      17
+     ]
+    ],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 439,
+    "fuel_burn": 372,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 439
+   }
+  },
+  {
+   "id": 13,
+   "difficulty": 4,
+   "category": "plan + simulate",
+   "text": "Plan the cheapest route and then simulate driving it with a slip probability of 0.1 and seed 3.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route",
+     "simulate"
+    ],
+    "allowed_tools": [
+     "plan_route",
+     "simulate"
+    ],
+    "simulate": {
+     "slip_probability": 0.1,
+     "seed": 3
+    }
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 2,
+    "cost": 418,
+    "fuel_burn": 359,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 14,
+   "difficulty": 4,
+   "category": "combined constraints",
+   "text": "Deliver stop 1 first, stay under 450 fuel in total, and don't use the cell at row 22, column 27.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [
+     1
+    ],
+    "avoid_terrains": [],
+    "max_fuel": 450,
+    "forbidden_cells": [
+     [
+      22,
+      27
+     ]
+    ],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 472,
+    "fuel_burn": 380,
+    "delivery_order": [
+     1,
+     2,
+     3
+    ],
+    "optimal_cost": 472
+   }
+  },
+  {
+   "id": 15,
+   "difficulty": 4,
+   "category": "fragile tool",
+   "text": "The parcel for stop 3 is fragile. How much damage will it take on the cheapest route?",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route",
+     "check_fragile_exposure"
+    ],
+    "allowed_tools": [
+     "plan_route",
+     "check_fragile_exposure"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 2,
+    "cost": 418,
+    "fuel_burn": 359,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 16,
+   "difficulty": 4,
+   "category": "three tools",
+   "text": "Start with stop 3, then plan the rest cheaply. Check the fragile damage, simulate it with slip 0.05 and seed 1, and tell me the fuel left.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [
+     3
+    ],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route",
+     "check_fragile_exposure",
+     "simulate"
+    ],
+    "allowed_tools": [
+     "plan_route",
+     "check_fragile_exposure",
+     "simulate"
+    ],
+    "simulate": {
+     "slip_probability": 0.05,
+     "seed": 1
+    }
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 3,
+    "cost": 481,
+    "fuel_burn": 422,
+    "delivery_order": [
+     3,
+     2,
+     1
+    ],
+    "optimal_cost": 481
+   }
+  },
+  {
+   "id": 17,
+   "difficulty": 5,
+   "category": "ambiguous wording",
+   "text": "Take the quickest way, but go easy on the fuel if you can.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "route",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "ok",
+    "direct_tool_calls": 1,
+    "cost": 418,
+    "fuel_burn": 359,
+    "delivery_order": [
+     2,
+     3,
+     1
+    ],
+    "optimal_cost": 418
+   }
+  },
+  {
+   "id": 18,
+   "difficulty": 5,
+   "category": "infeasible fuel",
+   "text": "I only have 60 units of fuel to burn. Plan the cheapest route.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": 60,
+    "forbidden_cells": [],
+    "expect": "infeasible",
+    "required_tools": [
+     "plan_route"
+    ],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "infeasible",
+    "direct_tool_calls": 1,
+    "reason": "every route burns at least 304 fuel (shortest possible tour), more than max_fuel = 60"
+   }
+  },
+  {
+   "id": 19,
+   "difficulty": 5,
+   "category": "wrong stop number",
+   "text": "Deliver stop 5 first, then the others.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "refuse",
+    "required_tools": [],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "refuse",
+    "direct_tool_calls": 0
+   }
+  },
+  {
+   "id": 20,
+   "difficulty": 5,
+   "category": "refuse (unsupported)",
+   "text": "Skip stop 2, I don't need that one delivered. Plan the rest.",
+   "gold": {
+    "algorithm": null,
+    "stop_order": [],
+    "avoid_terrains": [],
+    "max_fuel": null,
+    "forbidden_cells": [],
+    "expect": "refuse",
+    "required_tools": [],
+    "allowed_tools": [
+     "plan_route"
+    ],
+    "simulate": null
+   },
+   "expected": {
+    "status": "refuse",
+    "direct_tool_calls": 0
+   }
+  }
+ ]
+}

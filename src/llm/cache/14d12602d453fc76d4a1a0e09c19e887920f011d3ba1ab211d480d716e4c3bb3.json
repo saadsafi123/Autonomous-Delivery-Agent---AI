@@ -1,0 +1,42 @@
+{
+ "key_index": 6,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 12,
+ "response": {
+  "calls": [
+   {
+    "args": {
+     "route_id": "r1"
+    },
+    "name": "check_fragile_exposure"
+   }
+  ],
+  "raw": {
+   "parts": [
+    {
+     "text": "Thought:"
+    },
+    {
+     "text": " I need to check the fragile parcel exposure along this planned route to ensure accurate cost reporting."
+    },
+    {
+     "function_call": {
+      "args": {
+       "route_id": "r1"
+      },
+      "id": "call_757646857564934224",
+      "name": "check_fragile_exposure"
+     },
+     "thought_signature": "EpYBCpMBAWkUfRPrtDR8r9dtIHc96CMOVHoZzxPUQlRzfJ33j9Nzmtr_4noUgzWTqq72I9GjEt5X7RFzfxxc33kbrp3I9lgaAUogKVw0lWIq7xpASlj44FDU6UayXl-I7J0ziXKQRJWPn98NesKLXhMVV1a_rOENMUfdDuZ6qAPLBicKY8LSuhkQB8E052z40gq_4-q2fAKh"
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Thought: I need to check the fragile parcel exposure along this planned route to ensure accurate cost reporting.",
+  "usage": {
+   "output": 42,
+   "prompt": 1262
+  }
+ },
+ "temperature": 0.0
+}

@@ -1,0 +1,23 @@
+{
+ "key_index": 8,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 19,
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "Thought: The customer asked to deliver stop 5 first, but there are only 3 stops on the map.\ncall: default_api:plan_route(stop_order=[5])",
+     "thought_signature": "EpYBCpMBAWkUfROXCnjVyJgHbiTRZfsRtcy0hQJQJBbwEP8bcNOoJBC9tEoNjkQE2rlo95qC0NwkrOQVQwh-0czBWTkCXUst6mMcnSYXz_4Vk_Eln_WOr6lYvefEeDwppLnl8h8YwGJTTApDMKVLIYJ_Yui_VnFgDfryVxS2fcYqW2dD1tuO5jjXJwsQxdqxJc7N6Ui04JuB"
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Thought: The customer asked to deliver stop 5 first, but there are only 3 stops on the map.\ncall: default_api:plan_route(stop_order=[5])",
+  "usage": {
+   "output": 40,
+   "prompt": 1098
+  }
+ },
+ "temperature": 0.0
+}

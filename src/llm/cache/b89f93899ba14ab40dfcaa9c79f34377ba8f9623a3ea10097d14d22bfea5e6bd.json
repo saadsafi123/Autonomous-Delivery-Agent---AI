@@ -1,0 +1,39 @@
+{
+ "key_index": 2,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 17,
+ "response": {
+  "calls": [
+   {
+    "args": {
+     "route_id": "r1"
+    },
+    "name": "simulate"
+   }
+  ],
+  "raw": {
+   "parts": [
+    {
+     "text": "Thought: I will now simulate the planned route in the stochastic simulator."
+    },
+    {
+     "function_call": {
+      "args": {
+       "route_id": "r1"
+      },
+      "id": "call_11310960002391371017",
+      "name": "simulate"
+     },
+     "thought_signature": "EpYBCpMBAWkUfROMRID4hYm0vygWAzGCn7uIzZ8Xi0r1vHhyIaOVVYIgDP6nRsuS-YlqeonDZ_mfmU7QDoMvINQ_etphuDPUIHQea5rNsTtslNV26Bfro7x3alyy8v4jK3xfmLW0Rk5Itui2aQiAcF9EHKhYG3bFcX2kZxTak33uML7L-gF8FrtbxHLSoA8m_yppMwzaJyy-"
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Thought: I will now simulate the planned route in the stochastic simulator.",
+  "usage": {
+   "output": 31,
+   "prompt": 1237
+  }
+ },
+ "temperature": 0.0
+}

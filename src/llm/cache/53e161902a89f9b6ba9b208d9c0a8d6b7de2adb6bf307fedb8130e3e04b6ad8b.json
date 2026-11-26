@@ -1,0 +1,45 @@
+{
+ "key_index": 5,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 9,
+ "response": {
+  "calls": [
+   {
+    "args": {
+     "avoid_terrains": [
+      "mud",
+      "ford"
+     ]
+    },
+    "name": "plan_route"
+   }
+  ],
+  "raw": {
+   "parts": [
+    {
+     "text": "Thought: I need to plan the route again making sure to correctly pass avoid_terrains as mud and ford."
+    },
+    {
+     "function_call": {
+      "args": {
+       "avoid_terrains": [
+        "mud",
+        "ford"
+       ]
+      },
+      "id": "call_18415994260970496451",
+      "name": "plan_route"
+     },
+     "thought_signature": "EpYBCpMBAWkUfRPn_F_z1TsPFZQhk1kBEzNEfx5x7CcSlImhV-Mi8wXPabtG3CPlUSFrWhdw7nJ-5Egc4uTYc8yPovuAF4fl5xKN_JMyhCqgSL54-IYkCDtG9BHMUk7Nn-ZBACXI1Ful8ZLK9KidxFsjXljkmzei1k4RcvjKvDSl4yOGETKBgaZlyOT3um7MJgWyMfN1uLXE"
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Thought: I need to plan the route again making sure to correctly pass avoid_terrains as mud and ford.",
+  "usage": {
+   "output": 46,
+   "prompt": 1232
+  }
+ },
+ "temperature": 0.0
+}

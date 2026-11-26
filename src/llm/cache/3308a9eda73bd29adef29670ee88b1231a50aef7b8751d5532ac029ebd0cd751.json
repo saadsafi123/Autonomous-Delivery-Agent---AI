@@ -1,0 +1,23 @@
+{
+ "key_index": 3,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 13,
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "The cheapest route was planned successfully (route ID: `r1`) with a planned cost of 418 and fuel burn of 359, delivering stops in the order: 2, 3, then 1. \n\nSimulating this route with a slip probability of 0.1 and seed 3 resulted in a successful delivery (`delivered`) with 1 slip and 1 replan. The total cost was 430, and 2 units of fuel were left.",
+     "thought_signature": "EpYBCpMBAWkUfRNAxJMBhjZ3VN8S9dAejoqktdb_gP93iWGthvk-zVtQGbw9s-2yrGEsNPpWliYSQXaVVMnR19Yrpi4wXjo8cN8opS6NDk6Hnidel1A3Rgok-sYMmKtMS_s0GummB6F4IwYgqm4Y5UGLTt5Il6UbIBaF1kJ9EacA8OUcNSp3ZJrPzhqkZWVDhXfCWyDGRgdW"
+    }
+   ],
+   "role": "model"
+  },
+  "text": "The cheapest route was planned successfully (route ID: `r1`) with a planned cost of 418 and fuel burn of 359, delivering stops in the order: 2, 3, then 1. \n\nSimulating this route with a slip probability of 0.1 and seed 3 resulted in a successful delivery (`delivered`) with 1 slip and 1 replan. The total cost was 430, and 2 units of fuel were left.",
+  "usage": {
+   "output": 103,
+   "prompt": 1387
+  }
+ },
+ "temperature": 0.0
+}

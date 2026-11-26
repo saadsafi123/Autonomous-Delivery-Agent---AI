@@ -1,0 +1,23 @@
+{
+ "key_index": 10,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 4,
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "The route has been successfully planned using uniform-cost search.\n\n- **Route ID:** `r1`\n- **Status:** ok\n- **Total Cost (including fragile surcharge):** 418\n- **Fuel Burned:** 359\n- **Delivery Order (Stop Numbers):** 2, 3, 1",
+     "thought_signature": "EpQBCpEBAWkUfRNjUS_KQKNEo3SzRSdkSPnEYx5H4QdkxdinkfkGqFa7eEH7govIZhOO8_VLIHrHplBM6dWLfVwmKQmueFECHmXkPJF2EjRo42N1OnIOkLBikX-uqaYH-iEiwUFS2fcDPSV234NsixsXfAxotHAQGKeOaLNT4ZtbfDsuon--DUegE6-NaGTmVkD6zi4fRQ=="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "The route has been successfully planned using uniform-cost search.\n\n- **Route ID:** `r1`\n- **Status:** ok\n- **Total Cost (including fragile surcharge):** 418\n- **Fuel Burned:** 359\n- **Delivery Order (Stop Numbers):** 2, 3, 1",
+  "usage": {
+   "output": 72,
+   "prompt": 1221
+  }
+ },
+ "temperature": 0.0
+}

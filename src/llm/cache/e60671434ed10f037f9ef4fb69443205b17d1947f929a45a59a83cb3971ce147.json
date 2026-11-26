@@ -1,0 +1,23 @@
+{
+ "key_index": 10,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 3,
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "Thought: I have successfully planned the delivery route using A* and retrieved the route details.\n\n- Route ID: r1\n- Status: ok\n- Total Cost: 418\n- Fuel Burned: 359\n- Delivery Order: [2, 3, 1]",
+     "thought_signature": "EpwBCpkBAWkUfRMkjB_WspStNknnizIZGABVdiYYC6g9ZzVznsRMTF96M6QEnL3xstg8Q-t-BYqWCQroQvIjZdsbdgdhVLvLVp_wBgOsQMKHk2EFci9h8xUIkfAjl3doymLGN8oOmG0RdyO9IYxBsmF78Z-2BmC1OdYc-tS3V90ZseBQM_fM_bw1JQBM5lasMDyOybeXDpK3uLWlFbEH"
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Thought: I have successfully planned the delivery route using A* and retrieved the route details.\n\n- Route ID: r1\n- Status: ok\n- Total Cost: 418\n- Fuel Burned: 359\n- Delivery Order: [2, 3, 1]",
+  "usage": {
+   "output": 63,
+   "prompt": 1225
+  }
+ },
+ "temperature": 0.0
+}

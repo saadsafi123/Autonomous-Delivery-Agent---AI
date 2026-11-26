@@ -1,0 +1,3 @@
+{
+ "gemini-flash-lite-latest": "HTTP 404 NOT_FOUND in the Stage 5 smoke test (models/gemini-flash-lite-latest is not found for API version v1); dropped from the rotation"
+}

@@ -1,0 +1,23 @@
+{
+ "key_index": 1,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 10,
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "The cheapest route found has a total cost of 418, burning 359 fuel (which is above 400, making the requested 400 fuel limit infeasible). The delivery order is [2, 3, 1] and the route ID is r2.",
+     "thought_signature": "EpYBCpMBAWkUfROb33ifowods9hC5bm3CrYTIp18UtDV8dfUaR7UZAPrzGwD6QfTEPL924P6Q3-qFShPUzYh-sOl5nyLdyiL4CzkDl7x0IcurqCvuGJtaWMX1ntLwhwrNvbKKSOW-SfdteCSjCLBsruvjYCI3Bew5TYwM4TJB0NJ4qqH-TDfoD-GaUJptI9FH5zoWNAVadk1"
+    }
+   ],
+   "role": "model"
+  },
+  "text": "The cheapest route found has a total cost of 418, burning 359 fuel (which is above 400, making the requested 400 fuel limit infeasible). The delivery order is [2, 3, 1] and the route ID is r2.",
+  "usage": {
+   "output": 62,
+   "prompt": 1400
+  }
+ },
+ "temperature": 0.0
+}

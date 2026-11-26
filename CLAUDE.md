@@ -62,13 +62,14 @@ Secrets: Gemini keys only in `.env` (GEMINI_API_KEYS=k1,k2,k3), `.env` in .gitig
 
 ## Testing-speed rules (follow always; they change WHEN checks run, never WHAT is required)
 - Every requirement of the OEL PDF stays fully implemented, verified and documented. Never cut scope for speed.
-- While developing, run only the tests of the module being changed. Run the complete suite, including heavy tests
-  (exhaustive checks, full experiments), once at the end of the stage, before the commit.
-- Slow tests carry @pytest.mark.slow (registered in pytest.ini); skip them while developing with `-m "not slow"`.
-- Experiment scripts have a --quick mode for development (writes to report/quick/). The final stage numbers come from the
-  full mode, run once.
-- Do not re-read files already known, keep chat messages short. Docs and code stay as thorough as needed.
+- Per stage: run only the fast tests (`-m "not slow"`) and use --quick modes for experiments. Do NOT rerun the slow suite or full
+  regenerations of old stages; Stage 7 (run_all.py) and the final review do that.
+- Slow tests carry @pytest.mark.slow (registered in pytest.ini). Experiment scripts have a --quick mode (writes to report/quick/).
+- Tests never call the network: use a mock LLM (src/llm/mock.py) and fake clients.
+- Long jobs: start them in the background, then END THE TURN with one short line saying what is running. Never poll with sleep loops. When the user says it is done, read only the last 20 lines of the log and continue. Keep all tool output short.
+- Keep chat messages short. Docs and code stay thorough. Do not re-read files already known.
 - Python: use `.venv/Scripts/python.exe -m pytest` (pytest is only installed in the venv).
+- Secrets: Gemini keys only in `.env` (gitignored). Never print, log, quote or commit key values; report only the COUNT of keys.
 
 ## Commit rule
 Commit at the end of every stage and after every meaningful green step.
@@ -79,7 +80,7 @@ Run the full test suite before every commit. Never commit .env or API keys.
 Keep CLAUDE.md up to date as we go. At the end of every stage, update the Status section below with the current status (stages done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
 
 ## Status (update at the end of every stage, commit together with the stage)
-Last updated: end of Stage 4d (Part C closed). Tests: 207 passing (python -m pytest -q tests, ~260 s incl. slow; -m "not slow" skips the heavy ones).
+Last updated: end of Stage 5 (Part D). Fast tests: tests/test_llm.py 32 passing (no network); older suites unchanged (not rerun this stage, per the testing-speed rule).
 
 Stages done
 - Stage 0: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/explain_stage0.md.
@@ -106,6 +107,21 @@ Key numbers (all three twists on, fuel on)
   Real case: fragile stop (27,23): optimum 413 (3,852 exp), w=1.5 gives 462 (+11.9%, 1,321 exp). Largest gap +50.6%.
 - IDS vs A*, budget 4 x (depth+1): IDS always fits (10 to 42 stored) and is depth-optimal; UCS, BFS and A* with the baseline
   heuristic exceed it; A* with own h never does (11 to 62), but IDS expands about 1000x more nodes at depth 20.
+
+Stage 5: LLM dispatcher (Part D)  (docs/llm_agent.md, docs/explain_stage5.md; python -m src.llm.run = REPLAY from cache, no key)
+- SDK google-genai; own Thought/Action/Observation loop; tools plan_route / simulate / check_fragile_exposure (routes by route_id); constraints wrapper
+  (stop_order, avoid_terrains, max_fuel = total burn, forbidden_cells; defaults change nothing); validator with 13 error types; 20 requests with hidden gold
+  (src/llm/requests_20.json); KeyPool (round robin, backoff + jitter per key and model), ModelPool (first model primary, fallback only on quota / rate limit /
+  unavailable / not found), committed disk cache src/llm/cache (no keys), replay default, --live to call Gemini, --smoke.
+- Smoke test: 14 keys found (count only); gemini-3.5-flash-lite and gemini-3.5-flash OK; gemini-flash-lite-latest 404 not found -> dropped (src/llm/dropped_models.json).
+- Live run was stopped after 53 cached calls (49 flash-lite, 4 flash) because the free keys were being rate limited. Request 3 (main) was never answered = NOT RUN (excluded, not a
+  failure); gemini-3.5-flash bonus column almost empty (1/20). No further live calls unless the user asks.
+- Results (flash-lite, validator ON): 19/19 run requests succeed, mean cost gap 0.32 % (greedy request), 1.37 tool calls vs 1.10 direct; 4 runs called an unneeded tool; 1 invented argument
+  (typo avoid_terrens in request 9, blocked by the validator, corrected); 0 ignored constraints. Validator ON vs OFF: 19/19 vs 19/19, gain zero on this data (model self-corrected from the
+  applied_constraints echo). No real LLM failure exists in the data, so the docs do not invent one (viva "request 14": it succeeded, cost 472).
+- Instance facts: avoiding any single terrain makes the stops unreachable (infeasible); min possible burn 304, cost-optimal tour burns 359 (fuel caps below 359 infeasible).
+- Tests use OracleLLM / ScriptedLLM / fake clients (src/llm/mock.py); no key can appear in logs, traces, cache or docs (tested).
+
 
 Stage 4d: PRIMARY OUTCOME DEFINITION CHANGED (after the Stage 4c diagnosis; Part C is closed)
 - Why: with no fuel limit and no rival only 3 % of games fit absolute B1 (1.25 x 418) and 80 % fit B2 (2 x 418) at slip 0.20, so the absolute outcome measured the slip.
@@ -173,7 +189,7 @@ Decisions (Stage 4, 4b, 4c)
 - Pytest: use .venv/Scripts/python.exe -m pytest; heavy tests marked slow.
 
 Open items / next
-- Stage 5 (next): LLM dispatcher (Gemini, >= 3 tools incl. check_fragile_exposure, 20 requests, validator, traces).
+- Stage 6 (next): Streamlit UI. Stage 7: experiments + run_all.py (must also rerun the slow suite and the Part D replay).
 - Later: Streamlit UI, experiments (30 scenarios per config, CI, ablation, failure analysis), run_all.py, README, IEEE report (8-10 pages), ethics paragraph.
 - Known weak spots to mention in the report (numbers in docs/explain_stage4.md, Stage 4c): game search never beats the naive agent and is worse at slip 0.05 vs the patient
   rival; wait pricing makes a rolling blockade a loss; fuel geometry strands the agent at slip >= 0.10; B1 unreachable at slip 0.20; the tank-240 patience-2 row got worse after the stall rule.

@@ -1,0 +1,39 @@
+{
+ "key_index": 2,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 2,
+ "response": {
+  "calls": [
+   {
+    "args": {
+     "algorithm": "astar"
+    },
+    "name": "plan_route"
+   }
+  ],
+  "raw": {
+   "parts": [
+    {
+     "text": "Thought: I need to plan the optimal delivery route for all stops using the default astar algorithm."
+    },
+    {
+     "function_call": {
+      "args": {
+       "algorithm": "astar"
+      },
+      "id": "call_13173045375123851986",
+      "name": "plan_route"
+     },
+     "thought_signature": "EpYBCpMBAWkUfRNgnkgQlIt6xb4QZgSbtd5zoL37ruaFiQ1nPhvB1vKTFZM69FlDMB86AvXroCULf199Blf2dtAHH4rmQFx5pLTUkTrBtaZJx7uhDb9naftbN86Bk-ZE_I51X5I1XqleVZrd11ev-_VtK6m_az5ddKkYN05wASUCpy3scBeFlgfIP6XiW6hfsVl0UgHR9w6x"
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Thought: I need to plan the optimal delivery route for all stops using the default astar algorithm.",
+  "usage": {
+   "output": 36,
+   "prompt": 1106
+  }
+ },
+ "temperature": 0.0
+}

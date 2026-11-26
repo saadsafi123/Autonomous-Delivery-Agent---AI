@@ -1,0 +1,23 @@
+{
+ "key_index": 10,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 5,
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "The route was planned using greedy best-first search.\n- Route ID: r1\n- Status: ok\n- Total Cost: 437\n- Fuel Burned: 369\n- Delivery Order: Stop 2, then Stop 3, then Stop 1",
+     "thought_signature": "EpQBCpEBAWkUfRPwp4LQODqAK2iLwis4Lm2FNH7FSaQUQF2DC8k0wcSRheKaA4I3mv-QJ8bC_qs4Qvg615XQjxsp1XlGVQm-1FE3rDuTvrvduLg_X9mRU8gjdb6MdI5ZxJp5P_X-GQFSD7EODSfcPnZHlQZUjbHrpJVwwAf1_WCElCtl6pNRB6gyzA0deI47SYNEXd1jcw=="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "The route was planned using greedy best-first search.\n- Route ID: r1\n- Status: ok\n- Total Cost: 437\n- Fuel Burned: 369\n- Delivery Order: Stop 2, then Stop 3, then Stop 1",
+  "usage": {
+   "output": 60,
+   "prompt": 1224
+  }
+ },
+ "temperature": 0.0
+}

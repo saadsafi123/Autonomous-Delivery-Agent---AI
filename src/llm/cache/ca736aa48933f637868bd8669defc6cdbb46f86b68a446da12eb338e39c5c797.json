@@ -1,0 +1,23 @@
+{
+ "key_index": 9,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": 7,
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "Route ID: r1\nStatus: delivered\nDelivery Order: 2, 3, 1\nPlanned Cost: 418\nTotal Cost (after simulation with slips and replans): 723\nFuel Burned (planned): 359\nFuel Left: 41\nSlips: 13\nReplans: 13",
+     "thought_signature": "EpYBCpMBAWkUfRPC4tSl1UYWh2QgQjbA-GTTs0uD-i3hhXTobP6Wgl2_6o_xgCs3-EhhWStyIjdWsNbcSffJaIZHdc-hzSUxEXWN2oZWu8ESL5Zg_RTba7IqhPbSfO0Cf83bamCkRPJseBD0uUlxX8cukH0UjaWiW37TVe44hCD4Y0hQ-t6kMbY79CkOj8rHv4bN-2KZ_FXP"
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Route ID: r1\nStatus: delivered\nDelivery Order: 2, 3, 1\nPlanned Cost: 418\nTotal Cost (after simulation with slips and replans): 723\nFuel Burned (planned): 359\nFuel Left: 41\nSlips: 13\nReplans: 13",
+  "usage": {
+   "output": 77,
+   "prompt": 1352
+  }
+ },
+ "temperature": 0.0
+}
