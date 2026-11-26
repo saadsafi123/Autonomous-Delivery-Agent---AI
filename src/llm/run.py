@@ -247,6 +247,24 @@ def smoke(models):
     return 0
 
 
+def fill_only(requests, a, models):
+    """Live calls for ONLY the given request ids (the quota-friendly way to complete the cache); tables are rebuilt later by a replay run."""
+    if not a.live:
+        print("--only needs --live")
+        return 2
+    kp = KeyPool.from_env(min_interval=a.pace)
+    print(f"live mode, keys found: {len(kp)} (count only), models: {models}, requests: {a.only}")
+    if len(kp) == 0:
+        return 2
+    pool = ModelPool(models, kp, mode="live")
+    for r in [r for r in requests if r["id"] in a.only]:
+        rec = run_request(r, pool, True)
+        ev = evaluate_run(r, rec)
+        err = redact(rec.error or "", kp.values)[:200]
+        print(f"request {r['id']}: {'OK' if ev['success'] else 'FAIL'} tools={ev['tool_calls']} llm_calls={rec.llm_calls} {('ERROR ' + err) if err else ''}")
+    return 0
+
+
 # ------------------------------------------------------------------ main
 def main(argv=None):
     ap = argparse.ArgumentParser()
@@ -254,12 +272,15 @@ def main(argv=None):
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--mock", action="store_true")
+    ap.add_argument("--only", type=int, nargs="+", help="with --live: answer only these request ids (primary model, validator ON), fill the cache, then stop")
     ap.add_argument("--pace", type=float, default=2.5, help="minimum seconds between calls with the same key (live)")
     a = ap.parse_args(argv)
     models = models_from_env()
     if a.smoke:
         return smoke(models)
     requests = load()
+    if a.only:
+        return fill_only(requests, a, models)
     if a.quick:
         requests = requests[:5]
     out = ROOT / "report" / ("quick" if (a.quick or a.mock) else "")

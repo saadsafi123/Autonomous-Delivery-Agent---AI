@@ -80,7 +80,7 @@ Run the full test suite before every commit. Never commit .env or API keys.
 Keep CLAUDE.md up to date as we go. At the end of every stage, update the Status section below with the current status (stages done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
 
 ## Status (update at the end of every stage, commit together with the stage)
-Last updated: end of Stage 5 (Part D). Fast tests: tests/test_llm.py 32 passing (no network); older suites unchanged (not rerun this stage, per the testing-speed rule).
+Last updated: end of Stage 5b (request 3 + validator fault injection). Fast tests: tests/test_llm.py 32 passing (no network); older suites unchanged (not rerun this stage, per the testing-speed rule).
 
 Stages done
 - Stage 0: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/explain_stage0.md.
@@ -122,6 +122,11 @@ Stage 5: LLM dispatcher (Part D)  (docs/llm_agent.md, docs/explain_stage5.md; py
 - Instance facts: avoiding any single terrain makes the stops unreachable (infeasible); min possible burn 304, cost-optimal tour burns 359 (fuel caps below 359 infeasible).
 - Tests use OracleLLM / ScriptedLLM / fake clients (src/llm/mock.py); no key can appear in logs, traces, cache or docs (tested).
 
+
+Stage 5b: request 3 answered live (`python -m src.llm.run --live --only 3`, one call run); all 20 requests now answered: 20/20 success (flash-lite, validator ON and OFF),
+mean gap 0.30 %, 1.45 tool calls vs 1.10 direct, 5 runs with an unneeded tool (requests 3, 6, 7, 12, 17), 1 invented argument (request 9). Supersedes the "19/19 / request 3 NOT RUN" lines above.
+- Fault injection (src/llm/fault_injection.py, `python -m src.llm.fault_injection`, ~1 min, CONTROLLED experiment not LLM behaviour; table stage5b_fault_injection): 10 seeds x 20
+  requests, rate 0.30, 5 fault kinds. Validator ON: 87/87 caught, 0 reached a tool, 200/200 succeed. OFF: 64/64 reached a tool, 184/200 succeed (bad fuel worst: 4/14).
 
 Stage 4d: PRIMARY OUTCOME DEFINITION CHANGED (after the Stage 4c diagnosis; Part C is closed)
 - Why: with no fuel limit and no rival only 3 % of games fit absolute B1 (1.25 x 418) and 80 % fit B2 (2 x 418) at slip 0.20, so the absolute outcome measured the slip.

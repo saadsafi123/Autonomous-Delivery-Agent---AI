@@ -8,8 +8,8 @@ requests fixed by the validator (fail OFF, pass ON): **0**; broken by it (pass O
 
 | validator | success | invented-argument runs | ignored-constraint runs | wrong-tool runs | rejections | mean tool calls |
 |---|---|---|---|---|---|---|
-| OFF | 19/19 (100%) [83, 100] | 1 | 0 | 4 | 0 | 1.42 |
-| ON | 19/19 (100%) [83, 100] | 1 | 0 | 4 | 1 | 1.37 |
+| OFF | 20/20 (100%) [84, 100] | 1 | 0 | 5 | 0 | 1.50 |
+| ON | 20/20 (100%) [84, 100] | 1 | 0 | 5 | 1 | 1.45 |
 
 | error type | caught/blocked (validator ON run, includes later repeats) |
 |---|---|
@@ -19,7 +19,7 @@ requests fixed by the validator (fail OFF, pass ON): **0**; broken by it (pass O
 |---|---|---|---|---|
 | 1 | yes | yes | 0 | 0 |
 | 2 | yes | yes | 0 | 0 |
-| 3 | NO | NO | 0 | 0 |
+| 3 | yes | yes | 0 | 0 |
 | 4 | yes | yes | 0 | 0 |
 | 5 | yes | yes | 0 | 0 |
 | 6 | yes | yes | 0 | 0 |

@@ -5,7 +5,9 @@ Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) |
 
 ## validator ON (main)
 
-* **Request 3**: NOT RUN (no cached answer; live calls were stopped to protect the free API quota)
+* **Request 3** (difficulty 1, choose algorithm): "Plan the delivery route using A*." -> success
+  * `wrong_tool`: unneeded_tool: check_fragile_exposure is not needed for this request
+  * `wrong_tool`: unneeded_tool: simulate is not needed for this request
 * **Request 6** (difficulty 2, first stop): "Deliver stop 3 first, then the remaining stops in the cheapest way." -> success
   * `wrong_tool`: unneeded_tool: simulate is not needed for this request
 * **Request 7** (difficulty 2, first stop): "I need stop 2 delivered before anything else. Plan the cheapest route." -> success
@@ -19,7 +21,9 @@ Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) |
 
 ## validator OFF
 
-* **Request 3**: NOT RUN (no cached answer; live calls were stopped to protect the free API quota)
+* **Request 3** (difficulty 1, choose algorithm): "Plan the delivery route using A*." -> success
+  * `wrong_tool`: unneeded_tool: check_fragile_exposure is not needed for this request
+  * `wrong_tool`: unneeded_tool: simulate is not needed for this request
 * **Request 6** (difficulty 2, first stop): "Deliver stop 3 first, then the remaining stops in the cheapest way." -> success
   * `wrong_tool`: unneeded_tool: simulate is not needed for this request
 * **Request 7** (difficulty 2, first stop): "I need stop 2 delivered before anything else. Plan the cheapest route." -> success

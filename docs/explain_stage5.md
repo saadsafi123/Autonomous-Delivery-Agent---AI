@@ -22,4 +22,4 @@ Design and results: [llm_agent.md](llm_agent.md). This file walks through the co
 
 **7. Why does the validator show no gain here?** One invented argument in 19 runs, and the lenient tool echoes the applied constraints, so a good model notices a dropped argument itself. We report the zero gain as measured; the mock tests show cases where the validator decides (unknown terrain silently ignored).
 
-**8. How is the free API quota protected?** Live calls are cached, rate limits trigger backoff and key rotation, and we stopped the run once the keys were being limited; unfinished requests are "not run".
+**8. How is the free API quota protected?** Live calls are cached, rate limits trigger backoff and key rotation, and we stopped the first run once the keys were being limited; unfinished requests are "not run".

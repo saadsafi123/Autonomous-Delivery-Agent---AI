@@ -449,3 +449,30 @@ def test_committed_artifacts_contain_no_api_keys():
         assert not any(v in text for v in env_values), f                      # real values from .env never appear (values not printed)
     gi = (ROOT / ".gitignore").read_text()
     assert re.search(r"^\.env$", gi, re.M)
+
+
+# ---------------------------------------------------------------- Stage 5b: fault injection (controlled experiment, no network)
+def test_fault_injection_every_kind_is_caught_by_the_validator_and_is_deterministic(reqs):
+    import numpy as np
+    from src.llm.fault_injection import EXPECTED_ISSUE, KINDS, FaultInjectingLLM, corrupt, run_arm
+    from src.llm.tools import Session
+    s = Session()
+    rng = np.random.default_rng(0)
+    for kind in KINDS:                                          # each corruption yields exactly the issue type it is meant to produce
+        bad = corrupt("plan_route", {"stop_order": [3]}, kind, rng)
+        assert EXPECTED_ISSUE[kind] in [i["type"] for i in validate("plan_route", bad, s)], kind
+    a = FaultInjectingLLM(OracleLLM(reqs), 3, rate=1.0)         # rate 1: every call corrupted
+    r, _ = a.generate(reqs[0]["id"], "", [{"role": "user", "parts": [{"text": "x"}]}], [])
+    assert a.injected and r.calls
+    f1, runs1 = run_arm(reqs[:4], 0, True)
+    f2, runs2 = run_arm(reqs[:4], 0, True)
+    assert f1 == f2 and runs1 == runs2                          # same seed, same injections
+    assert all(f["blocked"] and f["flagged"] for f in f1)       # validator ON: every injected call is caught, tool never runs
+    g, _ = run_arm(reqs[:4], 0, False)
+    assert all(not f["blocked"] and f["reaction"] != "-" for f in g)
+
+
+def test_fault_injection_table_is_stamped():
+    p = ROOT / "report" / "tables" / "stage5b_fault_injection.md"
+    t = p.read_text(encoding="utf-8")
+    assert C.stamp() in t and "NOT real LLM behaviour" in t

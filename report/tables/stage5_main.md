@@ -4,14 +4,14 @@ Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) |
 
 | agent | success | mean cost gap to optimum | mean tool calls | mean LLM calls |
 |---|---|---|---|---|
-| LLM agent (gemini-3.5-flash-lite, validator ON) | 19/19 (100%) [83, 100]; 1 not run | 0.32% | 1.37 | 2.42 |
+| LLM agent (gemini-3.5-flash-lite, validator ON) | 20/20 (100%) [84, 100] | 0.30% | 1.45 | 2.50 |
 | direct planner, gold spec (oracle) | 20/20 (100%) by construction | 0.30% | 1.10 | 0 |
 
 | # | d | category | LLM ok | LLM cost | gap % | LLM tool calls | validator rejections | direct result | direct cost | direct tool calls | problems found |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 1 | simple route | yes | 418 | 0.0 | 1 | 0 | ok | 418 | 1 | - |
 | 2 | 1 | simple route | yes | 418 | 0.0 | 1 | 0 | ok | 418 | 1 | - |
-| 3 | 1 | choose algorithm | not run | 418 | nan | 3 | 0 | ok | 418 | 1 | other; wrong_tool |
+| 3 | 1 | choose algorithm | yes | 418 | 0.0 | 3 | 0 | ok | 418 | 1 | wrong_tool |
 | 4 | 2 | choose algorithm | yes | 418 | 0.0 | 1 | 0 | ok | 418 | 1 | - |
 | 5 | 2 | choose algorithm | yes | 437 | 4.5 | 1 | 0 | ok | 437 | 1 | - |
 | 6 | 2 | first stop | yes | 481 | 0.0 | 2 | 0 | ok | 481 | 1 | wrong_tool |
