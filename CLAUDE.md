@@ -80,7 +80,7 @@ Run the full test suite before every commit. Never commit .env or API keys.
 Keep CLAUDE.md up to date as we go. At the end of every stage, update the Status section below with the current status (stages done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
 
 ## Status (update at the end of every stage, commit together with the stage)
-Last updated: end of Stage 7a (experiments, run_all.py, README, docs). Before that: end of Stage 6 (Part E UI). Fast suite: 259 passed in ~3 min (tests/test_stage7.py 16 new). Fast tests: tests/test_llm.py 32 passing (no network); older suites unchanged (not rerun this stage, per the testing-speed rule).
+Last updated: end of Stage 7b (IEEE report, 9 pages by Word). Before that: end of Stage 7a (experiments, run_all.py, README, docs). Before that: end of Stage 6 (Part E UI). Fast suite: 259 passed in ~3 min (tests/test_stage7.py 16 new). Fast tests: tests/test_llm.py 32 passing (no network); older suites unchanged (not rerun this stage, per the testing-speed rule).
 
 Stages done
 - Stage 0: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/explain_stage0.md.
@@ -129,6 +129,10 @@ get_context_safe -> message for infeasible settings, run_algorithm with caps, fu
 Decisions: slip/rival changes reuse world + plan (structural key); Play plays one seeded episode then steps through the trace; LLM replay uses default config (cache key contains the
 system prompt); live checkbox only if keys exist (count only); figures cached as PNG bytes. Measured: A* 418 in ~1 s, UCS ~5 s, UI rerun ~4 s uncached; first world build ~8 s;
 tank 20 takes ~25 s once to report "no feasible station set". Open: Stage 7 (run_all.py, experiments, README full, report).
+
+Stage 7b: report/build_report.py (python-docx, two-column IEEE, PDF via Word COM; no LaTeX installed) -> report/report/OEL_report.{docx,pdf}, 9 pages; report/mdtables.py reads
+report/tables/*.md so no number is typed by hand; report/screenshots/ui_plan.png (headless Chrome of the live app); tests/test_report.py; docs/explain_stage7b.md. Team Contributions is a
+PLACEHOLDER for the group. Open: group fills Team Contributions; final review reruns slow suite + full run_all.py. Fast suite 260 passed.
 
 Stage 7a: experiments + run_all.py + docs (docs/viva_guide.md, ethics.md, failure_analysis.md, requirements_checklist.md; README.md full; requirements.txt pinned)
 - run_all.py: `python run_all.py` = FULL (12 sections, each its own process: world twists search heuristic game diagnose llm fault partb ablation partc failure; run log
@@ -217,7 +221,7 @@ Decisions (Stage 4, 4b, 4c)
 - Pytest: use .venv/Scripts/python.exe -m pytest; heavy tests marked slow.
 
 Open items / next
-- Stage 7b (next): the IEEE report (8-10 pages); the final review reruns the slow suite and the full run_all.py. Stage 7a full run: see report/run_log.txt.
+- Stage 7b done; next: final review (fill Team Contributions); the final review reruns the slow suite and the full run_all.py. Stage 7a full run: see report/run_log.txt.
 - Later: IEEE report only (everything else for Part E is done).
 - Known weak spots to mention in the report (numbers in docs/explain_stage4.md, Stage 4c): game search never beats the naive agent and is worse at slip 0.05 vs the patient
   rival; wait pricing makes a rolling blockade a loss; fuel geometry strands the agent at slip >= 0.10; B1 unreachable at slip 0.20; the tank-240 patience-2 row got worse after the stall rule.
