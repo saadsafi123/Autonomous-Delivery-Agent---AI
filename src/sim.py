@@ -370,8 +370,10 @@ def classify(ctx, cfg, cost, delivered_all):
 
 
 def run_episode(cfg, agent_cls=GameAgent, rival_start=None, slip=None, seed_tag="eval:0", with_rival=True,
-                trace=False, **agent_kw):
-    """Play one full episode. The slip RNG is derived from seed_tag, so reruns are identical."""
+                trace=False, cost_cap=None, **agent_kw):
+    """Play one full episode. The slip RNG is derived from seed_tag, so reruns are identical.
+    cost_cap: stop (reason over_budget) once the cost passes it; default B2 x optimum. The paired outcome
+    definition (src/game/paired.py) passes max(B2 x paired baseline cost, B2 x optimum)."""
     ctx = get_context(cfg)
     slip = cfg.slip_probability if slip is None else slip
     rng = C.derived_rng(f"slip:{seed_tag}")
@@ -379,7 +381,7 @@ def run_episode(cfg, agent_cls=GameAgent, rival_start=None, slip=None, seed_tag=
     agent = agent_cls(ctx, cfg, **agent_kw)
     rival = BlockerRival(ctx, cfg)
     agent.reset(world)
-    budget = cfg.b2_factor * ctx.optimal_cost
+    budget = cfg.b2_factor * ctx.optimal_cost if cost_cap is None else cost_cap
     reason, log = "timeout", []
     min_fuel = world.fuel
     adj_waits = 0

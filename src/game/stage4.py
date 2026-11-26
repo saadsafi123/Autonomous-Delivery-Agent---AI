@@ -500,7 +500,7 @@ def save_figures(nodes, tune, patience, robust, slip, out):
         finish(fig, "stage4_slip.png", (0, 0.03, 1, 0.95))
 
 
-SECTIONS = ("nodes", "tuning", "reserve", "patience", "robust", "budgets", "capacity", "slip")
+SECTIONS = ("nodes", "tuning", "reserve", "paired", "patience", "robust", "budgets", "capacity", "slip")
 
 
 def main(argv=None):
@@ -536,6 +536,10 @@ def main(argv=None):
         cfg = cfg.with_(fuel_reserve=float(rt.iloc[0].fuel_reserve))
         print(rt.to_string(index=False))
     print(f"using weights {[getattr(cfg, k) for k in TUNING_GRID]} and fuel_reserve {cfg.fuel_reserve}", flush=True)
+    if "paired" in only:
+        print("PAIRED outcome definition (primary) and absolute (secondary), evaluation seeds", flush=True)
+        from src.game import paired
+        paired.run(cfg, out, n, (0.0, 0.2) if q else paired.SLIPS)
     if "patience" in only:
         print("patience comparison (evaluation seeds)", flush=True)
         patience = patience_comparison(cfg, n)

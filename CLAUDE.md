@@ -79,7 +79,7 @@ Run the full test suite before every commit. Never commit .env or API keys.
 Keep CLAUDE.md up to date as we go. At the end of every stage, update the Status section below with the current status (stages done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
 
 ## Status (update at the end of every stage, commit together with the stage)
-Last updated: end of Stage 4c. Tests: 203 passing (python -m pytest -q tests, ~210 s incl. slow; -m "not slow" skips the heavy ones).
+Last updated: end of Stage 4d (Part C closed). Tests: 207 passing (python -m pytest -q tests, ~260 s incl. slow; -m "not slow" skips the heavy ones).
 
 Stages done
 - Stage 0: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/explain_stage0.md.
@@ -107,11 +107,24 @@ Key numbers (all three twists on, fuel on)
 - IDS vs A*, budget 4 x (depth+1): IDS always fits (10 to 42 stored) and is depth-optimal; UCS, BFS and A* with the baseline
   heuristic exceed it; A* with own h never does (11 to 62), but IDS expands about 1000x more nodes at depth 20.
 
+Stage 4d: PRIMARY OUTCOME DEFINITION CHANGED (after the Stage 4c diagnosis; Part C is closed)
+- Why: with no fuel limit and no rival only 3 % of games fit absolute B1 (1.25 x 418) and 80 % fit B2 (2 x 418) at slip 0.20, so the absolute outcome measured the slip.
+- Primary = PAIRED budgets (src/game/paired.py): win <= 1.25 x, draw <= 2.0 x the same seed's cost of the same agent WITHOUT the rival (same slip stream); else loss.
+  A baseline that strands = fuel loss in BOTH definitions, listed as `baseline failed` (8 / 16 / 23 of 30 at slip 0.05 / 0.10 / 0.20). Secondary = the original absolute
+  definition from the same games. Rival rules, agent, weights, reserve, wait cost 8 untouched. Tables stage4d_paired / absolute / head_to_head / slip_fuel, figure stage4d_paired.png.
+- Results (tank 160, 30 seeds): stay 0: rival has no effect (cost ratio 1.00-1.02), game agent = naive; losses are baseline fuel strandings. Stay 2: game agent W/D/L at
+  slip 0 / .05 / .10 / .20 = 12/5/13, 7/3/20, 5/1/24, 1/0/29; naive = 12/18/0, 7/12/11, 4/6/20, 1/0/29. Game agent does NOT beat the naive follower and is worse
+  against the patient rival (corridor topology: no detour, forced waits; game agent is bimodal, naive never loses at slip 0; cause of bimodality not isolated).
+- Tuned weights are weakly determined: every tuning game was lost (delivered 0-8 %), so (0, 0.5, 1, 3) and reserve 0 carry no real evidence.
+- Verified viva claims: 0 wins at slip 0.20 (absolute) = 3 % / 80 % budget fit + 23 of 30 baselines strand; a slip adds 12.8-13.7 fuel and 16.5-19.1 cost (measured, fuel off);
+  at slip 0.5 the agent needs ~434 slips, ~870 turns and 6,259 fuel vs 323 (19 x), so a 160 tank strands 30 of 30.
+
+
 Stage 4c numbers (supersede Stage 4 / 4b; python -m src.game.diagnose --tag after, python -m src.game.stage4, ~50 min total)
 - Diagnosis grid (slip 0/.05/.10/.20 x patience 0/2 x tank 160/240, 30 games each, before and after fixes; tables stage4c_*, traces in report/traces/):
   audit of 36,876 / 35,908 trace steps: 0 cost/fuel mismatches (no double counting); turn limit hit 0 times in 960 games (longest game 132 turns).
 - Root causes: (1) B1 is unreachable at slip 0.20 even with no fuel limit and no rival (3 % of games within 1.25x, 80 % within 2x; median 682 vs 407);
-  (2) fuel geometry: depot -> first station (20,20) = 119 of 160, 41 spare, one slip ~15 fuel, so 62 % of losses at tank 160 and 47-50 % at 200/240 are strandings;
+  (2) fuel geometry: depot -> first station (20,20) = 119 of 160, 41 spare, one slip ~13 fuel (measured), so 62 % of losses at tank 160 and 47-50 % at 200/240 are strandings;
   (3) rolling blockade: patient rival walks ahead in one-way corridors, 83-90 % of waits are next to the rival, waiting priced at 8 is 43-57 % of the cost of stay-2 games;
   wait_cost 0 gives 19 wins / 8 draws / 3 losses at slip 0 (vs 11 / 2 / 17).
 - Bugs fixed: fuel feature counted undelivered stops as refuel points (made waiting attractive); reserve exempted the move entering a station (now applied on arrival,

@@ -38,7 +38,49 @@ Textbook recursion written from scratch on the game interface above; they count 
 ### `src/game/stage4.py`: the experiments
 `node_counts`, `tuning`, `games`, `slip_study`, plus Wilson and mean-CI helpers and table/figure writers (all stamped).
 
-## Stage 4c: diagnosis and fixes (READ THIS FIRST: it supersedes the Stage 4b numbers below)
+## Stage 4d: paired outcome definition, Part C closed (READ THIS FIRST)
+
+### What changed, and when
+**The primary outcome definition was changed in Stage 4d, after the Stage 4c diagnosis.** Reason (verified in Stage 4c): with the fuel rule OFF and NO rival only **3 %** of games fit the absolute B1 (1.25 x 418) and **80 %** fit B2 (2 x 418) at slip 0.20. So the absolute win/draw/loss measured the slip, not the rival. The new PRIMARY definition is PAIRED: each game is compared with the same agent, same seed and same slip stream without the rival (win <= 1.25 x that cost, draw <= 2.0 x, loss otherwise; a baseline that strands makes the game a fuel loss in both definitions and is counted separately). The ORIGINAL absolute definition is kept as a SECONDARY table from the same games. We changed nothing else: not the rival rules, the agent, the weights or the reserve. Part C is closed with this stage. Details: docs/rival.md section 4; code `src/game/paired.py`; tables `stage4d_paired.md`, `stage4d_absolute.md`, `stage4d_head_to_head.md`, `stage4d_slip_fuel.md`; figure `stage4d_paired.png`.
+
+### Results (tank 160, 30 seeds, same seeds for both agents; counts of games, 95 % Wilson CI in the tables)
+
+PRIMARY, paired (win / draw / loss; baseline failed = games where even the no-rival run strands):
+
+| slip | stay | baseline failed | game agent | naive follower | game agent better / worse than naive |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | 30 / 0 / 0 | 30 / 0 / 0 | 0 / 0 |
+| 0 | 2 | 0 | 12 / 5 / 13 | 12 / 18 / 0 | 0 / 13 |
+| 0.05 | 0 | 8 | 21 / 0 / 9 | 21 / 0 / 9 | 0 / 0 |
+| 0.05 | 2 | 8 | 7 / 3 / 20 | 7 / 12 / 11 | 0 / 9 |
+| 0.10 | 0 | 16 | 13 / 0 / 17 | 13 / 0 / 17 | 0 / 0 |
+| 0.10 | 2 | 16 | 5 / 1 / 24 | 4 / 6 / 20 | 2 / 5 |
+| 0.20 | 0 | 23 | 7 / 0 / 23 | 7 / 0 / 23 | 0 / 0 |
+| 0.20 | 2 | 23 | 1 / 0 / 29 | 1 / 0 / 29 | 0 / 0 |
+
+SECONDARY, absolute budgets (same games): slip 0.20: 0 / 5 / 25 (stay 0) and 0 / 1 / 29 (stay 2) for both agents; slip 0.05, stay 0: 19 / 2 / 9; slip 0: 30 / 0 / 0 (stay 0) and 12 / 5 / 13 (game) or 12 / 18 / 0 (naive) at stay 2. Full tables with CIs and the fuel / limit / standoff / budget / other breakdown are in `stage4d_paired.md` and `stage4d_absolute.md`.
+
+### What the paired table says, plainly
+* **With a must-move rival (stay 0) the rival has no effect at all:** the paired cost ratio is 1.00 to 1.02 in every cell, the game agent and the naive follower are identical game by game. The only losses are the games whose BASELINE already strands (fuel), 8 / 16 / 23 of 30 at slip 0.05 / 0.10 / 0.20.
+* **With the patient rival (stay 2):** the rival adds about 17 to 18 % to the cost of the games the game agent finishes (slip 0 to 0.10) and 44 to 49 % to those of the naive follower; losses are standoffs (the game agent) or fuel.
+* **The game agent does not beat the naive follower, and with the patient rival it is worse** (slip 0: 13 losses against 0; slip 0.05: 20 against 11). Why, verified in Stage 4c traces: the rival walks one cell ahead of the agent along one-way corridors, where `blocked_field` shows no detour exists, so waiting is forced for both agents (83 to 90 % of waits are next to the rival). The naive follower just waits and follows (it never loses at slip 0); the game agent finishes some games at 1.17 x and loses others (cost above 2 x). We did not isolate why the search is bimodal (likely: it waits and re-waits before the stall rule fires after 6 turns). The honest summary: the Alpha-Beta machinery is correct and prunes well (84.5 % at depth 5), but on this instance, with these corridors, game search has no advantage over following the plan.
+* **Fuel dominates everything else:** the paired losses are mostly `baseline failed` fuel strandings. That is the structural fuel geometry of Stage 4c, not a rival effect.
+* **The tuned weights are weakly determined:** in the Stage 4c re-tune every one of the 48 weight sets lost every tuning game at slip 0.20 with the patient rival (delivered 0 to 8 %), so the objective only ranks sets by strandings. (w_rival, w_fuel, w_fragile, w_mobility) = (0, 0.5, 1, 3) and reserve 0 should be read as "no evidence for any other value", not as a finding. The weights were not changed in Stage 4d.
+
+### Verified claims for the viva
+**1. Why are there 0 wins at slip 0.20 under the old (absolute) definition?** Because the budget is a multiple of the slip-FREE cost. Measured without fuel limit and without rival (`stage4c_pure_slip.md`, 30 games): at slip 0.20 the median cost is 682 against 407, only 3 % of games are within 1.25 x and 80 % within 2 x. On top of that, 23 of 30 games strand even without the rival (fuel). So the best case was about 1 win in 30 and the measured result was 0 wins, 5 draws, 25 losses. The old definition measured the slip. The paired definition removes that, and it shows 7 of 30 wins at slip 0.20 with a must-move rival (all of them games whose baseline delivered).
+
+**2. What does a slip do to fuel?** Verified with 30 runs per slip rate (fuel limit off, no rival, so nothing strands; `stage4d_slip_fuel.md`): a slip makes the agent enter a random other neighbour (its terrain cost is burned, about 7 on average) and then it must get back on the route. Net extra burn **12.8 to 13.7 fuel units per slip** and **16.5 to 19.1 extra cost units per slip**, nearly constant for slip 0.05 to 0.5. The slip-free tour burns 323 fuel. The first refuel leg is 119 of the 160-unit tank (41 spare), so three slips (about 39) strand the agent; at slip 0.20 the expected number of slips on that leg is 3.8. This is a measurement, not an assumption (the earlier Stage 4c text said "about 15", an estimate; 13 is the measured value).
+
+**3. What breaks at slip 0.5?** With the fuel rule off the agent still delivers, but takes about 434 slips and about 870 turns per run and burns 6,259 fuel against 323 for the slip-free tour (19 x) and about 19 extra cost units per slip. A 160 tank cannot do that: in the slip sweep with fuel on (`stage4_slip.md`) 0 of 30 runs deliver, all 30 strand, with 22.9 slips per run before stranding. Every turn is a replan, and both A* (promises 418) and Minimax (every move lands where intended) are wrong. A real fix needs a stochastic model (expectimax / MDP), which the spec excludes ("search assumes deterministic moves").
+
+**4. Why did you change the outcome definition, and is that fair?** Stage 4c showed that the absolute budgets are unreachable at slip 0.20 in a perfect world (3 % / 80 %). The paired definition asks the question Part C is about: what does the RIVAL cost us, relative to the same game without it. We changed the definition after the diagnosis, say so, keep the old one as a secondary table, and changed nothing about the agent, rival, weights or reserve. The paired result is not flattering to the game agent either (it is worse than the naive follower against the patient rival).
+
+**5. Is the paired baseline fair when it strands?** A game whose no-rival baseline strands is a fuel loss in both definitions (specified in advance) and listed in the column `baseline failed`; this keeps the denominators equal (30 games) and does not hide fuel losses, but it means at slip 0.20 23 of 30 games are lost before the rival matters.
+
+---
+
+## Stage 4c: diagnosis and fixes (supersedes the Stage 4b numbers below; the outcome definition was then changed in Stage 4d above)
 
 ### What was asked
 Slip 0.20 gave 0 wins and 87 to 100 % losses everywhere, the agent deadlocked in 57 % of slip-0 games against the patient rival, and the game agent never beat the naive follower. Before touching any weight, budget or reserve we diagnosed the losses (`python -m src.game.diagnose`, tables `stage4c_*`, traces in `report/traces/`).
@@ -88,7 +130,7 @@ The tank-240, patience-2 row got worse (draws 8 to 0): with slip 0 the stall com
 
 ### Why slip 0.20 is still hard, with numbers
 1. B1 cannot be met: even without fuel limits and rival only 3 % of games fit 1.25 x (80 % fit 2 x).
-2. The first refuel leg is 119 fuel with 41 spare; each slip burns about 15; the expected number of slips on that leg at 0.20 is 3.8. 62 % of losses at tank 160 are strandings, 47 to 50 % at 200 and 240.
+2. The first refuel leg is 119 fuel with 41 spare; each slip burns about 13 (measured 12.8 to 13.7; the first Stage 4c text said about 15, an estimate); the expected number of slips on that leg at 0.20 is 3.8. 62 % of losses at tank 160 are strandings, 47 to 50 % at 200 and 240.
 3. A patient rival in one-way corridors turns waiting into 43 to 57 % of the cost; with wait cost 0 that disappears (19 wins instead of 11 at slip 0).
 4. The agent and the plan assume slip-free moves.
 
@@ -101,9 +143,9 @@ The tank-240, patience-2 row got worse (draws 8 to 0): with slip 0 the stall com
 ### New viva questions
 **What was the bug, and why were the earlier results misleading?** A fuel feature that counted stops as refuel points made waiting look attractive; a reserve that ignored arrivals gave no protection; and the budgets and the wait price are definitions that hide the real picture. Tuning on games that are all lost gave meaningless weights. See above for the numbers.
 
-**Why does fuel stranding dominate even with a bigger tank?** The optimal plan stretches legs to use all capacity; one slip is about 15 fuel; the depot-to-first-station leg is 119 of 160. A bigger tank lengthens the legs of the optimal plan instead of adding margin. Only a plan that pays for slip fuel in advance (expected slip overhead in the fuel model) would help, and at tank 160 no plan has a 70-unit margin.
+**Why does fuel stranding dominate even with a bigger tank?** The optimal plan stretches legs to use all capacity; one slip is about 13 fuel (measured); the depot-to-first-station leg is 119 of 160. A bigger tank lengthens the legs of the optimal plan instead of adding margin. Only a plan that pays for slip fuel in advance (expected slip overhead in the fuel model) would help, and at tank 160 no plan has a 70-unit margin.
 
-**What would you change to win at slip 0.20?** Define the budget from the expected slip cost (B1 = 1.25 x the median pure-slip cost instead of the slip-free optimum); plan fuel with an expected slip overhead of about 15 units per slip per 6 moves; price waiting as time, not distance (wait cost 0 with a time budget); make the planner aware of the rival (replan with the rival cell closed when the stall fires, which we did only inside the window). None of these was tuned after seeing the data.
+**What would you change to win at slip 0.20?** Define the budget from the expected slip cost (B1 = 1.25 x the median pure-slip cost instead of the slip-free optimum); plan fuel with an expected slip overhead of about 13 fuel units per slip; price waiting as time, not distance (wait cost 0 with a time budget); make the planner aware of the rival (replan with the rival cell closed when the stall fires, which we did only inside the window). None of these was tuned after seeing the data.
 
 **Why is waiting legitimate in a one-way corridor, and what guarantees progress?** There is no other route (the blocked-cell distance field does not contain our cell), and the rival's patience limit forces it to move every third turn, so the agent advances one cell per three turns; the stall rule makes sure it commits and takes the step the moment the cell is free.
 
@@ -177,7 +219,7 @@ A bigger tank raises the planning cost (the state space and A* expansions grow r
 ## Viva questions
 
 **1. What breaks if the slip probability goes to 0.5?**
-Half of all moves land in a random neighbour, 23 slips per run, each costing 15 to 25 fuel units and a way back. The plan has 14 units of slack, so every run is stranded (0 of 30 delivered at 0.35 and at 0.5). Both A* (promises 418) and Minimax (each move lands where intended) are wrong. A fix is a stochastic model (expectimax or an MDP with chance nodes), not built because the spec says the search assumes deterministic moves.
+Half of all moves land in a random neighbour, 23 slips per run, each costing about 13 fuel and 17 cost units on average (measured), and the agent must still get back on the route. The plan has 14 units of slack, so every run is stranded (0 of 30 delivered at 0.35 and at 0.5). Both A* (promises 418) and Minimax (each move lands where intended) are wrong. A fix is a stochastic model (expectimax or an MDP with chance nodes), not built because the spec says the search assumes deterministic moves.
 
 **2. Why does pruning save fewer nodes with some move orderings?**
 Alpha-Beta can only cut when an earlier sibling has already proved a bound the current branch cannot beat. Best move first: bound arrives early, most siblings are cut. Best move last: nothing is cut. Measured at depth 5: our ordering 84.5 %, default 74.1 %, worst (reversed) 32.2 %. The textbook tree in the tests shows it with 13 versus 11 nodes. The value never changes, only the work.
@@ -189,7 +231,7 @@ A rival that parks forever on a one-way chokepoint makes the delivery impossible
 No: same win/draw/loss as the naive plan-follower in all six settings, better in none of 180 paired games. In this instance the result is decided by fuel (slips) and by waiting for a rival, and a 5-ply window search over local moves does not change either. The Alpha-Beta implementation itself is sound (same value as Minimax, 84.5 % pruning at depth 5); the limitation is what the agent can do with it.
 
 **5. Why does fuel stranding dominate losses?**
-The optimal plan has 14 spare units over a 418 tour, and a slip burns 15 to 25. After one or two early slips the tank cannot reach any station, and replanning cannot recreate fuel. At slip 0.20 fuel strandings are 66 to 92 % of losses (patience 0 or 2). A reserve cuts the stranded share (0.63 to 0.53) but pays for it in cost, and a bigger tank (200, 240) cuts the fuel share of losses to 37 % but then deadlock and budget losses remain.
+The optimal plan has 14 spare units over a 418 tour, and a slip burns about 13. After one or two early slips the tank cannot reach any station, and replanning cannot recreate fuel. At slip 0.20 fuel strandings are 66 to 92 % of losses (patience 0 or 2). A reserve cuts the stranded share (0.63 to 0.53) but pays for it in cost, and a bigger tank (200, 240) cuts the fuel share of losses to 37 % but then deadlock and budget losses remain.
 
 **6. What would you change to win at slip 0.20?**
 (a) Plan with the slip in the model: an MDP or expectimax with a fuel margin that depends on how many slips are likely, instead of a fixed reserve. (b) Plan fuel stops conservatively from the start, e.g. choose routes through more stations even at higher cost; a reserve of 30 tried this and traded strandings for cost. (c) Make the agent rival-aware at the plan level: replan A* with the rival's cell blocked after a few waits, which is what removes our deadlocks. (d) Redefine the budgets relative to the expected cost under slip rather than the slip-free optimum (the budget sensitivity shows this alone does not rescue slip 0.20: 97 % losses for every budget in the grid). None of these were tried or tuned after seeing results.

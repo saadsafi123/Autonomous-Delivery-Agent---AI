@@ -510,3 +510,52 @@ def test_detour_is_refused_when_the_tank_cannot_pay(ctx):
     assert not ag._fuel_ok(w, wp, 50)
     w.fuel = 160
     assert ag._fuel_ok(w, wp, 20)
+
+
+# ------------------------------------------------------------ Stage 4d: paired outcome definition
+def test_paired_outcome_thresholds_and_failed_baseline():
+    from src.game.paired import paired_cause, paired_outcome
+    c = CFG
+    assert paired_outcome(c, 125.0, True, 100.0, True) == "win"          # exactly 1.25 x the paired cost
+    assert paired_outcome(c, 125.1, True, 100.0, True) == "draw"
+    assert paired_outcome(c, 200.0, True, 100.0, True) == "draw"         # exactly 2.0 x
+    assert paired_outcome(c, 200.1, True, 100.0, True) == "loss"
+    assert paired_outcome(c, 90.0, True, 100.0, True) == "win"           # the rival cannot make a game cheaper, but if it does it is a win
+    assert paired_outcome(c, 10.0, False, 100.0, True) == "loss"         # not delivered
+    assert paired_outcome(c, 10.0, True, 100.0, False) == "loss"         # baseline failed: loss in both definitions
+    assert paired_outcome(c.with_(b1_factor=1.5, b2_factor=3.0), 250.0, True, 100.0, True) == "draw"
+    mk = lambda reason, turns, waits: EpisodeResult("loss", reason, 0, turns, 0, waits, 0, 0, 0, 0, None)   # noqa: E731
+    from src.sim import EpisodeResult
+    assert paired_cause(mk("delivered", 50, 0), "loss", False) == "fuel"        # failed baseline = fuel loss
+    assert paired_cause(mk("stranded", 50, 0), "loss", True) == "fuel"
+    assert paired_cause(mk("over_budget", 100, 40), "loss", True) == "standoff"
+    assert paired_cause(mk("over_budget", 100, 10), "loss", True) == "budget"
+    assert paired_cause(mk("delivered", 50, 0), "win", True) is None
+
+
+def test_paired_baseline_is_the_same_seed_without_rival_and_is_reproducible():
+    from src.game.paired import baselines, play_paired
+    b1 = baselines(CFG, GameAgent, 0.05, 2)
+    b2 = baselines(CFG, GameAgent, 0.05, 2)
+    assert [r.cost for r in b1] == [r.cost for r in b2]
+    direct = run_episode(CFG, GameAgent, None, 0.05, "eval:0", False, cost_cap=1e12)
+    assert direct.cost == b1[0].cost and direct.slips == b1[0].slips
+    recs = play_paired(CFG.with_(rival_max_stay=0), GameAgent, 0.0, 2, baselines(CFG, GameAgent, 0.0, 2))
+    assert all(r["base_cost"] == 418 and r["base_ok"] for r in recs)           # slip 0, no rival: the plain optimum
+    assert all(r["paired"] in ("win", "draw", "loss") and r["absolute"] in ("win", "draw", "loss") for r in recs)
+
+
+def test_failed_baseline_is_a_fuel_loss_in_both_definitions():
+    from src.game.paired import play_paired
+    class Dead:                                    # stand-in baseline result: stranded without the rival
+        reason, cost = "stranded", 150.0
+    recs = play_paired(CFG, GameAgent, 0.2, 1, [Dead()])
+    assert recs[0]["paired"] == recs[0]["absolute"] == "loss"
+    assert recs[0]["paired_cause"] == recs[0]["absolute_cause"] == "fuel" and not recs[0]["base_ok"]
+
+
+def test_cost_cap_stops_the_episode_and_defaults_to_b2():
+    r = run_episode(CFG0, GameAgent, slip=0.0, with_rival=False, cost_cap=100)
+    assert r.reason == "over_budget" and r.cost > 100
+    r2 = run_episode(CFG0, GameAgent, slip=0.0, with_rival=False)
+    assert r2.reason == "delivered"
