@@ -113,6 +113,9 @@ class Config:
     one_way_fraction: float = 0.25      # target share of road pairs made one-way (actual is reported)
     fuel_capacity: int = 160            # fuel units; a move burns the terrain cost of the entered cell
     n_stations: int = 5                 # charging stations besides the depot (depot always refuels)
+    station_attempt: int = 0            # first station-set attempt to try (experiments/scenarios.py stores the attempt that worked)
+    station_attempts: int = 200         # how many station sets to try before giving up (scenario draws use fewer)
+    station_tag: str = ""               # "" = the instance's stations; any text = an independent station draw (experiments/scenarios.py)
     fragile_stop: tuple = FRAGILE_STOP  # which stop carries the fragile parcel (derived_rng("fragile"))
     fragile_multiplier: float = 2       # rough cells cost multiplier x terrain cost while carrying it
     rough_terrains: tuple = ("mud", "ford")

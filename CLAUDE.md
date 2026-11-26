@@ -80,7 +80,7 @@ Run the full test suite before every commit. Never commit .env or API keys.
 Keep CLAUDE.md up to date as we go. At the end of every stage, update the Status section below with the current status (stages done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
 
 ## Status (update at the end of every stage, commit together with the stage)
-Last updated: end of Stage 6 (Part E UI). Fast suite: 243 passed (tests/test_ui.py 11 new, ~40 s). Fast tests: tests/test_llm.py 32 passing (no network); older suites unchanged (not rerun this stage, per the testing-speed rule).
+Last updated: end of Stage 7a (experiments, run_all.py, README, docs). Before that: end of Stage 6 (Part E UI). Fast suite: 259 passed in ~3 min (tests/test_stage7.py 16 new). Fast tests: tests/test_llm.py 32 passing (no network); older suites unchanged (not rerun this stage, per the testing-speed rule).
 
 Stages done
 - Stage 0: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/explain_stage0.md.
@@ -130,6 +130,22 @@ Decisions: slip/rival changes reuse world + plan (structural key); Play plays on
 system prompt); live checkbox only if keys exist (count only); figures cached as PNG bytes. Measured: A* 418 in ~1 s, UCS ~5 s, UI rerun ~4 s uncached; first world build ~8 s;
 tank 20 takes ~25 s once to report "no feasible station set". Open: Stage 7 (run_all.py, experiments, README full, report).
 
+Stage 7a: experiments + run_all.py + docs (docs/viva_guide.md, ethics.md, failure_analysis.md, requirements_checklist.md; README.md full; requirements.txt pinned)
+- run_all.py: `python run_all.py` = FULL (12 sections, each its own process: world twists search heuristic game diagnose llm fault partb ablation partc failure; run log
+  report/run_log.txt with timings); `--quick` (report/quick/, ~10-14 min); `--only a,b`; `--list`; `--viva` + overrides (--slip --stops --fragile-stop --start --capacity --no-fuel
+  --no-one-way --no-fragile --rival-depth --stay --games) = src/viva.py (plan + 9-algorithm comparison + 6 paired games per agent, report/viva/). Measured viva wall times 35-102 s (limit 300).
+  Added --quick to src.world, src.twists.verify, src.search.compare, src.search.stage3 (they had none).
+- experiments/: scenarios.py (derived_rng(f"scenario:{i}"); 3-5 stops, depot, fragile stop, station draw via NEW Config fields station_tag / station_attempt / station_attempts, slip+rival-start
+  seed = tag; discards counted; cache experiments/scenarios_cache.json = 32 scenarios, 24 candidates discarded, stops 15x3 / 9x4 / 7x5; building takes ~1-2 min each, 6 in parallel, one-off),
+  partb.py (UCS, A* own, A* own+refuel, A* b1, A* b2, Greedy, weighted A* w=1.5; caps 150k exp / 25 s; DNF counted, not averaged; optimum = cost all finished admissible algorithms agree on),
+  ablation.py (6 variants incl. Manhattan tables; exhaustive admissibility on the assigned instance + on-path check on every scenario), partc.py (game vs naive, stay 0/2 x slip .05/.20,
+  paired outcome, Wilson), failure.py (summary table; rewrites the marked block at the end of docs/failure_analysis.md in full mode), common.py. Tables stage7_*.{csv,md}, figures stage7_*.png.
+- Ablation facts (assigned instance, exhaustive): all 6 variants admissible; "no nearest leg" has 365 consistency violations, others 0; h(start) full 304, Manhattan 120, no nearest/no MST 223.
+- Timing per scenario (unloaded): Part B ~65 s, ablation ~55 s (4-stop scenarios; 5-stop longer). Estimated FULL run about 2.5-3 h (diagnose ~35 min, partb ~40, ablation ~35, partc ~15, game ~15).
+- Fresh venv check: pip install -r requirements.txt OK (Python 3.14.6) and `run_all.py --quick` completes with it (the failure section was fixed afterwards).
+- Pitfall: do NOT put backslash escapes inside `python - <<EOF` replacement strings (they became real newlines and broke f-strings twice); use the Edit tool.
+- Open: the IEEE report (Stage 7b); the numbers of the full scenario run go into the report (read report/tables/stage7_*.md and docs/failure_analysis.md generated block).
+
 Stage 5b: request 3 answered live (`python -m src.llm.run --live --only 3`, one call run); all 20 requests now answered: 20/20 success (flash-lite, validator ON and OFF),
 mean gap 0.30 %, 1.45 tool calls vs 1.10 direct, 5 runs with an unneeded tool (requests 3, 6, 7, 12, 17), 1 invented argument (request 9). Supersedes the "19/19 / request 3 NOT RUN" lines above.
 - Fault injection (src/llm/fault_injection.py, `python -m src.llm.fault_injection`, ~1 min, CONTROLLED experiment not LLM behaviour; table stage5b_fault_injection): 10 seeds x 20
@@ -174,7 +190,7 @@ Files and modules
 - report/tables: world_benchmark, stage0_twists, stage2_comparison, stage2_scaling, stage3_comparison (+ csv files);
   report/figures: world_benchmark, stage2_*.png, stage3_*.png
 - Regenerate: python -m src.twists.verify | python -m src.world | python -m src.search.compare (~4 min) |
-  python -m src.search.stage3 (~10 min)   | python -m src.game.stage4 (~12 min)   (run_all.py not written yet)
+  python -m src.search.stage3 (~10 min)   | python -m src.game.stage4 (~12 min)   (all of these are now sections of run_all.py)
 
 Decisions
 - State = (position, delivered bitmask, fuel); fuel None when the fuel twist is off. Fragile cost derives from the bitmask (no extra field).
@@ -201,8 +217,8 @@ Decisions (Stage 4, 4b, 4c)
 - Pytest: use .venv/Scripts/python.exe -m pytest; heavy tests marked slow.
 
 Open items / next
-- Stage 7 (next): experiments + run_all.py (must also rerun the slow suite and the Part D replay).
-- Later: Streamlit UI, experiments (30 scenarios per config, CI, ablation, failure analysis), run_all.py, README, IEEE report (8-10 pages), ethics paragraph.
+- Stage 7b (next): the IEEE report (8-10 pages); the final review reruns the slow suite and the full run_all.py. Stage 7a full run: see report/run_log.txt.
+- Later: IEEE report only (everything else for Part E is done).
 - Known weak spots to mention in the report (numbers in docs/explain_stage4.md, Stage 4c): game search never beats the naive agent and is worse at slip 0.05 vs the patient
   rival; wait pricing makes a rolling blockade a loss; fuel geometry strands the agent at slip >= 0.10; B1 unreachable at slip 0.20; the tank-240 patience-2 row got worse after the stall rule.
 - Ideas not done (not to be tuned in after the fact): budgets from expected slip cost, slip-inflated fuel planning, time-priced waiting, rival-aware global replanning.

@@ -83,7 +83,7 @@ def make_dead_fn(full_stack, base_stack, cfg):
 
 
 def _pick_stations(cfg, attempt, cells):
-    rng = C.derived_rng(C.tagged("stations", cfg) + (f":{attempt}" if attempt else ""))
+    rng = C.derived_rng(C.tagged("stations", cfg) + (f"|{cfg.station_tag}" if cfg.station_tag else "") + (f":{attempt}" if attempt else ""))
     banned = {tuple(cfg.start)} | {tuple(s) for s in cfg.stops}
     pool = sorted(c for c in cells if c not in banned)
     pick = rng.choice(len(pool), cfg.n_stations, replace=False)
@@ -108,7 +108,7 @@ def _choose(cfg):
     if not binds:
         raise RuntimeError(f"fuel_capacity {cfg.fuel_capacity} >= least fuel needed {burn}: "
                            "twist would not bind; lower the capacity")
-    for attempt in range(MAX_ATTEMPTS):
+    for attempt in range(cfg.station_attempt, cfg.station_attempt + cfg.station_attempts):
         stations = _pick_stations(cfg, attempt, cells)
         twist = FuelTwist(cfg.fuel_capacity, stations)
         stack = build_stack(cfg.with_(fuel_limit=False))
@@ -121,7 +121,7 @@ def _choose(cfg):
                     "fuel_penalty": res["cost"] - unc["cost"], "capacity": cfg.fuel_capacity,
                     "n_stations": len(stations) - 1, "component_cells": len(cells)}
             return stations, info
-    raise RuntimeError(f"no feasible station set in {MAX_ATTEMPTS} attempts; raise capacity/stations")
+    raise RuntimeError(f"no feasible station set in {cfg.station_attempts} attempts; raise capacity/stations")
 
 
 def build_fuel(cfg) -> FuelTwist:

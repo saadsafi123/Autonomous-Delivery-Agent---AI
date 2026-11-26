@@ -1,0 +1,68 @@
+# Failure analysis
+
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+
+For every failure mode: how often it happened, why, what would fix it. The numbers come from the tables named in each paragraph; the block at the end is
+rewritten by `python run_all.py` (section `failure`) from the latest tables, so the scenario-study counts there are always the current ones.
+"Assigned instance" means the 34x34 instance `b4af44b6` with 30 seeded games; "scenario study" means the 30 generated scenarios of Stage 7a.
+
+## 1. Fuel stranding
+
+* **How often.** With no rival at all, the plan-following agent strands in 8 / 16 / 23 of 30 games at slip 0.05 / 0.10 / 0.20 (`stage4d_paired`, "baseline failed"). At tank 160 about 62% of
+  all losses were strandings; at tanks 200 and 240 still 47% to 50% (`stage4c_diagnosis_after`). The scenario-study counts are in the generated block below.
+* **Why.** The optimal plan uses almost the whole tank: depot to the first station is 119 of 160 units, so 41 are spare, and one slip burns about 13 (measured 12.8 to 13.7). After two or three slips
+  no station is reachable and replanning cannot create fuel. A bigger tank does not help much because the optimal plan stretches its legs to use the capacity.
+* **Fix.** Plan with the slip in the model: keep an expected-slip fuel margin (about 13 units per expected slip), prefer routes through more stations even at higher cost, or add stations. Not tried: we
+  fixed the design before the data and did not tune afterwards.
+
+## 2. Rival standoffs (rolling blockade)
+
+* **How often.** Against the patient rival (stay 2) at slip 0 the game agent lost 13 of 30 games, all of them standoffs; waits were 43% to 57% of the cost in stay-2 games (`stage4d_paired`, `stage4c_diagnosis_after`).
+  Against the must-move rival (stay 0) the effect is negligible: cost ratio 1.00 to 1.02.
+* **Why.** The map is a one-way maze. In a corridor there is no detour, the rival walks ahead of the agent, and 83% to 90% of the waits are next to the rival. Waiting is priced at 8 per turn, so the rolling
+  blockade becomes a budget loss. The game agent is bimodal (all-or-nothing), the naive follower never lost at slip 0; we did not isolate the cause of the bimodality.
+* **Fix.** Rival-aware global replanning (close the rival's cell and replan with A*), pricing waiting as time with a time budget instead of distance cost (wait cost 0 gave 19 wins / 8 draws / 3 losses at slip 0 on the
+  diagnosis grid, against 11 / 2 / 17), and a stochastic rival model. None was tuned after the fact.
+
+## 3. IDS and DLS hitting the caps
+
+* **How often.** On the full 54-move problem both stopped at the shared cap of 300,000 expansions (IDS had reached depth 14 of 54; `stage2_comparison`). On the 10-move reduced problem both finish.
+* **Why.** A branching factor of up to 4 and no global closed set: the number of paths grows exponentially with depth, and IDS also repeats every shallower level. They are the right tools for a small memory budget, not for this depth.
+* **Fix.** IDA* (iterative deepening on f = g + h with our heuristic) would keep the O(depth) memory and cut the search to roughly A*'s frontier. Not built; the specification asks IDS itself.
+
+## 4. Weighted A* returning a worse plan
+
+* **How often.** On 17 hand-picked seeded scenarios, w in 1.5 / 2 / 3 / 5 returned a worse plan in 8 for some w and in none at the defaults; largest gap +50.6% (`stage3_weighted`). Real case: fragile stop (27,23), optimum
+  413, w = 1.5 gives 462 (+11.9%) with 65% fewer expansions. Scenario-study numbers (w = 1.5): generated block below.
+* **Why.** With w > 1 the search trusts the heuristic more than the path cost, so the first goal popped need not be the cheapest.
+* **Fix.** Use w = 1 when cost matters (our admissible A* already takes about 4,000 to 5,000 expansions), or a bounded-suboptimal rule (w close to 1, with the guarantee cost <= w x optimum) when speed does.
+
+## 5. LLM dispatcher: wrong tool, invented arguments, ignored constraints
+
+* **How often.** 20 requests, one model (gemini-3.5-flash-lite), replayed from the cache: 20/20 succeed with the validator on and off. Unneeded tool calls in 5 runs (requests 3, 6, 7, 12, 17; 1.45 tool calls on average against 1.10 for the direct
+  planner), 1 invented argument (the typo `avoid_terrens` in request 9, blocked by the validator and corrected), 0 ignored constraints, mean cost gap 0.30% (`stage5_main`, `stage5_validator`, `report/traces/`).
+* **Why.** The model calls `simulate` after planning when nobody asked, and once mistyped an argument name. The tool echoes the constraints it applied, which let the model catch its own mistake.
+* **Fix.** A stricter tool description (call `simulate` only when asked) and a tool schema with enumerated argument names (so a typo cannot be formed). We did not change the prompts after seeing results.
+
+## 6. Validator misses
+
+* **How often.** In the fault-injection experiment 87 of 87 injected faults were caught (0 missed); without the validator 64 of 64 faults reached a tool and 16 of 200 requests failed (`stage5b_fault_injection`).
+* **Why this is weaker than it looks.** The faults are generated by us, from the kinds the validator was written for (bad stop index, unknown terrain, wrong types, ...), so "0 missed" is partly circular. It does not catch
+  valid-but-wrong values (stop 2 instead of stop 3), a constraint the model leaves out, or a wrong tool: it checks arguments against the instance, not intent. On real model output the validator's measured gain is zero (the model corrected itself).
+* **Fix.** Check the result against the request (did the route respect the stated constraints? the evaluator does this after the fact), and add a second check on constraints the user said but the model dropped.
+
+## 7. What the experiments do NOT show
+
+* One grid (34x34, fixed obstacles) and one rival type (blocker); the scenarios vary stops, depot, stations and rival start, not the map. Results for a chaser or interceptor are not measured.
+* **The outcome definition was changed after a diagnosis** (Stage 4d: absolute budgets measured the slip, so the primary outcome became paired). It is documented and the old definition is still reported, but it was not fixed in advance.
+* The evaluation weights were tuned on games that were all lost (delivered 0 to 8%), so they are weakly determined; the game agent never beat the naive follower, so we cannot claim that game search helps.
+* Wins at slip 0.20 are 0 of 30 in the assigned-instance study: the budget cannot be met even without a rival (3% of games), so those numbers say little about the rival.
+* Runtime and memory were measured sequentially on one machine (peak memory by `tracemalloc`, skipped when the first run was over 6 s, so memory means cover only the quick runs). Runs that hit a cap are excluded from the means and reported
+  as DNF, which flatters the slow algorithms' averages; look at the DNF column.
+* The scenario generator discards candidates where the fuel twist would not bind or no station set works within 15 attempts, so the scenarios are those where the twist is feasible, not all possible ones.
+* LLM evidence: 20 requests, one model, temperature 0, replayed. Rare failures are not measured, and live behaviour with another model or key may differ.
+* Confidence intervals are normal approximations (means) and Wilson (rates) over 30 scenarios; they quantify seed variation, not the choice of instance.
+
+<!-- BEGIN GENERATED (experiments/failure.py rewrites this block) -->
+_Not generated yet: run `python run_all.py --only failure` after the scenario sections._
+<!-- END GENERATED -->

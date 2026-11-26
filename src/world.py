@@ -160,8 +160,17 @@ def save_benchmark(df, out_dir: Path | None = None):
     return out
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quick", action="store_true", help="three sizes, fewer repeats; writes to report/quick/")
+    a = ap.parse_args(argv)
     print(C.stamp())
-    result = run_benchmark()
+    result = run_benchmark((34, 64, 128), 5) if a.quick else run_benchmark()
     print(result.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
-    print("saved to", save_benchmark(result))
+    print("saved to", save_benchmark(result, ROOT / "report" / "quick" if a.quick else None))
+    print(C.stamp())
+
+
+if __name__ == "__main__":
+    main()

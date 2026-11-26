@@ -319,15 +319,26 @@ def save_figures(comp, weighted, memory, out=None):
     return out
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quick", action="store_true", help="fewer weighted scenarios and memory depths; writes to report/quick/")
+    a = ap.parse_args(argv)
+    q = a.quick
+    out = ROOT / "report" / "quick" if q else None
     print(C.stamp())
-    checks, xinfo = heuristic_checks()
+    checks, xinfo = heuristic_checks(n_cross=4 if q else 24)
     print(checks.drop(columns=["heuristic"]).to_string(float_format=lambda x: f"{x:.3f}"), xinfo)
     comp, ablation = heuristic_comparison()
     print(comp.to_string(float_format=lambda x: f"{x:.3f}"))
     print(ablation.to_string(float_format=lambda x: f"{x:.3f}"))
-    weighted, skipped = weighted_experiment()
+    weighted, skipped = weighted_experiment(WEIGHTS, scenario_configs()[:4] if q else None)
     print(weighted.to_string(float_format=lambda x: f"{x:.2f}"), skipped)
-    memory = memory_experiment()
+    memory = memory_experiment((4, 8) if q else MEMORY_DEPTHS)
     print(memory.to_string(float_format=lambda x: f"{x:.3f}"))
-    print("saved", save_tables(checks, xinfo, comp, ablation, weighted, skipped, memory), save_figures(comp, weighted, memory))
+    print("saved", save_tables(checks, xinfo, comp, ablation, weighted, skipped, memory, out), save_figures(comp, weighted, memory, out))
+    print(C.stamp())
+
+
+if __name__ == "__main__":
+    main()

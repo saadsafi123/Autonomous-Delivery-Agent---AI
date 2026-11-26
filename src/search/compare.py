@@ -209,10 +209,23 @@ def save_figures(df, scaling, out=None):
     return out
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    import argparse
+    global CAP_NODES, CAP_SECONDS, SCALING_MOVES
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quick", action="store_true", help="lower caps and fewer scaling depths; writes to report/quick/")
+    a = ap.parse_args(argv)
+    out = ROOT / "report" / "quick" if a.quick else None
+    if a.quick:
+        CAP_NODES, CAP_SECONDS, SCALING_MOVES = 60_000, 10.0, (4, 8, 12)
     print(C.stamp())
     table, extras = run_comparison()
     print(table.drop(columns=["note"]).to_string(index=False, float_format=lambda x: f"{x:.2f}"))
     scale = run_scaling()
     print(scale.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
-    print("saved", save_tables(table, scale), save_figures(table, scale))
+    print("saved", save_tables(table, scale, out), save_figures(table, scale, out))
+    print(C.stamp())
+
+
+if __name__ == "__main__":
+    main()

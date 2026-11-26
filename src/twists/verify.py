@@ -225,7 +225,11 @@ def stage0_report(cfg=None):
     return rep
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quick", action="store_true", help="writes to report/quick/ (the checks themselves are already fast)")
+    quick = ap.parse_args(argv).quick
     r = stage0_report()
     print(C.stamp())
     print("instance", C.INSTANCE.instance_id, "| config", r["config"])
@@ -236,4 +240,10 @@ if __name__ == "__main__":
     print("fragile :", {a: b for a, b in fr.items() if a not in ("sensitivity", "fuel_by_stop")})
     for row in fr["sensitivity"] + fr["fuel_by_stop"]:
         print("   ", row)
-    print("saved", save_stage0_tables(r))
+    path = C.ROOT / "report" / "quick" / "tables" / "stage0_twists.md" if quick else None
+    print("saved", save_stage0_tables(r, path))
+    print(C.stamp())
+
+
+if __name__ == "__main__":
+    main()
