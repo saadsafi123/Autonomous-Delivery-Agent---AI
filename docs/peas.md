@@ -45,7 +45,7 @@ What "good" means, in priority order:
 
 ## Part C update (rival game, slips)
 - **Slip rule:** the agent's intended move happens with probability 0.80; otherwise it enters a uniformly random OTHER legal neighbour, pays that cell's cost, burns its terrain cost in fuel (a station still refuels, a stop still delivers). No other legal neighbour = no slip. Search assumes slip-free moves; the agent replans after each slip.
-- **Performance measure, Part C:** win = all stops delivered within B1 = 1.25 x 418; draw = delivered within B2 = 2 x 418; loss = over B2, stranded without fuel, or timeout. Measured over 30+ seeded games per configuration with 95 % Wilson intervals (`report/tables/stage4_games.md`).
+- **Performance measure, Part C (final, Stage 4d):** win = all stops delivered within 1.25 x, draw = within 2.0 x the cost of the same agent on the same seed (same slip stream) WITHOUT the rival; loss = over that, stranded without fuel, or timeout. The original absolute budgets (B1 = 1.25 x 418, B2 = 2 x 418) are reported as a secondary column. Measured over 30 seeded games per configuration with 95 % Wilson intervals (`report/tables/stage4d_paired.md`).
 - **Rival patience:** bounded so that the rival can really delay the agent (a forever-parked blocker would create deadlocks nobody can solve, a must-move one is harmless). Same rule in the game search and in the simulator; see docs/rival.md.
-- **Fuel reserve:** the replanner keeps `Config.fuel_reserve` (chosen 30, on tuning seeds) units of fuel unspent between stations; loss causes are reported as fuel / deadlock / budget.
+- **Fuel reserve:** `Config.fuel_reserve` (default 0, chosen on tuning seeds in Stage 4c) is the fuel the replanner keeps unspent on arrival; loss causes are reported as fuel / limit / standoff / budget / other.
 - **Percepts:** the rival's cell is only used by the search inside the window; the evaluation uses the agent's fuel gauge and the delivered set as well.
