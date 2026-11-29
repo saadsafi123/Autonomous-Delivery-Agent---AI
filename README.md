@@ -73,7 +73,7 @@ prints a sentence and exits with code 2. Exact commands, measured runtimes and t
 streamlit run app/streamlit_app.py
 ```
 
-Open the URL Streamlit prints (default http://localhost:8501). The full stamp is at the top of every tab and on every figure and table.
+Open the URL Streamlit prints (default http://localhost:8501). The full stamp is in one banner at the top of the page (above the tabs, so it is on every screen) and inside every figure and table.
 
 **Sidebar** (changing anything reruns the affected tab; "Reset to instance" restores the assigned instance): algorithm (BFS, UCS, DLS, IDS, Greedy, A*, weighted A*), heuristic (own,
 baseline 1, baseline 2), weight, DLS limit, node and time caps, slip probability, one-way / fuel / fragile switches, fuel capacity, return to depot, delivery stops (any free cell),
@@ -81,8 +81,8 @@ fragile stop, rival type, rival depth, rival max stay, seed / game number.
 
 **First screen:** the four names and CMS IDs, the instance facts (id, grid, costs, stops, rival, slip, the three twists) and one line per tab.
 
-**Tabs:** *B · Route planning* (34x34 map with terrain, one-way arrows, stations, depot, numbered stops, the planned route; metrics table; fuel-over-route chart; "did not finish within cap" for a capped run),
-*C · Play vs rival* (one seeded episode with slips and the rival, then a step-through of the trace), *B · Algorithm comparison* (all algorithms side by side), *D · LLM dispatcher* (replay of the cached runs; a live run only if keys exist),
+**Tabs:** *Route planning* (34x34 map with terrain, one-way arrows, stations, depot, numbered stops, the planned route; metrics table; fuel-over-route chart; "did not finish within cap" for a capped run),
+*Play vs rival* (one seeded episode with slips and the rival, then a step-through of the trace), *Algorithm comparison* (all algorithms side by side), *LLM dispatcher* (replay of the cached runs; a live run only if keys exist),
 *A–E · Saved results* (every saved table and figure, grouped by Part A to E with readable titles). Measured: A* plan about 1 s, UCS about 5 s, a UI rerun about 4 s uncached; the first world build is about 8 s.
 
 ## 6. What needs API keys

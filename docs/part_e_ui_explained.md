@@ -44,7 +44,7 @@ The UI contains no algorithm: it calls the same code that produced the report (`
 
 ## How the tests work without a browser
 `streamlit.testing.v1.AppTest.from_file(...)` runs the script in-process and exposes the widgets and elements. `tests/test_ui.py` checks: it loads with no
-exception, every tab contains each member's full name and CMS ID, changing slip and algorithm reruns, a cap shows "did not finish within cap", tank 400
+exception, the page banner above the tabs contains each member's full name and CMS ID exactly once, changing slip and algorithm reruns, a cap shows "did not finish within cap", tank 400
 shows the "would not bind" message on every tab, "Reset" recovers, no stops shows a message, Next step / Reset move the episode, the LLM tab replays a
 recorded request. Figure stamps are checked on the backend functions (`fig.texts`).
 
@@ -69,5 +69,5 @@ recorded request. Figure stamps are checked on the backend functions (`fig.texts
    (`cache_data`, keyed by `structural(cfg)` plus the algorithm settings), and the rendered PNGs. Only the part whose inputs changed is recomputed. The
    runtime of the rerun is printed under the metrics table.
 5. **Where is the stamp, and how do you know it is on every screen?** `banner()` prints `config.stamp()` (the function from `oel_instance.py`, never
-   hand-typed) as the first thing in each tab, every figure has it as `fig.text`, every table is preceded by it as a caption, and `test_ui.py` asserts
+   hand-typed) once in a banner above the tabs, every figure has it as `fig.text`, every table is preceded by it as a caption, and `test_ui.py` asserts
    that all four names and IDs are in each tab, also when the settings are infeasible.

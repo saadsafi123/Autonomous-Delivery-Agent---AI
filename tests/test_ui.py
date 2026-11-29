@@ -11,7 +11,7 @@ from src import config as C
 from src import ui_backend as U
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
-TABS = ["B · Route planning", "C · Play vs rival", "B · Algorithm comparison", "D · LLM dispatcher", "A–E · Saved results"]
+TABS = ["Route planning", "Play vs rival", "Algorithm comparison", "LLM dispatcher", "A–E · Saved results"]
 
 
 # ---------------------------------------------------------------- backend (no streamlit)
@@ -73,11 +73,10 @@ def at():
 
 def _stamp_everywhere(at):
     assert [t.label for t in at.tabs] == TABS
-    for tab in at.tabs:
-        text = " ".join(e.value for e in tab.info)
-        for name, cms in C.MEMBERS:
-            assert name in text and cms in text, (tab.label, name)
-        assert C.stamp() in text
+    banners = [e.value for e in at.info if C.stamp() in e.value]          # the stamp banner sits above the tabs: once per page
+    assert len(banners) == 1, len(banners)
+    for name, cms in C.MEMBERS:
+        assert name in banners[0] and cms in banners[0], name
 
 
 def test_app_loads_without_exception_and_every_tab_carries_the_full_stamp(at):
