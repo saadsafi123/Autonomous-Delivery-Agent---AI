@@ -12,7 +12,7 @@ and ADMISSIBILITY:
   * exhaustive on scenario 0 (the assigned instance): h <= h* for every reachable state, and consistency on every edge;
   * on every scenario: h(s) <= (optimal cost - g(s)) for every state s on the optimal path (a necessary condition), and whether A*
     returned a worse plan than `full` (the witness that a variant is NOT admissible).
-Reasoning (docs/heuristic.md): every term is a lower bound on the remaining cost and a max of lower bounds is a lower bound, so every
+Reasoning (docs/part_b_heuristic_proof.md): every term is a lower bound on the remaining cost and a max of lower bounds is a lower bound, so every
 variant that only DROPS a term or replaces a true distance by a smaller one (Manhattan x min cost) stays admissible; the experiment checks it.
 """
 from __future__ import annotations
@@ -152,7 +152,7 @@ def figure(df, out, n):
         ax.set_xlabel(lab, fontsize=8)
         ax.invert_yaxis()
     fig.suptitle(f"Ablation of our heuristic over {n} scenarios (mean ± 95% CI, paired with full)", fontsize=9)
-    save_fig(fig, out, "stage7_ablation.png")
+    save_fig(fig, out, "E_ablation.png")
 
 
 def main(argv=None):
@@ -174,14 +174,14 @@ def main(argv=None):
     df = pd.DataFrame(rows)
     print("exhaustive admissibility / consistency on the assigned instance", flush=True)
     ex = exhaustive_default()
-    save_table(out, "stage7_ablation_runs", "Ablation: every run (scenario x variant)", df)
-    save_table(out, "stage7_ablation_exhaustive",
+    save_table(out, "E_ablation_runs", "Ablation: every run (scenario x variant)", df)
+    save_table(out, "E_ablation_exhaustive",
                "Ablation: exhaustive admissibility and consistency check on the assigned instance (all reachable states)", ex)
     agg = aggregate(df, ex)
     note = ("Mean ± 95% CI over scenarios where the variant finished within the caps; ratios are paired with full on the same scenario. "
             "'worse plans' = A* with this variant returned a costlier plan than full (witness of inadmissibility). "
             "'on-path violation' = h(s) > optimal cost-to-go on a state of the optimal path.")
-    save_table(out, "stage7_ablation", f"Ablation of the heuristic over {n} scenarios", agg, note)
+    save_table(out, "E_ablation", f"Ablation of the heuristic over {n} scenarios", agg, note)
     figure(df, out, n)
     print(md_table(agg))
     print(f"done in {time.perf_counter() - t0:.0f} s; tables/figures in {out}")

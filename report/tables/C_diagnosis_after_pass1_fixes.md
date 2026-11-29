@@ -1,6 +1,6 @@
 Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
-**Loss causes, 30 seeded games per cell (after the fixes). Counts of games. standoff = waits >= 30% of turns**
+**Loss causes, 30 seeded games per cell (after the first fix pass). Counts of games. standoff = waits >= 30% of turns**
 
 | tank | rival stay | slip | win | draw | loss | fuel | turn limit | standoff | budget | other | mean cost | wait share of cost | longest wait run | slip rate | audit mismatches |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

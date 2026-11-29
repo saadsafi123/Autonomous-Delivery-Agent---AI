@@ -1,4 +1,4 @@
-"""Scenario generator for the Stage 7 experiments.   `python -m experiments.scenarios [N]`
+"""Scenario generator for the Part E experiments.   `python -m experiments.scenarios [N]`
 
 A scenario keeps the instance's grid and all three twists (one-way streets, fuel limit with charging stations, fragile cargo)
 and varies: the number of stops (3 to 5), the stop cells, the depot (start) cell, which stop is fragile, the charging-station

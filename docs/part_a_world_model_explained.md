@@ -1,4 +1,4 @@
-# Stage 1 explained: the world model, the benchmark, PEAS and the environment
+# Part A explained: the world model, the benchmark, PEAS and the environment
 
 Group: Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
@@ -7,10 +7,10 @@ Group: Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (48
 | File | Purpose |
 |---|---|
 | `src/world.py` | Loads the grid, builds the cost map twice (vectorised and plain loops), benchmarks both |
-| `docs/peas.md` | PEAS description of our agent for instance b4af44b6 |
-| `docs/environment.md` | Environment classification (each answer tied to a twist/slip/rival), agent type, reflex failure examples |
-| `tests/test_world.py`, `tests/test_stage1_claims.py` | 22 new tests (44 in total, all passing) |
-| `report/tables/world_benchmark.{csv,md}`, `report/figures/world_benchmark.png` | Benchmark table and plot, all with the group stamp (`python -m src.world` regenerates them) |
+| `docs/part_a_peas.md` | PEAS description of our agent for instance b4af44b6 |
+| `docs/part_a_environment_and_agent_type.md` | Environment classification (each answer tied to a twist/slip/rival), agent type, reflex failure examples |
+| `tests/test_world.py`, `tests/test_part_a_claims.py` | 22 new tests (44 in total, all passing) |
+| `report/tables/A_world_benchmark.{csv,md}`, `report/figures/A_world_benchmark.png` | Benchmark table and plot, all with the group stamp (`python -m src.world` regenerates them) |
 
 ## 2. `src/world.py`, function by function
 
@@ -38,10 +38,10 @@ Why `inf` for blocked cells: it is a natural "cannot pass" value (any path throu
 How to read it honestly: the speed-up is large (12x to 30x) but **not a steady upward trend**. On the real small grid, fixed per-call NumPy overhead is a big share of the 0.036 ms, so the gain is lowest (12x). It peaks around 4k to 16k cells, then settles at roughly 16x to 21x for big grids, where NumPy has to allocate and fill large temporary arrays (the `np.where` and the lookup each create one) and memory bandwidth starts to matter. Numbers move a little between runs, so we quote the median and the spread and never a single timing.
 
 ## 4. Decisions
-- Cost = cost of **entering** a cell (matches `TwistStack.terrain_cost` from Stage 0; a test checks they agree).
-- Environment answers are tied to specific twists (see `docs/environment.md`) and the concrete examples used there (the (32,13) to (32,14) edge: 5 vs 80 in plain terrain cost; the nearest-first fuel failure: 128 then 130 with 32 left) are asserted in `tests/test_stage1_claims.py`, so the documents cannot drift from the code.
+- Cost = cost of **entering** a cell (matches `TwistStack.terrain_cost` from Part A; a test checks they agree).
+- Environment answers are tied to specific twists (see `docs/part_a_environment_and_agent_type.md`) and the concrete examples used there (the (32,13) to (32,14) edge: 5 vs 80 in plain terrain cost; the nearest-first fuel failure: 128 then 130 with 32 left) are asserted in `tests/test_part_a_claims.py`, so the documents cannot drift from the code.
 - Agent type: utility-based, containing a goal-based planner.
-- The third-twist sections in the PEAS and environment documents were placeholders here; they were filled in later (fragile cargo, see the addendum in `explain_stage0.md`). The third twist is now on by default and the numbers were regenerated; examples about one-way streets and fuel burn (5 vs 80, 128 then 130) are in plain terrain cost, which is the fuel burn and does not depend on that twist.
+- The third-twist sections in the PEAS and environment documents were placeholders here; they were filled in later (fragile cargo, see the addendum in `part_a_twists_explained.md`). The third twist is now on by default and the numbers were regenerated; examples about one-way streets and fuel burn (5 vs 80, 128 then 130) are in plain terrain cost, which is the fuel burn and does not depend on that twist.
 - Rival behaviour (what exactly the blocker does and the win rule) is only sketched in the PEAS and is fixed in Part C.
 
 ## 5. Five likely viva questions

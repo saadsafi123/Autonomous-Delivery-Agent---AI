@@ -1,4 +1,4 @@
-"""Stage 7b: the report builds from the generated tables, every page carries the stamp, tables carry it in their note."""
+"""Part E: the report builds from the generated tables, every page carries the stamp, tables carry it in their note."""
 import sys
 from pathlib import Path
 

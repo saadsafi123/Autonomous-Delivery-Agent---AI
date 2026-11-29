@@ -1,4 +1,4 @@
-"""Fast tests for Stage 7a: scenarios, ablation variants, aggregation helpers, run_all CLI, viva overrides. No network, no long searches."""
+"""Fast tests for Part E: scenarios, ablation variants, aggregation helpers, run_all CLI, viva overrides. No network, no long searches."""
 import json
 import subprocess
 import sys
@@ -131,7 +131,7 @@ def test_partc_head_to_head_counts():
 
 def test_failure_summary_handles_missing_tables(tmp_path):
     from experiments.failure import rows_for
-    assert rows_for(tmp_path) == [{"failure mode": "fuel stranding / standoff", "how often": "not available", "source table": "stage7_partc_games"}]
+    assert rows_for(tmp_path) == [{"failure mode": "fuel stranding / standoff", "how often": "not available", "source table": "E_game_scenarios_games"}]
 
 
 # ---------------------------------------------------------------- run_all and viva
@@ -143,7 +143,7 @@ def _run(*args, timeout=120):
 def test_run_all_list_names_every_section():
     r = _run("--list")
     assert r.returncode == 0
-    for name in ("world", "twists", "search", "heuristic", "game", "diagnose", "llm", "fault", "partb", "ablation", "partc", "failure"):
+    for name in ("a_world", "a_twists", "b_search", "b_heuristic", "c_game", "c_diagnose", "d_llm", "d_fault", "e_scenarios", "e_ablation", "e_game", "e_failure"):
         assert name in r.stdout
 
 

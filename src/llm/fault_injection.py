@@ -1,4 +1,4 @@
-"""CONTROLLED fault-injection experiment for the validator (Stage 5b).  NOT real LLM behaviour.
+"""CONTROLLED fault-injection experiment for the validator (Part D).  NOT real LLM behaviour.
 
 Why: with the real model (Gemini) the validator gain was zero, because the model almost never sends a bad argument. That does not show
 what the validator is worth when a model DOES. So we make it happen on purpose: a perfect mock dispatcher (OracleLLM) is wrapped so that
@@ -14,7 +14,7 @@ The same injections (same seed) are run twice over all 20 requests: validator ON
 whether the validator caught it, whether it reached a tool, and what the tool did with it; for each run whether the request still
 succeeded (same independent scoring as the real runs, src/llm/evaluate.py). No network, no key, fully seeded from the CMS IDs.
 
-    python -m src.llm.fault_injection            writes report/tables/stage5b_fault_injection.{md,csv}
+    python -m src.llm.fault_injection            writes report/tables/D_validator_fault_injection.{md,csv}
     python -m src.llm.fault_injection --quick    2 seeds, writes to report/quick/
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ from pathlib import Path
 import pandas as pd
 
 from src import config as C
-from src.game.stage4 import _write, to_md
+from src.game.game_experiments import _write, to_md
 from src.llm.agent import run_request
 from src.llm.evaluate import evaluate_run, wilson
 from src.llm.make_requests import load
@@ -132,7 +132,7 @@ def experiment(seeds):
 
 
 def real_result():
-    p = ROOT / "report" / "tables" / "stage5_validator.csv"
+    p = ROOT / "report" / "tables" / "D_validator_on_vs_off.csv"
     if not p.exists():
         return "(real Part D result not found: run python -m src.llm.run)"
     d = pd.read_csv(p).set_index("validator")["success"]
@@ -176,9 +176,9 @@ def save(res, out, seeds):
           "a bad terrain name in a request that avoids nothing), and fails where it did (the user's real stop order or terrain avoidance is dropped, so "
           "the route violates it). More faults are counted in the ON arm because the corrected retry is a new call that can be corrupted again. "
           "The 'request succeeded' columns are per RUN (the run that contained the fault), so one run can appear in several rows. Per-run failure reasons are scored by the same automatic checker as the real runs.\n")
-    _write(out, "stage5b_fault_injection", "Validator fault injection (controlled experiment, mock LLM + injected invalid tool arguments)",
+    _write(out, "D_validator_fault_injection", "Validator fault injection (controlled experiment, mock LLM + injected invalid tool arguments)",
            pd.DataFrame(rows), md)
-    pd.concat([on.assign(arm="ON"), off.assign(arm="OFF")]).to_csv(out / "tables" / "stage5b_fault_injection_calls.csv", index=False)
+    pd.concat([on.assign(arm="ON"), off.assign(arm="OFF")]).to_csv(out / "tables" / "D_validator_fault_injection_calls.csv", index=False)
     return runs_on, runs_off
 
 

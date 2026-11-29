@@ -36,18 +36,18 @@ a NumPy generator seeded with `sha256(sorted upper-cased CMS IDs + tag)`, so the
 python run_all.py
 ```
 
-reproduces every table (`report/tables`, CSV + Markdown) and every figure (`report/figures`) used in the report, from the CMS IDs. Each stage's generator runs as its own process
+reproduces every table (`report/tables`, CSV + Markdown) and every figure (`report/figures`) used in the report, from the CMS IDs. Each Part's generator runs as its own process
 so a failure in one section does not hide the others; the log with the timings is `report/run_log.txt`. The group stamp is printed at the start and at the end.
 
 | Mode | Command | What it does | Time (development machine) |
 |---|---|---|---|
 | full | `python run_all.py` | every section, 30 scenarios, 30-game batches | about 2.5 to 3 hours (the exact timings of the last run are in `report/run_log.txt`) |
 | quick | `python run_all.py --quick` | reduced seeds, scenarios and caps; writes to `report/quick/` | about 10 to 15 minutes |
-| one or more sections | `python run_all.py --only search,partb` | only those sections (`python run_all.py --list` shows the names and rough times) | see `--list` |
+| one or more sections | `python run_all.py --only b_search,e_scenarios` | only those sections (`python run_all.py --list` shows the names and rough times) | see `--list` |
 | viva | `python run_all.py --viva --slip 0.5` | plan + algorithm comparison + a short game batch for the changed parameter; **under 5 minutes** | measured 35 to 102 s |
 
 Sections: `world` (Part A benchmark), `twists`, `search` (six algorithms), `heuristic` (own heuristic proof checks, baselines, weighted A*, IDS vs A* under a memory budget),
-`game` (Part C: pruning, tuning, 30-game paired outcomes, slip study), `diagnose` (Stage 4c grid), `llm` and `fault` (Part D, replay from the committed cache, no key needed),
+`game` (Part C: pruning, tuning, 30-game paired outcomes, slip study), `diagnose` (Part C grid), `llm` and `fault` (Part D, replay from the committed cache, no key needed),
 `partb`, `ablation`, `partc` (30 generated scenarios each, mean ± 95% CI / Wilson CIs), `failure` (failure summary table).
 
 The scenario generator (`experiments/scenarios.py`) keeps the grid and all three twists and varies the number of stops (3 to 5), the stops, the depot, the fragile stop, the
@@ -79,9 +79,11 @@ Open the URL Streamlit prints (default http://localhost:8501). The full stamp is
 baseline 1, baseline 2), weight, DLS limit, node and time caps, slip probability, one-way / fuel / fragile switches, fuel capacity, return to depot, delivery stops (any free cell),
 fragile stop, rival type, rival depth, rival max stay, seed / game number.
 
-**Tabs:** *Plan* (34x34 map with terrain, one-way arrows, stations, depot, numbered stops, the planned route; metrics table; fuel-over-route chart; "did not finish within cap" for a capped run),
-*Play* (one seeded episode with slips and the rival, then a step-through of the trace), *Compare* (all algorithms side by side), *LLM dispatcher* (replay of the cached runs; a live run only if keys exist),
-*Report tables* (the committed tables). Measured: A* plan about 1 s, UCS about 5 s, a UI rerun about 4 s uncached; the first world build is about 8 s.
+**First screen:** the four names and CMS IDs, the instance facts (id, grid, costs, stops, rival, slip, the three twists) and one line per tab.
+
+**Tabs:** *B · Route planning* (34x34 map with terrain, one-way arrows, stations, depot, numbered stops, the planned route; metrics table; fuel-over-route chart; "did not finish within cap" for a capped run),
+*C · Play vs rival* (one seeded episode with slips and the rival, then a step-through of the trace), *B · Algorithm comparison* (all algorithms side by side), *D · LLM dispatcher* (replay of the cached runs; a live run only if keys exist),
+*A–E · Saved results* (every saved table and figure, grouped by Part A to E with readable titles). Measured: A* plan about 1 s, UCS about 5 s, a UI rerun about 4 s uncached; the first world build is about 8 s.
 
 ## 6. What needs API keys
 
@@ -103,7 +105,7 @@ run_all.py               the one command (full / --quick / --only / --viva)
 src/config.py            instance loading, derived_rng, the one Config, MEMBERS, stamp
 src/world.py             NumPy grid, vectorised vs loop cost map, benchmark              (Part A)
 src/twists/              one_way, fuel, third (fragile cargo), build, verify
-src/search/              bfs dfs_dls ids ucs greedy astar, problem, compare, stage3 ...   (Part B)
+src/search/              bfs dfs_dls ids ucs greedy astar, problem, compare, heuristic_experiments ...   (Part B)
 src/heuristics.py        our heuristic (switchable components) + two baselines
 src/game/                reduced rival game, minimax, alphabeta, evaluation, paired outcomes (Part C)
 src/sim.py               stochastic simulator: slips, rival, replanning
@@ -112,15 +114,27 @@ src/ui_backend.py        everything the UI computes (no Streamlit)    app/stream
 src/viva.py              the --viva mode of run_all.py
 experiments/             scenarios, partb, partc, ablation, failure                          (Part E)
 tests/                   pytest suites (slow ones marked)
-docs/                    PEAS, environment, heuristic proof, rival, LLM agent, explain_stage*.md, ethics,
-                         failure_analysis, requirements_checklist, viva_guide
+docs/                    part_a_* ... part_e_* (see section 8), requirements_checklist, viva_guide
 report/                  tables, figures, traces (run_all writes here; report/quick for --quick; report/viva)
 ```
 
-## 8. Documentation map
+## 8. Documentation index (docs/)
 
-`docs/peas.md`, `docs/environment.md` (Part A) | `docs/heuristic.md` (proof) | `docs/rival.md` (Part C) | `docs/llm_agent.md` (Part D) | `docs/explain_stage*.md` (code walk-throughs and viva
-questions per stage) | `docs/failure_analysis.md`, `docs/ethics.md` | `docs/requirements_checklist.md` (every PDF requirement mapped to its evidence) | `docs/viva_guide.md`.
+| Part | File | What it is |
+|---|---|---|
+| A | `docs/part_a_peas.md` | PEAS description of the agent for our instance |
+| A | `docs/part_a_environment_and_agent_type.md` | environment classification, agent type, why a reflex agent fails |
+| A | `docs/part_a_world_model_explained.md`, `docs/part_a_twists_explained.md` | plain-language code walk-throughs + viva questions (world model, twists) |
+| B | `docs/part_b_heuristic_proof.md` | our heuristic and its admissibility / consistency proof |
+| B | `docs/part_b_search_explained.md`, `docs/part_b_heuristic_explained.md` | code walk-throughs + viva questions (search algorithms, heuristic) |
+| C | `docs/part_c_rival_game_rules.md` | the reduced game, rival rules, evaluation function and its justification |
+| C | `docs/part_c_rival_game_explained.md` | code walk-through + viva questions (game search, slips, tuning, outcomes) |
+| D | `docs/part_d_llm_agent.md` | LLM dispatcher design, results, Sense-Reason-Act mapping |
+| D | `docs/part_d_llm_dispatcher_explained.md` | code walk-through + viva questions |
+| E | `docs/part_e_ui_explained.md`, `docs/part_e_report_explained.md` | UI and report walk-throughs + viva questions |
+| E | `docs/part_e_failure_analysis.md`, `docs/part_e_ethics.md` | failure analysis, ethics and reflection |
+| all | `docs/requirements_checklist.md` | every PDF requirement mapped to its evidence |
+| all | `docs/viva_guide.md` | the viva question bank with answers |
 
 Known limits (also in the checklist): the instance has 3 stops (the PDF says 4 to 6; the script yields 3 to 6 and was not changed); the game agent does not beat the naive follower; the LLM
-evidence comes from one model; the IEEE report is Stage 7b.
+evidence comes from one model; the IEEE report is Part E.

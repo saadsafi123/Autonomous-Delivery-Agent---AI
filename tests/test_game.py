@@ -1,4 +1,4 @@
-"""Stage 4 tests: game search, slips, evaluation weights, outcomes.  Slow ones are marked @pytest.mark.slow."""
+"""Part C tests: game search, slips, evaluation weights, outcomes.  Slow ones are marked @pytest.mark.slow."""
 import json
 import sys
 from pathlib import Path
@@ -13,7 +13,7 @@ from src.game.context import get_context
 from src.game.evaluation import FEATURES, Weights, weights_from_config
 from src.game.game import WindowGame, manhattan
 from src.game.minimax import INF, SearchStats, minimax
-from src.game.stage4 import mean_ci, node_counts, sample_positions, wilson
+from src.game.game_experiments import mean_ci, node_counts, sample_positions, wilson
 from src.sim import GameAgent, NaiveAgent, World, classify, rival_start_for, run_episode
 
 CFG = C.DEFAULT
@@ -158,7 +158,7 @@ def test_changing_a_weight_changes_the_evaluation(ctx):
 
 
 def test_default_weights_are_the_best_tuning_row():
-    best = Path(__file__).resolve().parents[1] / "report" / "tables" / "stage4_tuning_best.json"
+    best = Path(__file__).resolve().parents[1] / "report" / "tables" / "C_weight_tuning_best.json"
     if not best.exists():
         pytest.skip("tuning table not generated yet")
     b = json.loads(best.read_text())
@@ -266,7 +266,7 @@ def test_rival_depth_comes_from_instance():
 
 @pytest.mark.slow
 def test_thirty_games_run_and_are_reproducible():
-    from src.game.stage4 import play, summarise
+    from src.game.game_experiments import play, summarise
     a = summarise(play(CFG, 30, slip=0.0, tag="test30"))
     b = summarise(play(CFG, 30, slip=0.0, tag="test30"))
     assert a == b and a["n"] == 30 and abs(a["win"] + a["draw"] + a["loss"] - 1) < 1e-9
@@ -283,7 +283,7 @@ def test_live_changes_rerun_without_fuel_rule_and_with_other_slip_and_stops():
     assert r2.delivered <= 2 and r2.reason in ("delivered", "stranded", "over_budget", "timeout")
 
 
-# ------------------------------------------------------------ bounded rival patience (Stage 4b)
+# ------------------------------------------------------------ bounded rival patience (Part C)
 def test_rival_stay_children_respect_the_limit(ctx):
     (pos, mask, fuel), wp, rival = sample_positions(CFG, 3, tag="test_stay")[0]
     for limit in (0, 1, 2):
@@ -341,7 +341,7 @@ def test_loss_cause_rules():
 
 
 def test_default_fuel_reserve_is_the_chosen_one():
-    best = Path(__file__).resolve().parents[1] / "report" / "tables" / "stage4_reserve_best.json"
+    best = Path(__file__).resolve().parents[1] / "report" / "tables" / "C_reserve_best.json"
     if not best.exists():
         pytest.skip("reserve tuning table not generated yet")
     assert CFG.fuel_reserve == json.loads(best.read_text())["fuel_reserve"]
@@ -351,9 +351,9 @@ def test_stay_limit_config_values():
     assert CFG.rival_max_stay == 2 and C.UNLIMITED_STAY >= 10 ** 6
 
 
-# ------------------------------------------------------------ Stage 4c: diagnosis and fixes
+# ------------------------------------------------------------ Part C: diagnosis and fixes
 def test_fuel_feature_counts_stations_not_stops_as_refuel_points(ctx):
-    """Stage 4 bug: undelivered stops were counted as refuel points, so burning fuel looked bad and waiting looked good."""
+    """Part C bug: undelivered stops were counted as refuel points, so burning fuel looked bad and waiting looked good."""
     (pos, mask, fuel), wp, rival = sample_positions(CFG, 3, tag="test_reach")[1]
     g = WindowGame(ctx, CFG, pos, 0, fuel, wp, None)               # nothing delivered: 3 undelivered stops
     for c in list(g.cells)[:10]:
@@ -512,7 +512,7 @@ def test_detour_is_refused_when_the_tank_cannot_pay(ctx):
     assert ag._fuel_ok(w, wp, 20)
 
 
-# ------------------------------------------------------------ Stage 4d: paired outcome definition
+# ------------------------------------------------------------ Part C: paired outcome definition
 def test_paired_outcome_thresholds_and_failed_baseline():
     from src.game.paired import paired_cause, paired_outcome
     c = CFG

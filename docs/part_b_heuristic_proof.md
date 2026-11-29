@@ -2,7 +2,7 @@
 
 Group: Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
-Code: `src/heuristics.py` (`OwnHeuristic`). Checks: `src/search/state_graph.py`, `tests/test_heuristics.py`. Numbers: `report/tables/stage3_comparison.md`.
+Code: `src/heuristics.py` (`OwnHeuristic`). Checks: `src/search/state_graph.py`, `tests/test_heuristics.py`. Numbers: `report/tables/B_heuristic_comparison.md`.
 
 ## 1. What it is, in one picture
 A search state is `(position, delivered set, fuel)`. Let U be the stops not yet delivered and D the depot (start cell).
@@ -57,7 +57,7 @@ Sketch for the main bound (nearest + MST + farthest, with or without the refuel 
 ## 4. What we do not claim
 - **Not tight.** At the start `h = 304` while the true optimum is `418` (73%); over all states the average `h / h*` is 0.77.
 - `h*` is infinite for 8,259 reachable states (a state can be not pruned by the cheap stranded test and still be unable to finish). Admissibility is trivially true there.
-- The bound is for the **deterministic** planning model. See `explain_stage3.md` for what slips do to it.
+- The bound is for the **deterministic** planning model. See `part_b_heuristic_explained.md` for what slips do to it.
 
 ## 5. Evidence
 | Check | Result |

@@ -1,4 +1,4 @@
-# Stage 7b: the IEEE report
+# Part E: the IEEE report
 
 Group: Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
@@ -10,7 +10,7 @@ Group: Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (48
 * `tests/test_report.py`: builds the report and checks stamp, table/figure counts and the placeholder.
 
 ## Honest points the report states
-Stage 4d outcome-definition change; validator gain only from the controlled fault injection; game agent does not beat the naive follower; strandings at high slip; 3 stops vs the PDF's 4-6; tuned weights weakly determined; Team Contributions is a placeholder.
+Part C outcome-definition change; validator gain only from the controlled fault injection; game agent does not beat the naive follower; strandings at high slip; 3 stops vs the PDF's 4-6; tuned weights weakly determined; Team Contributions is a placeholder.
 
 ## Likely viva questions
 1. *Why is the report built by a script?* So a table change regenerates every number; no hand-typed figures.

@@ -112,7 +112,7 @@ def test_benchmark_files_carry_the_stamp(bench, tmp_path, monkeypatch):
     monkeypatch.setattr(mf.Figure, "savefig", spy)
     W.save_benchmark(bench, tmp_path)
     s = C.stamp()
-    assert s in (tmp_path / "tables" / "world_benchmark.csv").read_text(encoding="utf8")
-    assert s in (tmp_path / "tables" / "world_benchmark.md").read_text(encoding="utf8")
+    assert s in (tmp_path / "tables" / "A_world_benchmark.csv").read_text(encoding="utf8")
+    assert s in (tmp_path / "tables" / "A_world_benchmark.md").read_text(encoding="utf8")
     assert s in texts                                     # stamp is drawn on the figure
-    assert (tmp_path / "figures" / "world_benchmark.png").stat().st_size > 5000
+    assert (tmp_path / "figures" / "A_world_benchmark.png").stat().st_size > 5000

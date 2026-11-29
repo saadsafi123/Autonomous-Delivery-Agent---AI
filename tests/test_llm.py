@@ -1,4 +1,4 @@
-"""Stage 5 tests (Part D). No network, no API keys: a fake client, a fake clock and a mock LLM do all the work."""
+"""Part D tests (Part D). No network, no API keys: a fake client, a fake clock and a mock LLM do all the work."""
 import json
 import re
 import sys
@@ -451,7 +451,7 @@ def test_committed_artifacts_contain_no_api_keys():
     assert re.search(r"^\.env$", gi, re.M)
 
 
-# ---------------------------------------------------------------- Stage 5b: fault injection (controlled experiment, no network)
+# ---------------------------------------------------------------- Part D: fault injection (controlled experiment, no network)
 def test_fault_injection_every_kind_is_caught_by_the_validator_and_is_deterministic(reqs):
     import numpy as np
     from src.llm.fault_injection import EXPECTED_ISSUE, KINDS, FaultInjectingLLM, corrupt, run_arm
@@ -473,6 +473,6 @@ def test_fault_injection_every_kind_is_caught_by_the_validator_and_is_determinis
 
 
 def test_fault_injection_table_is_stamped():
-    p = ROOT / "report" / "tables" / "stage5b_fault_injection.md"
+    p = ROOT / "report" / "tables" / "D_validator_fault_injection.md"
     t = p.read_text(encoding="utf-8")
     assert C.stamp() in t and "NOT real LLM behaviour" in t

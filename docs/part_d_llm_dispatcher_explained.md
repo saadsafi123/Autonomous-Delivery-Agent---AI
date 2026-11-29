@@ -1,6 +1,6 @@
-# Stage 5 explained: the LLM dispatcher (Part D)
+# Part D explained: the LLM dispatcher (Part D)
 
-Design and results: [llm_agent.md](llm_agent.md). This file walks through the code and gives viva answers.
+Design and results: [part_d_llm_agent.md](part_d_llm_agent.md). This file walks through the code and gives viva answers.
 
 ## Files
 * `src/llm/constraints.py`: `Constraints` (stop order, avoided terrains, max fuel burn, forbidden cells), `ConstrainedProblem` (filters moves), `BurnTrackedProblem` (adds burn to the state, prunes with our heuristic), `plan()` (runs BFS/UCS/A*/Greedy/DLS/IDS under the constraints, returns ok / infeasible / unfinished), `check_route()` (re-checks any route without trusting the planner). With no constraints nothing is wrapped.

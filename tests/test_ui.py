@@ -1,4 +1,4 @@
-"""Stage 6 (Part E) tests: the UI backend and the Streamlit app run headless with streamlit.testing.v1.AppTest (no browser, no network).
+"""Part E (Part E) tests: the UI backend and the Streamlit app run headless with streamlit.testing.v1.AppTest (no browser, no network).
 
 The app is run once per module; the tests change widgets in order and put them back. Every tab must show the full stamp
 (all four full names and CMS IDs), parameter changes must rerun without an exception, and an infeasible setting must show a message.
@@ -11,7 +11,7 @@ from src import config as C
 from src import ui_backend as U
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
-TABS = ["Plan", "Play", "Compare", "LLM dispatcher", "Report tables"]
+TABS = ["B · Route planning", "C · Play vs rival", "B · Algorithm comparison", "D · LLM dispatcher", "A–E · Saved results"]
 
 
 # ---------------------------------------------------------------- backend (no streamlit)
@@ -141,3 +141,16 @@ def test_llm_tab_replays_a_recorded_request_without_network(at):
     assert not at.exception
     assert any("Step 1" in str(e.label) for e in at.tabs[3].expander)
     _stamp_everywhere(at)
+
+
+def test_saved_results_index_covers_every_table_and_figure_with_a_readable_title():
+    """The Saved results tab groups files by Part A to E; no saved .md table or .png figure may be missing from the index."""
+    from src import results_index as RI
+    root = C.ROOT / "report"
+    for kind, folder, ext in (("tables", "tables", ".md"), ("figures", "figures", ".png")):
+        indexed = {stem for _, _, stem in (RI.TABLES if kind == "tables" else RI.FIGURES)}
+        on_disk = {p.stem for p in (root / folder).glob("*" + ext)}
+        assert on_disk <= indexed, f"not in the index: {sorted(on_disk - indexed)}"
+        assert indexed <= on_disk, f"index lists missing files: {sorted(indexed - on_disk)}"
+    for _, title, stem in RI.TABLES + RI.FIGURES:
+        assert not title.lower().startswith("stage") and "_" not in title and stem[0] in RI.PARTS

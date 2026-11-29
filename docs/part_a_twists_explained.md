@@ -1,4 +1,4 @@
-# Stage 0 explained: setup, config, and the three twists
+# Part A explained: setup, config, and the three twists
 
 Group: Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
@@ -35,7 +35,7 @@ Why the practical number is so much smaller: fuel is not free. It equals the tan
 
 **`src/twists/fuel.py`**: `FuelTwist` carries fuel in the state. Each move burns the terrain cost of the cell entered; a move you cannot afford is pruned; entering a station or the depot refuels to full (changes the **state space** and the transitions). `burn_on_slip` is the rule the simulator will use: a slipped move still burns fuel. `make_dead_fn` prunes stranded states. `_choose` tries seeded station sets until one passes both checks (a delivery exists; the least fuel any tour needs is more than one tank).
 
-**`src/twists/verify.py`**: `ucs_tour`, a from-scratch uniform-cost search over `(pos, delivered_mask, extras)` used to prove feasibility and to measure the state space. `reverse_dists` is a reverse Dijkstra. `python -m src.twists.verify` prints the stage-0 report with the stamp. The real Part-B planners come later in `src/search/`.
+**`src/twists/verify.py`**: `ucs_tour`, a from-scratch uniform-cost search over `(pos, delivered_mask, extras)` used to prove feasibility and to measure the state space. `reverse_dists` is a reverse Dijkstra. `python -m src.twists.verify` prints the twist-verification report with the stamp. The real Part-B planners come later in `src/search/`.
 
 **`src/twists/third.py`**: the third twist, fragile cargo (it started life as a disabled hook with the same interface as the other two; see the addendum at the end of this file).
 
@@ -44,7 +44,7 @@ Why the practical number is so much smaller: fuel is not free. It equals the tan
 ## 3. Decisions to remember
 - **Strong connectivity, not just "stops reachable"**: after a slip or replan the agent can be anywhere, and return-to-depot must always be possible. No cell is ever a trap.
 - **Dead-state pruning is sound**: if fuel is below the cheapest cost to any station or any remaining stop, nothing useful can be reached, so the state can never finish.
-- **Slip + fuel**: the planner assumes no slips; the simulator (Stage 4) makes the slipped agent enter a random other neighbour and burns THAT cell's terrain cost once (`burn_on_slip` is only the Stage 0 helper for an attempt that goes nowhere and is not used by the simulator). A slip can therefore strand a plan that was feasible, which is a good failure-analysis case.
+- **Slip + fuel**: the planner assumes no slips; the simulator (Part C) makes the slipped agent enter a random other neighbour and burns THAT cell's terrain cost once (`burn_on_slip` is only the Part A helper for an attempt that goes nowhere and is not used by the simulator). A slip can therefore strand a plan that was feasible, which is a good failure-analysis case.
 - Station feasibility is re-checked whenever the config changes (capacity, stops, flag), so a live viva change reruns in seconds. If a capacity is so large that one tank suffices, the code raises an error telling you to lower it, instead of silently running without the twist.
 - Fixed a bug found by a test: `free_neighbours` assumed a square grid. The instance is square so results were unaffected, but it now handles any rectangle.
 
@@ -77,10 +77,10 @@ It changes **only the cost function**. It burns no extra fuel and adds nothing t
 ## Changes to existing code (read these, they matter)
 - **Interface:** the cost now depends on the delivered set, and `step_cost` did not receive it. `TwistStack.moves(pos, extras, delivered)` and `Twist.step_cost(..., delivered)` now pass the delivered bitmask (bit i = `Config.stops[i]`). The search already carries that mask in its state, so no new state is needed. The other two twists ignore it, and tests show their behaviour is unchanged.
 - **Fuel soundness fix (found while planning this twist):** two pieces of the fuel twist silently assumed "travel cost = fuel burned". With fragile cargo that is false (travel cost goes up, fuel burn does not). So stranded-state pruning now measures distances with plain **terrain cost** (`reverse_dists(..., metric="terrain")`), and the "does the fuel twist bind?" check asks whether the tour with the least *terrain* cost exceeds one tank. Without the fix, pruning would have thrown away states that really can finish. A test checks the pruning decision is identical with the twist on and off.
-- `third_twist` is replaced by `fragile_enabled`. **It defaults to True** (it was False when first added; switched on in the housekeeping commit after Stage 1, and all docs, tests and `report/tables/stage0_twists.md` were regenerated). The old two-twist numbers (323 fuel-free, 359 with fuel) are kept only as labelled "twist off" comparisons. Turn it off with `Config(fragile_enabled=False)`.
+- `third_twist` is replaced by `fragile_enabled`. **It defaults to True** (it was False when first added; switched on in the housekeeping commit after Part A, and all docs, tests and `report/tables/A_twist_verification.md` were regenerated). The old two-twist numbers (323 fuel-free, 359 with fuel) are kept only as labelled "twist off" comparisons. Turn it off with `Config(fragile_enabled=False)`.
 - Stations and one-way edges do not depend on the twist, so they are identical with it on or off (tested).
 
-## Verification numbers (`python -m src.twists.verify`, also in `report/tables/stage0_twists.md` with the stamp)
+## Verification numbers (`python -m src.twists.verify`, also in `report/tables/A_twist_verification.md` with the stamp)
 
 | Setting (fragile cargo: off vs on) | Twist off | Twist on | Extra | Delivery order |
 |---|---|---|---|---|

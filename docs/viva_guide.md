@@ -3,7 +3,7 @@
 Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
 Part (a) says exactly what to type when the examiner changes one parameter. Part (b) is the consolidated question list, grouped by Part A to E, with short answers
-collected from `docs/explain_stage0.md` ... `explain_stage6.md`. Where a stage document was later superseded, the answer below uses the newer number (Stage 4c/4d, Stage 5b).
+collected from `docs/part_a_twists_explained.md` ... `part_e_ui_explained.md`. Where an earlier explanation was later superseded, the answer below uses the newer number (Part C, Part D).
 
 ---
 
@@ -62,10 +62,10 @@ If something fails during the viva: read the last 20 lines of `report/run_log.tx
 13. **How does IDS avoid revisiting states and why is its memory O(depth)?** It keeps only the states on the current path (a set that grows and shrinks with the stack); no global closed set. It held 40 nodes (about 4 KB) where UCS held 52,688 (about 11 MB). The price is repeated work.
 14. **When is IDS better than A*?** When memory is the binding limit and the heuristic is weak. With our heuristic A* needs only 11 to 62 stored nodes at depth up to 20 (IDS 10 to 42) and about 1000 times fewer expansions.
 15. **Why is your heuristic admissible?** It is built from lower bounds: shortest terrain-cost distances (ignoring fuel and the fragile surcharge only removes restrictions and costs); the agent must reach some remaining stop first (nearest leg) and visit the others (at least the MST of them), so nearest + MST is a bound; the farthest leg is another bound; a max of lower bounds is a lower bound. Checked on all 239,919 states: 0 violations; h(start) = 304 against 418.
-16. **Why is the nearest leg included next to the MST?** MST without the nearest leg is admissible but inconsistent (365 violating edges; MST alone 1,257, Stage 3 check); the nearest leg absorbs the drop when a stop is delivered. A* still returns 418 but re-opens states and expands more (11,284 against 4,355).
+16. **Why is the nearest leg included next to the MST?** MST without the nearest leg is admissible but inconsistent (365 violating edges; MST alone 1,257, Part B check); the nearest leg absorbs the drop when a stop is delivered. A* still returns 418 but re-opens states and expands more (11,284 against 4,355).
 17. **Why does weighted A* return a worse plan?** With w > 1 the search behaves as if the heuristic overestimated; it reaches a goal sooner but the first goal popped need not be the cheapest. Real case: fragile stop (27,23): optimum 413, w = 1.5 gives 462 (+11.9%, 65% fewer nodes). Worst gap +50.6%.
 18. **Why is the refuel term admissible and why is it off by default?** If fuel is below the nearest-stop distance, the agent must visit a station first: d(pos to station) + d(station to some stop) is a valid, larger bound. It is a separate component (3,064 against 4,355 expansions), so the main variant leaves it out and the ablation switches it on.
-19. **What does the ablation show?** See `report/tables/stage7_ablation.md`: which components matter for the node count and which variants stay admissible (all that only drop a term or replace a true distance by a smaller one).
+19. **What does the ablation show?** See `report/tables/E_ablation.md`: which components matter for the node count and which variants stay admissible (all that only drop a term or replace a true distance by a smaller one).
 20. **Why 30 scenarios and why a confidence interval?** One instance proves nothing about the heuristic's behaviour; 30 seeded scenarios (3 to 5 stops, other depot, other stations) give a mean with a 95% interval, and runs that hit the cap are counted separately, not averaged.
 
 ### Part C: rival and games (Labs 7, 8)
@@ -78,7 +78,7 @@ If something fails during the viva: read the last 20 lines of `report/run_log.tx
 26. **Does game search help?** No. Against the patient rival the game agent was worse than the naive follower (slip 0: 12 wins / 5 draws / 13 losses against 12 / 18 / 0); at slip 0.20 both agents win 1 of 30. The Alpha-Beta implementation is sound; the limit is what a local window can do about corridors and fuel.
 27. **Why does fuel stranding dominate losses?** Depot to the first station is 119 of 160 fuel, so 41 spare, and one slip burns about 13; baselines already strand in 8 / 16 / 23 of 30 games at slip 0.05 / 0.10 / 0.20 with no rival at all.
 28. **How are win, draw, loss defined, and why paired?** Win <= 1.25 x, draw <= 2 x the same agent's cost on the same seed without the rival; absolute budgets measured the slip (only 3% of games fit 1.25 x 418 at slip 0.20 even with no rival). Wilson intervals because with n = 30 and rates near 0 or 1 the normal interval leaves [0, 1].
-29. **What does replanning after a slip cost?** About 13 fuel and 17 to 19 cost units per slip (measured), and a slip is an extra replan; see `report/tables/stage4_slip.md`.
+29. **What does replanning after a slip cost?** About 13 fuel and 17 to 19 cost units per slip (measured), and a slip is an extra replan; see `report/tables/C_slip_replanning.md`.
 30. **What would you change to win at slip 0.20?** Plan with the slip in the model (expected-slip fuel margin), price waiting as time, define budgets from the expected slip cost, make the planner rival-aware. None of these was tuned after seeing results.
 31. **Why is waiting legitimate in a one-way corridor?** There is no other route and the rival's patience limit forces it to move; the stall rule makes the agent commit the moment the cell is free.
 
@@ -90,14 +90,14 @@ If something fails during the viva: read the last 20 lines of `report/run_log.tx
 35. **How do you keep the LLM part reproducible without a key?** Temperature 0 and a committed disk cache keyed by model, system prompt, conversation, tools and request; `python -m src.llm.run` replays it; a missing entry is "not run", never invented.
 36. **Why a route_id instead of the route?** A route has about 55 cells; copying it through the model invites typos and invented cells.
 37. **Why can "avoid mud" be infeasible?** On this one-way maze every terrain lies on the way to some stop; avoiding mud (or any single terrain) leaves no stop reachable. The right answer is "infeasible", not a quietly relaxed route.
-38. **Map the trace to Sense-Reason-Act.** Sense = request text, system prompt and every Observation; Reason = the model's Thought choosing a tool; Act = the Action (tool call); the Observation feeds back as the next Sense. See `docs/llm_agent.md` and `report/traces/`.
+38. **Map the trace to Sense-Reason-Act.** Sense = request text, system prompt and every Observation; Reason = the model's Thought choosing a tool; Act = the Action (tool call); the Observation feeds back as the next Sense. See `docs/part_d_llm_agent.md` and `report/traces/`.
 39. **Which model and how many keys?** `gemini-3.5-flash-lite` is the primary model; fallbacks only on quota or outage; keys live only in `.env`; we report the count of keys, never their values.
 
 ### Part E: integration, UI and evaluation
 
-40. **What does `run_all.py` do and how long does it take?** One command; each stage's generator runs as its own process, seeded from the CMS IDs; modes full, `--quick`, `--only`, `--viva`; it writes a run log with timings. The LLM parts replay the cache.
+40. **What does `run_all.py` do and how long does it take?** One command; each Part's generator runs as its own process, seeded from the CMS IDs; modes full, `--quick`, `--only`, `--viva`; it writes a run log with timings. The LLM parts replay the cache.
 41. **How do you make sure a parameter change shows up within seconds in the UI?** Three caches: the world, the plan and comparison results keyed by `structural(cfg)` (slip and rival fields excluded), and the rendered PNGs.
 42. **Why does a very large fuel capacity give a message instead of a plan?** The fuel twist only counts if the tank is smaller than the least fuel any tour needs (323). With a bigger tank it would change nothing, so the build raises "would not bind" and the UI says what to change.
 43. **Where is the stamp and how do you know it is everywhere?** `config.stamp()` (from `oel_instance.py`, never hand-typed) is printed at the start and end of every generator, in every CSV/MD header, as a footer on every figure and at the top of every UI tab; tests check it.
-44. **How are scenarios generated and what is discarded?** `experiments/scenarios.py`: `derived_rng` from the CMS IDs picks 3 to 5 stops, the depot, the fragile stop and a station draw; candidates where the fuel twist would not bind or no feasible station set exists are discarded and counted (`stage7_scenarios`).
-45. **What do the experiments NOT show?** See `docs/failure_analysis.md`: one grid, one rival type, one LLM model, runtime measured on one machine, 30 scenarios per cell, game agent never better than the naive follower.
+44. **How are scenarios generated and what is discarded?** `experiments/scenarios.py`: `derived_rng` from the CMS IDs picks 3 to 5 stops, the depot, the fragile stop and a station draw; candidates where the fuel twist would not bind or no feasible station set exists are discarded and counted (`E_scenarios`).
+45. **What do the experiments NOT show?** See `docs/part_e_failure_analysis.md`: one grid, one rival type, one LLM model, runtime measured on one machine, 30 scenarios per cell, game agent never better than the naive follower.

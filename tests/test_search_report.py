@@ -46,10 +46,10 @@ def test_tables_and_figures_carry_the_stamp(small_report, tmp_path, monkeypatch)
     K.save_tables(df, scaling, tmp_path)
     K.save_figures(df, scaling, tmp_path)
     s = C.stamp()
-    for name in ("stage2_comparison.csv", "stage2_comparison.md", "stage2_scaling.csv"):
+    for name in ("B_algorithm_comparison.csv", "B_algorithm_comparison.md", "B_ids_scaling.csv"):
         assert s in (tmp_path / "tables" / name).read_text(encoding="utf8"), name
     assert texts.count(s) == 2                                   # both figures
-    for name in ("stage2_comparison.png", "stage2_ids_scaling.png"):
+    for name in ("B_algorithm_comparison.png", "B_ids_scaling.png"):
         assert (tmp_path / "figures" / name).stat().st_size > 5000
 
 

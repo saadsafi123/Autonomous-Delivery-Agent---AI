@@ -1,14 +1,14 @@
 """ONE command that reproduces every table and figure of the report, seeded from the four CMS IDs.
 
-  python run_all.py                       full run (every stage's generator, 30+ scenarios)      -> report/tables, report/figures
+  python run_all.py                       full run (every Part's generator, 30+ scenarios)      -> report/tables, report/figures
   python run_all.py --quick               reduced seeds / scenarios / caps, a few minutes         -> report/quick/...
-  python run_all.py --only search,game    only some sections (comma separated; --list shows the names)
+  python run_all.py --only b_search,c_game    only some sections (comma separated; --list shows the names)
   python run_all.py --viva [overrides]    the live-viva mode: plan + algorithm comparison + a short game batch for ONE changed
                                           parameter set; must finish in under 5 minutes, the runtime is measured and printed.
       overrides: --slip 0.5  --stops "27,23;14,24;21,24"  --fragile-stop "21,24"  --start "29,15"  --capacity 120
                  --no-fuel  --no-one-way  --no-fragile  --rival-depth 3  --stay 0  --games 6
 
-Each section runs the stage's own generator in a separate process (python -m <module>), so one failing section does not hide the others.
+Each section runs that Part's own generator in a separate process (python -m <module>), so one failing section does not hide the others.
 The Part D (LLM) sections REPLAY the committed cache and need no API key. The group stamp is printed at the start and the end,
 and a run log with the timings is written next to the tables (report/run_log.txt, or report/quick/run_log.txt).
 """
@@ -28,18 +28,18 @@ from src import config as C          # noqa: E402
 
 # name, module, extra args (full), what it makes, rough full minutes (measured on the development machine)
 SECTIONS = [
-    ("world", "src.world", [], "Part A: vectorised vs loop cost map benchmark", 1),
-    ("twists", "src.twists.verify", [], "twist verification: one-way, fuel, fragile (stage0 tables)", 1),
-    ("search", "src.search.compare", [], "Part B: the six algorithms, full + reduced problem, IDS scaling", 5),
-    ("heuristic", "src.search.stage3", [], "Part B: heuristic proof checks, A* comparison, weighted A*, IDS vs A* under a memory budget", 12),
-    ("game", "src.game.stage4", [], "Part C: node counts, tuning, paired outcomes, patience, robustness, budgets, capacity, slip study", 15),
-    ("diagnose", "src.game.diagnose", ["--tag", "after"], "Part C: the Stage 4c diagnosis grid (slip x patience x tank)", 35),
-    ("llm", "src.llm.run", [], "Part D: 20 requests, REPLAY from the committed cache (no key)", 1),
-    ("fault", "src.llm.fault_injection", [], "Part D: validator fault-injection experiment", 2),
-    ("partb", "experiments.partb", [], "Part E: 30 scenarios x 7 algorithms, mean +- 95% CI", 25),
-    ("ablation", "experiments.ablation", [], "Part E: ablation of the heuristic, same scenarios, admissibility checks", 20),
-    ("partc", "experiments.partc", [], "Part E: game agent vs naive follower, 30 scenarios, Wilson CIs", 30),
-    ("failure", "experiments.failure", [], "Part E: failure-analysis summary table built from the tables above", 1),
+    ("a_world", "src.world", [], "Part A: vectorised vs loop cost map benchmark", 1),
+    ("a_twists", "src.twists.verify", [], "twist verification: one-way, fuel, fragile (twist verification tables)", 1),
+    ("b_search", "src.search.compare", [], "Part B: the six algorithms, full + reduced problem, IDS scaling", 5),
+    ("b_heuristic", "src.search.heuristic_experiments", [], "Part B: heuristic proof checks, A* comparison, weighted A*, IDS vs A* under a memory budget", 12),
+    ("c_game", "src.game.game_experiments", [], "Part C: node counts, tuning, paired outcomes, patience, robustness, budgets, capacity, slip study", 15),
+    ("c_diagnose", "src.game.diagnose", ["--tag", "after"], "Part C: the loss-diagnosis grid (slip x patience x tank)", 35),
+    ("d_llm", "src.llm.run", [], "Part D: 20 requests, REPLAY from the committed cache (no key)", 1),
+    ("d_fault", "src.llm.fault_injection", [], "Part D: validator fault-injection experiment", 2),
+    ("e_scenarios", "experiments.partb", [], "Part E: 30 scenarios x 7 algorithms, mean +- 95% CI", 25),
+    ("e_ablation", "experiments.ablation", [], "Part E: ablation of the heuristic, same scenarios, admissibility checks", 20),
+    ("e_game", "experiments.partc", [], "Part E: game agent vs naive follower, 30 scenarios, Wilson CIs", 30),
+    ("e_failure", "experiments.failure", [], "Part E: failure-analysis summary table built from the tables above", 1),
 ]
 NAMES = [s[0] for s in SECTIONS]
 

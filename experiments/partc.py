@@ -3,7 +3,7 @@
 
 Configurations: rival_max_stay in {0, 2} x slip in {0.05, 0.20}.  Each scenario (experiments/scenarios.py: its own stops, depot, fragile stop,
 stations, rival start and slip stream) is ONE game per agent per configuration, so n = number of scenarios.
-Outcome definition = the PAIRED one of Stage 4d (src/game/paired.py): win <= 1.25 x, draw <= 2.0 x the cost of the same agent in the same
+Outcome definition = the PAIRED one of Part C (src/game/paired.py): win <= 1.25 x, draw <= 2.0 x the cost of the same agent in the same
 scenario with the same slip stream WITHOUT the rival; otherwise loss.  A baseline that strands (fuel) is a loss, listed as `baseline failed`.
 Wilson 95% intervals for the rates; the mean cost ratio (rival game / no-rival game) is a normal-approximation 95% CI over the games where both finished.
 """
@@ -80,7 +80,7 @@ def figure(agg, out, n):
     ax.set_ylabel("share of games (%)")
     ax.legend(fontsize=8, ncol=3)
     ax.set_title(f"Part C: paired outcomes over {n} scenarios (blocker rival, depth {C.DEFAULT.rival_depth})", fontsize=9)
-    save_fig(fig, out, "stage7_partc_scenarios.png")
+    save_fig(fig, out, "E_game_scenarios.png")
 
 
 def main(argv=None):
@@ -99,14 +99,14 @@ def main(argv=None):
         rows += run_scenario(s)
         print(f"  scenario {s.index:2d} ({s.n_stops} stops) done, {time.perf_counter() - t0:.0f} s", flush=True)
     df = pd.DataFrame(rows)
-    save_table(out, "stage7_partc_games", "Part C: every game (scenario x agent x slip x rival patience)", df)
+    save_table(out, "E_game_scenarios_games", "Part C: every game (scenario x agent x slip x rival patience)", df)
     agg = aggregate(df)
     h2h = head_to_head(df)
     note = (f"{n} scenarios, one game each. Paired outcome: win <= 1.25 x, draw <= 2 x the same agent's no-rival cost on the same scenario and "
             "slip stream. Rates are k/n = share [Wilson 95% CI, %]. 'baseline failed' = the no-rival run already stranded (fuel loss).")
     show = agg.drop(columns=["_win", "_draw", "_loss"])
-    save_table(out, "stage7_partc", f"Part C over {n} scenarios: paired win / draw / loss with Wilson 95% CIs", show, note)
-    save_table(out, "stage7_partc_head_to_head", "Part C: game agent vs naive follower, scenario by scenario", h2h)
+    save_table(out, "E_game_scenarios", f"Part C over {n} scenarios: paired win / draw / loss with Wilson 95% CIs", show, note)
+    save_table(out, "E_game_scenarios_head_to_head", "Part C: game agent vs naive follower, scenario by scenario", h2h)
     figure(agg, out, n)
     print(md_table(show))
     print(md_table(h2h))

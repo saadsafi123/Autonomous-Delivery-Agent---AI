@@ -15,7 +15,7 @@ from pathlib import Path
 from src import config as C
 from src.game import context as game_context
 from src.game.paired import AGENTS, baselines, play_paired
-from src.game.stage4 import wilson
+from src.game.game_experiments import wilson
 from src.ui_backend import (HEURISTICS, default_params, draw_grid, get_context_safe, make_config, metrics_row, param_problems, route_facts,
                             run_algorithm)
 
@@ -146,7 +146,7 @@ def run_viva(a):
                          "baseline failed": sum(not r["base_ok"] for r in recs)})
     gcols = ["agent", "games", "win", "draw", "loss", "baseline failed"]
     print(_md(out_rows, gcols))
-    print("   (win/draw/loss = paired definition of Stage 4d; ranges are Wilson 95% intervals; a batch this short is only a sanity check;")
+    print("   (win/draw/loss = paired definition of Part C; ranges are Wilson 95% intervals; a batch this short is only a sanity check;")
     print("    'baseline failed' = the same agent already stranded without the rival, a fuel loss in both definitions)")
     if out_rows:
         _save("viva_games", "Viva: short paired game batch", out_rows, gcols)

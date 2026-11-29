@@ -64,7 +64,7 @@ def test_build_validation():
 # ---------------- flag off == old behaviour ----------------
 def test_flag_off_has_no_fragile_twist_and_old_numbers():
     assert build_stack(OFF_FF).get("fragile_cargo") is None
-    assert ucs_tour(build_stack(OFF_FF), CFG.start, CFG.stops)["cost"] == 323   # Stage 0 number
+    assert ucs_tour(build_stack(OFF_FF), CFG.start, CFG.stops)["cost"] == 323   # Part A number
     assert solve_tour(OFF)["cost"] == 359                                      # two-twist number with fuel
 
 

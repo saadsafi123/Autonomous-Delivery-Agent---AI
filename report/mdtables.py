@@ -3,7 +3,7 @@
 The report never types a number by hand: build_report.py asks this module for a
 cell of a generated table (report/tables/*.md) and puts it into the text.
 
-    t = tables("stage3_comparison")[1]        # second table of that file
+    t = tables("B_heuristic_comparison")[1]        # second table of that file
     cell(t, "expanded", heuristic="own: nearest + MST + farthest")
 """
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Locks in the concrete numbers quoted in docs/environment.md so the docs cannot drift from the code.
+"""Locks in the concrete numbers quoted in docs/part_a_environment_and_agent_type.md so the docs cannot drift from the code.
 
 These examples are about one-way streets and fuel burn (= plain terrain cost), so they use the
 fragile-cargo twist OFF; the surcharge would only add to the travel cost, not to the fuel burn."""
@@ -69,7 +69,7 @@ def test_stop_1_to_start_not_symmetric_because_of_one_way():
 
 
 def test_cost_ladder_quoted_in_the_docs():
-    """Fuel-free optimal tour: plain 290 -> +one-way 323 -> +fragile 407 (docs/peas.md, explain_stage0.md)."""
+    """Fuel-free optimal tour: plain 290 -> +one-way 323 -> +fragile 407 (docs/part_a_peas.md, part_a_twists_explained.md)."""
     from src.twists.verify import ucs_tour
     free = CFG.with_(fuel_limit=False)
     cost = lambda c: ucs_tour(build_stack(c), c.start, c.stops)["cost"]

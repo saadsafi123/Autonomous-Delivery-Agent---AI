@@ -6,7 +6,7 @@ Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) |
 
 - *Recipients.* A wrong plan or a stranded vehicle means a late or missing parcel. The fragile parcel is the sharpest case: our third twist doubles the cost of mud and ford while it is on board, and a dispatcher that ignores this damages goods someone is waiting for.
 - *Other road users.* The rival (a blocker) stands in one-way corridors. A real vehicle doing the same causes queues, and an agent that learns to wait it out, or to push through, shifts the cost to bystanders. Our simulation prices waiting (8 per turn) but does not price delay imposed on others.
-- *The operator.* Wasted fuel, a vehicle that cannot refuel (our agent strands in 8 / 16 / 23 of 30 slip-free baselines at slip 0.05 / 0.10 / 0.20, see `report/tables/stage4d_paired.csv`), and liability for a decision the operator did not make.
+- *The operator.* Wasted fuel, a vehicle that cannot refuel (our agent strands in 8 / 16 / 23 of 30 slip-free baselines at slip 0.05 / 0.10 / 0.20, see `report/tables/C_paired_outcomes.csv`), and liability for a decision the operator did not make.
 - *Users who trust the dispatcher.* A fluent LLM answer sounds certain. A request such as "use less than 60 fuel" on an instance where the least possible burn is 304 can only be answered "infeasible", and a confident wrong plan is worse than no plan.
 
 **Safeguards in the design**

@@ -1,8 +1,8 @@
-# Stage 3 explained: our heuristic, heuristic comparison, weighted A*, IDS under a memory limit
+# Part B explained: our heuristic, heuristic comparison, weighted A*, IDS under a memory limit
 
 Group: Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
-Instance `b4af44b6`, all three twists on, fuel on. True optimum **418**. The proof is in `docs/heuristic.md`; every number below is in `report/tables/stage3_comparison.md` (stamped). Times vary a little per run, node counts and costs do not.
+Instance `b4af44b6`, all three twists on, fuel on. True optimum **418**. The proof is in `docs/part_b_heuristic_proof.md`; every number below is in `report/tables/B_heuristic_comparison.md` (stamped). Times vary a little per run, node counts and costs do not.
 
 ## 1. The heuristic in plain words
 At any moment the agent still has to deliver the remaining stops. We lower-bound the cost of that with three pieces and take the biggest valid bound:
@@ -37,7 +37,7 @@ At any moment the agent still has to deliver the remaining stops. We lower-bound
 
 Our heuristic expands about **6x fewer** nodes than baseline 2 and **11x fewer** than UCS. The precompute is paid once; a replan after a slip reuses the same table.
 
-**Ablation preview** (Stage 7 will redo it with confidence intervals): removing the MST term gives 14,074 expansions, removing the nearest leg 11,284, nearest leg alone 26,659. The farthest-leg term made **no difference** on this instance (4,355 with or without), so it is a safety net here, not a gain. The refuel term cuts expansions by 30% (4,355 to 3,064).
+**Ablation preview** (Part E will redo it with confidence intervals): removing the MST term gives 14,074 expansions, removing the nearest leg 11,284, nearest leg alone 26,659. The farthest-leg term made **no difference** on this instance (4,355 with or without), so it is a safety net here, not a gain. The refuel term cuts expansions by 30% (4,355 to 3,064).
 
 **Honest finding on consistency.** MST *without* the nearest leg is admissible but **not consistent** (365 violating edges, largest 39; MST alone 1,257, largest 125). Our A* re-opens states, so it still returned 418; see viva question 4.
 
@@ -62,7 +62,7 @@ Reduced problems (fuel rule off) with 1 or 2 stops and solutions 4 to 20 moves d
 - **UCS and BFS exceed the budget** from depth 7 to 12 onwards and end at 228 to 324 nodes at depth 20.
 - **A\* with the weaker baseline heuristic exceeds it** on the 2-stop problems at depth 16 and 20 (72 and 88 against 68 and 84).
 - **A\* with our own heuristic never exceeds it** (11 to 62 stored nodes). **A good heuristic removes most of IDS's memory advantage on these small problems.** We report this as it is.
-- **What IDS pays in time:** at depth 20 it expands about 40,400 nodes where own-heuristic A* expands 33 to 42, roughly 1,000 times more (1.3 to 1.4 s against about 0.002 s). It cannot finish the real problem (54 moves) at all (Stage 2).
+- **What IDS pays in time:** at depth 20 it expands about 40,400 nodes where own-heuristic A* expands 33 to 42, roughly 1,000 times more (1.3 to 1.4 s against about 0.002 s). It cannot finish the real problem (54 moves) at all (Part B).
 
 **How the current-path check avoids revisiting states.** IDS keeps a set of the states on the path it is currently following. Before pushing a successor it asks "is this state already on my path?" and skips it if so, so no loop can form. When it backtracks, the state leaves the set. There is no global closed set, so memory is the path plus siblings (`O(branching x depth)`), but a state can still be reached again by a different path, which is why IDS expands many more nodes.
 
@@ -70,7 +70,7 @@ Reduced problems (fuel rule off) with 1 or 2 stops and solutions 4 to 20 moves d
 - `src/heuristics.py`: `OwnHeuristic` (switchable components, own Dijkstra tables, precompute time kept separately), `mst_weight`, the two baselines.
 - `src/search/state_graph.py`: enumerate the whole reachable state graph, exact cost-to-go for every state, admissibility and consistency counts, forward-UCS cross-check.
 - Search hooks: `weight` for A\*, `max_stored` for every algorithm (status `memory_limit`), `DeliveryProblem.from_state`, two-stop reduced problems.
-- `src/search/stage3.py`: the experiments, tables and figures (`python -m src.search.stage3`, about 10 minutes).
+- `src/search/heuristic_experiments.py`: the experiments, tables and figures (`python -m src.search.heuristic_experiments`, about 10 minutes).
 - Tests: 54 new (155 in total) (hand-computed values, MST against brute force, exhaustive checks, return to depot, 10 fuzz instances, weighted A\* real case, memory budget, report stamps).
 
 ## 6. Six likely viva questions
@@ -79,7 +79,7 @@ Reduced problems (fuel rule off) with 1 or 2 stops and solutions 4 to 20 moves d
    Because it is built only from lower bounds. Real step costs are at least the terrain cost, so the shortest terrain-cost distance `d` is a lower bound for any leg; ignoring fuel removes restrictions, ignoring the fragile surcharge removes extra cost, symmetrising picks the cheaper direction. The agent must first reach some remaining stop (at least the nearest leg), then visit the others, which costs at least a minimum spanning tree over them; that is `nearest + MST`. It must also reach the farthest stop, so the farthest leg is another bound, and the maximum of lower bounds is a lower bound. We also checked it: on all 239,919 reachable states `h` was never above the exact cost-to-go (0 violations), and at the start `h = 304 <= 418`.
 
 2. **What breaks if the slip probability goes up?**
-   The bound itself stays valid, because a slip never makes a trip cheaper than the deterministic distance, so `h` is still a lower bound on the expected remaining cost. What gets worse is everything around it: the gap between `h` and the true expected cost widens (A\* would do more work if planning against slips); the deterministic plan stops being the best one in expectation; and a slipped move still burns fuel, so a plan that is feasible with little slack can strand the agent. With slip 0.2 and a 54-move plan we expect about 11 slips per delivery (0.2 x 54) and about 27 at slip 0.5 (arithmetic, not yet measured; Stage 4's simulator will measure the replans and extra cost). Each replan reuses the same distance tables, so the heuristic costs nothing extra to reuse.
+   The bound itself stays valid, because a slip never makes a trip cheaper than the deterministic distance, so `h` is still a lower bound on the expected remaining cost. What gets worse is everything around it: the gap between `h` and the true expected cost widens (A\* would do more work if planning against slips); the deterministic plan stops being the best one in expectation; and a slipped move still burns fuel, so a plan that is feasible with little slack can strand the agent. With slip 0.2 and a 54-move plan we expect about 11 slips per delivery (0.2 x 54) and about 27 at slip 0.5 (arithmetic, not yet measured; Part C's simulator will measure the replans and extra cost). Each replan reuses the same distance tables, so the heuristic costs nothing extra to reuse.
 
 3. **Why does weighted A\* return a worse plan?**
    With `w > 1` the priority `g + w*h` makes the search treat the heuristic as if it overestimated the remaining cost. The search then prefers nodes that look close to the goal over nodes with a cheap path so far, and the first goal it pops need not be the cheapest. It finds a goal sooner (66% to 90% fewer nodes in our runs) but without the optimality guarantee. Real example: with (27,23) fragile, the optimum is 413 and w = 1.5 returns 462 (+11.9%).
@@ -91,4 +91,4 @@ Reduced problems (fuel rule off) with 1 or 2 stops and solutions 4 to 20 moves d
    IDS is better when memory is the binding limit and the heuristic is weak: UCS and BFS need up to 324 nodes at depth 20 while IDS holds at most 42. It avoids loops by keeping a set of the states on the current path and skipping any successor already in it; it has no global closed set, so memory is `O(branching x depth)`. It is not better when you have a good heuristic: our A\* needed only 11 to 62 nodes, close to IDS, and expanded about 1,000 times fewer nodes. IDS also returns the fewest-moves solution, not the cheapest (188 against 175 at depth 20), and it cannot finish the 54-move real problem.
 
 6. **Why is the refuel term admissible, and why is it off in the main variant?**
-   If the fuel is below the nearest-stop distance, no stop can be reached before refuelling (fuel burned equals terrain cost, so any walk needs at least `d` fuel). So the agent must enter a station first and the part before the first delivery costs at least `d(pos -> station) + d(station -> some stop)`. Taking the cheapest station gives a valid, larger lower bound; the triangle inequality shows it is never below the plain nearest leg. The exhaustive check found 0 violations of admissibility and consistency with it on. It is helpful (3,064 against 4,355 expansions) but it is a separate component, so we keep it off in the main variant (as specified) and switch it on only for the ablation in Stage 7.
+   If the fuel is below the nearest-stop distance, no stop can be reached before refuelling (fuel burned equals terrain cost, so any walk needs at least `d` fuel). So the agent must enter a station first and the part before the first delivery costs at least `d(pos -> station) + d(station -> some stop)`. Taking the cheapest station gives a valid, larger lower bound; the triangle inequality shows it is never below the plain nearest leg. The exhaustive check found 0 violations of admissibility and consistency with it on. It is helpful (3,064 against 4,355 expansions) but it is a separate component, so we keep it off in the main variant (as specified) and switch it on only for the ablation in Part E.

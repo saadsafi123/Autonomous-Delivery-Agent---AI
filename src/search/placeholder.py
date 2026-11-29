@@ -1,5 +1,5 @@
-"""PLACEHOLDER heuristic used only to test A* and Greedy in Stage 2.
-The real, justified heuristic is designed in Stage 3 (src/heuristics.py).
+"""PLACEHOLDER heuristic used only to test A* and Greedy in Part B.
+The real, justified heuristic is designed in Part B (src/heuristics.py).
 
 h(state) = min terrain cost x Manhattan distance to the FARTHEST undelivered stop
 (plus the depot, when the agent must return and everything is delivered).

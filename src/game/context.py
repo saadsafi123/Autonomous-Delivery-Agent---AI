@@ -51,7 +51,7 @@ class ReserveFuelTwist(FuelTwist):
         if out is PRUNED:
             return PRUNED
         left = fuel - terrain_cost                 # fuel BEFORE any refuel the move triggers: the arrival margin
-        # Stage 4 exempted moves that enter a station, so a plan could arrive with 3 units left; now the margin counts
+        # Part C exempted moves that enter a station, so a plan could arrive with 3 units left; now the margin counts
         # on arrival too. Below the reserve already (after slips) the rule is waived so the plan can still head for fuel.
         if fuel >= self.reserve and left < self.reserve:
             return PRUNED

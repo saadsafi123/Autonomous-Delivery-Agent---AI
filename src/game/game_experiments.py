@@ -1,4 +1,4 @@
-"""Stage 4 experiments (Part C):  python -m src.game.stage4 [--quick] [--only nodes,tuning,games,slip]
+"""Part C experiments (Part C):  python -m src.game.game_experiments [--quick] [--only nodes,tuning,games,slip]
 
   nodes   Minimax vs Alpha-Beta (default / our / worst ordering), depths 2..rival depth, same values
   tuning  grid search over the evaluation weights on TUNING seeds ("tune:g")
@@ -34,7 +34,7 @@ TUNING_GAMES = 12
 UNDELIVERED_PENALTY = 200      # tuning objective: extra score per stop not delivered
 SLIP_SWEEP = (0.0, 0.05, 0.1, 0.2, 0.35, 0.5)
 LOSS_KEYS = ("fuel", "limit", "standoff", "budget", "other")
-RESERVE_GRID = (0.0, 20.0, 40.0, 60.0)      # fixed in advance (Stage 4c; Stage 4b used 0..30); chosen on tuning seeds only
+RESERVE_GRID = (0.0, 20.0, 40.0, 60.0)      # fixed in advance (Part C; Part C used 0..30); chosen on tuning seeds only
 PATIENCE = (0, 2, C.UNLIMITED_STAY)          # rival_max_stay values compared
 ROBUST_SLIPS = (0.0, 0.05, 0.10, 0.20)
 CAPACITIES = (160, 200, 240)
@@ -227,16 +227,16 @@ def save_nodes(df, out):
             ("ab_reverse", "AB worst order"), ("saved_default_pct", "saved default %"),
             ("saved_own_pct", "saved ours %"), ("saved_reverse_pct", "saved worst %"), ("same_value", "same value")]
     fmt = {k: "{:.1f}" for k in ("saved_default_pct", "saved_own_pct", "saved_reverse_pct")}
-    _write(out, "stage4_nodes", f"Nodes visited, summed over {int(df.positions[0])} positions (plies = depth)",
+    _write(out, "C_minimax_node_counts", f"Nodes visited, summed over {int(df.positions[0])} positions (plies = depth)",
            df, to_md(df, cols, fmt))
 
 
 def save_tuning(df, out):
     cols = [(c, c) for c in df.columns]
-    _write(out, "stage4_tuning", "Weight tuning on tuning seeds (objective = mean game score, lower is better; undelivered stops add a penalty)",
+    _write(out, "C_weight_tuning", "Weight tuning on tuning seeds (objective = mean game score, lower is better; undelivered stops add a penalty)",
            df, to_md(df, cols, {c: "{:.2f}" for c in df.columns if c.startswith(("objective", "win", "draw", "loss", "deliv", "strand"))}))
     best = df.iloc[0]
-    (out / "tables" / "stage4_tuning_best.json").write_text(
+    (out / "tables" / "C_weight_tuning_best.json").write_text(
         json.dumps({k: float(best[k]) for k in TUNING_GRID}, indent=1), encoding="utf-8")
 
 
@@ -247,7 +247,7 @@ def save_slip(df, out):
             ("cost_if_delivered", "real cost if delivered"), ("extra_pct", "extra %"), ("extra_per_slip", "extra per slip")]
     fmt = {k: "{:.2f}" for k in ("slips_per_run", "runs_with_replan", "plan_changed_after_slip", "delivered", "stranded")}
     fmt.update({"cost_if_delivered": "{:.0f}", "extra_pct": "{:.0f}", "extra_per_slip": "{:.1f}"})
-    _write(out, "stage4_slip", "Slip sweep without a rival: what the deterministic plan gets wrong", df, to_md(df, cols, fmt))
+    _write(out, "C_slip_replanning", "Slip sweep without a rival: what the deterministic plan gets wrong", df, to_md(df, cols, fmt))
 
 
 
@@ -356,7 +356,7 @@ def capacity_sensitivity(cfg, n_games=N_GAMES, caps=CAPACITIES):
     return pd.DataFrame(rows)
 
 
-# ------------------------------------------------------------------ output (Stage 4b tables)
+# ------------------------------------------------------------------ output (Part C tables)
 def _ci_txt(df, k):
     return [f"{r[k]*100:.0f}% [{r[k+'_lo']*100:.0f}, {r[k+'_hi']*100:.0f}]" for _, r in df.iterrows()]
 
@@ -379,9 +379,9 @@ def _outcome_cols(df):
 
 
 def save_reserve_tuning(df, out):
-    _write(out, "stage4_reserve_tuning", "Fuel-reserve choice on TUNING seeds (objective: lower is better; ties -> smaller reserve)",
+    _write(out, "C_reserve_tuning", "Fuel-reserve choice on TUNING seeds (objective: lower is better; ties -> smaller reserve)",
            df, to_md(df, [(c, c) for c in df.columns], {c: "{:.2f}" for c in df.columns if c != "fuel_reserve"}))
-    (out / "tables" / "stage4_reserve_best.json").write_text(
+    (out / "tables" / "C_reserve_best.json").write_text(
         json.dumps({"fuel_reserve": float(df.iloc[0].fuel_reserve)}, indent=1), encoding="utf-8")
 
 
@@ -389,14 +389,14 @@ def save_patience(df, out):
     d, oc = _outcome_cols(df)
     cols = [("slip", "slip"), ("fuel_reserve", "reserve"), ("rival_max_stay", "rival max stay"), ("agent", "agent"), ("n", "n")] + oc + [
         ("ab_better_games", "AB better in games"), ("ab_worse_games", "AB worse in games")]
-    _write(out, "stage4_patience", "Does game search help? Same 30 seeds for both agents, paired by seed (win within B1 = 1.25x, draw within B2 = 2x)",
+    _write(out, "C_rival_patience", "Does game search help? Same 30 seeds for both agents, paired by seed (win within B1 = 1.25x, draw within B2 = 2x)",
            d, to_md(d, cols, {"cost_mean": "{:.0f}", "slip": "{:.2f}"}))
 
 
 def save_robust(df, out):
     d, oc = _outcome_cols(df)
     cols = [("slip", "slip"), ("fuel_reserve", "reserve"), ("n", "n")] + oc + [("stranded", "stranded share")]
-    _write(out, "stage4_robust", "Fuel-aware robustness: chosen reserve vs none, evaluation seeds, rival patience 2",
+    _write(out, "C_robustness_by_slip", "Fuel-aware robustness: chosen reserve vs none, evaluation seeds, rival patience 2",
            d, to_md(d, cols, {"cost_mean": "{:.0f}", "stranded": "{:.2f}", "slip": "{:.2f}"}))
 
 
@@ -406,7 +406,7 @@ def save_budgets(df, out):
         d[k + "_txt"] = _ci_txt(df, k)
     d["role"] = ["primary" if p else "sensitivity" for p in df.primary]
     cols = [("slip", "slip"), ("B1", "B1"), ("B2", "B2"), ("role", "role"), ("win_txt", "win"), ("draw_txt", "draw"), ("loss_txt", "loss")]
-    _write(out, "stage4_budgets", "SENSITIVITY (not the main result): budget definitions. Primary = B1 1.25, B2 2.0",
+    _write(out, "C_budget_sensitivity", "SENSITIVITY (not the main result): budget definitions. Primary = B1 1.25, B2 2.0",
            d, to_md(d, cols, {"slip": "{:.2f}"}))
 
 
@@ -414,7 +414,7 @@ def save_capacity(df, out):
     d, oc = _outcome_cols(df)
     cols = [("capacity", "tank"), ("fuel_reserve", "reserve"), ("optimal_cost", "slip-free optimum"), ("plan_expansions", "A* expansions"),
             ("build_seconds", "setup s"), ("reachable_states", "reachable states"), ("stations", "refuel points")] + oc
-    _write(out, "stage4_capacity", "SENSITIVITY (not the main result): fuel capacity at slip 0.20 (the instance keeps 160)",
+    _write(out, "C_fuel_capacity_sensitivity", "SENSITIVITY (not the main result): fuel capacity at slip 0.20 (the instance keeps 160)",
            d, to_md(d, cols, {"cost_mean": "{:.0f}", "build_seconds": "{:.1f}", "reachable_states": "{:,}"}))
 
 
@@ -454,21 +454,21 @@ def save_figures(nodes, tune, patience, robust, slip, out):
         ax.set_yscale("log")
         ax.set_title("Alpha-Beta pruning: nodes visited")
         ax.legend()
-        finish(fig, "stage4_nodes.png")
+        finish(fig, "C_minimax_node_counts.png")
     if tune is not None:
         fig, ax = plt.subplots(figsize=(7, 4.2))
         ax.plot(range(len(tune)), tune.objective, "o-", color="#264653")
         ax.set_xlabel("weight set (sorted, best first)")
         ax.set_ylabel("objective (lower is better)")
         ax.set_title(f"Weight tuning, {len(tune)} sets, tuning seeds")
-        finish(fig, "stage4_tuning.png")
+        finish(fig, "C_weight_tuning.png")
     if patience is not None:
         fig, ax = plt.subplots(figsize=(15, 7.5))
         _outcome_bars(ax, patience, [f"({i+1})" for i in range(len(patience))])
         ax.set_title(f"Naive vs game agent, n = {int(patience.n[0])} per group (same seeds)")
         note = "\n".join(f"({i+1}) slip {r.slip:g}, reserve {r.fuel_reserve:g}, stay {r.rival_max_stay}, {r.agent}" for i, r in patience.iterrows())
         fig.text(0.01, 0.01, note, fontsize=4.8, va="bottom")
-        finish(fig, "stage4_patience.png", (0, 0.40, 1, 1))
+        finish(fig, "C_rival_patience.png", (0, 0.40, 1, 1))
     if robust is not None:
         fig, ax = plt.subplots(1, 2, figsize=(11, 4.6))
         labels = [f"slip {r.slip:g}\nres {r.fuel_reserve:g}" for _, r in robust.iterrows()]
@@ -484,7 +484,7 @@ def save_figures(nodes, tune, patience, robust, slip, out):
         ax[1].legend()
         ax[1].set_title("why games are lost")
         fig.suptitle("Fuel-aware robustness (evaluation seeds)")
-        finish(fig, "stage4_robust.png", (0, 0.03, 1, 0.94))
+        finish(fig, "C_robustness_by_slip.png", (0, 0.03, 1, 0.94))
     if slip is not None:
         base = slip[slip.fuel_reserve == 0]
         fig, ax = plt.subplots(1, 2, figsize=(9, 4))
@@ -497,7 +497,7 @@ def save_figures(nodes, tune, patience, robust, slip, out):
         ax[1].set_xlabel("slip probability")
         ax[1].set_ylabel("extra cost over the plan (%), delivered runs")
         fig.suptitle("What the slip-free plan gets wrong (no rival)")
-        finish(fig, "stage4_slip.png", (0, 0.03, 1, 0.95))
+        finish(fig, "C_slip_replanning.png", (0, 0.03, 1, 0.95))
 
 
 SECTIONS = ("nodes", "tuning", "reserve", "paired", "patience", "robust", "budgets", "capacity", "slip")
@@ -514,7 +514,7 @@ def main(argv=None):
     n = 4 if q else N_GAMES
     cfg = C.DEFAULT
     print(C.stamp())
-    print(f"Stage 4/4b experiments ({'QUICK' if q else 'FULL'}), instance {C.INSTANCE.instance_id}", flush=True)
+    print(f"Part C experiments ({'QUICK' if q else 'FULL'}), instance {C.INSTANCE.instance_id}", flush=True)
     t0 = time.perf_counter()
     nodes = tune = patience = robust = slip = None
     if "nodes" in only:

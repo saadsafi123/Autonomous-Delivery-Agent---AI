@@ -4,7 +4,7 @@ State = (position, delivered_mask, extras)   extras = one entry per twist (fuel 
 This is used to PROVE the generated instance is solvable (and to measure the state space);
 the real Part-B planners live in src/search/.
 
-Run `python -m src.twists.verify` to print the stage-0 report (with the group stamp).
+Run `python -m src.twists.verify` to print the twist-verification report (with the group stamp).
 """
 import heapq
 import itertools
@@ -153,10 +153,10 @@ def fragile_report(cfg=None, multipliers=(2, 3, 5)):
     return rep
 
 
-def save_stage0_tables(rep, path=None):
-    """Write the stage-0 numbers (with the group stamp) to report/tables/stage0_twists.md."""
+def save_twist_tables(rep, path=None):
+    """Write the twist-verification numbers (with the group stamp) to report/tables/A_twist_verification.md."""
     from pathlib import Path
-    path = Path(path) if path else C.ROOT / "report" / "tables" / "stage0_twists.md"
+    path = Path(path) if path else C.ROOT / "report" / "tables" / "A_twist_verification.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     L = [f"**{C.stamp()}**", "", f"Instance {C.INSTANCE.instance_id}", ""]
     if "one_way" in rep:
@@ -196,7 +196,7 @@ def save_stage0_tables(rep, path=None):
     return path
 
 
-def stage0_report(cfg=None):
+def twist_report(cfg=None):
     """Build everything for cfg and return a dict of facts (also printed by __main__)."""
     from src.twists.build import build_stack
     cfg = cfg or C.DEFAULT
@@ -230,7 +230,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true", help="writes to report/quick/ (the checks themselves are already fast)")
     quick = ap.parse_args(argv).quick
-    r = stage0_report()
+    r = twist_report()
     print(C.stamp())
     print("instance", C.INSTANCE.instance_id, "| config", r["config"])
     for k, v in r.items():
@@ -240,8 +240,8 @@ def main(argv=None):
     print("fragile :", {a: b for a, b in fr.items() if a not in ("sensitivity", "fuel_by_stop")})
     for row in fr["sensitivity"] + fr["fuel_by_stop"]:
         print("   ", row)
-    path = C.ROOT / "report" / "quick" / "tables" / "stage0_twists.md" if quick else None
-    print("saved", save_stage0_tables(r, path))
+    path = C.ROOT / "report" / "quick" / "tables" / "A_twist_verification.md" if quick else None
+    print("saved", save_twist_tables(r, path))
     print(C.stamp())
 
 

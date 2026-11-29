@@ -297,7 +297,7 @@ class Report:
 # ----------------------------------------------------------------------------------------------
 def load_numbers() -> dict:
     d = {}
-    s0 = text("stage0_twists")
+    s0 = text("A_twist_verification")
     d["pairs"] = n(grab(s0, r"pairs (\d+)"))
     d["oriented"] = n(grab(s0, r"oriented (\d+)"))
     d["rejected"] = n(grab(s0, r"rejected (\d+)"))
@@ -311,20 +311,20 @@ def load_numbers() -> dict:
     d["bound"] = n(grab(s0, r"bound (\d+)"))
     d["off359"] = grab(s0, r"optimal tour cost off (\d+)")
     d["fstop"] = grab(s0, r"fragile stop (\(\d+, \d+\))")
-    t = tables("stage0_twists")
+    t = tables("A_twist_verification")
     d["tw_plain"] = None
     ws = t[1]
     d["f2723_on"] = cellw(ws, "cost on", {"fragile stop": "(27, 23)"})
     d["f2723_changed"] = cellw(ws, "order changed", {"fragile stop": "(27, 23)"})
     # Part B
-    full = tables("stage2_comparison")[0]
+    full = tables("B_algorithm_comparison")[0]
     d["full"] = {r[0]: dict(zip(full.head, r)) for r in full.rows}
-    h = tables("stage3_comparison")
+    h = tables("B_heuristic_comparison")
     d["exh"] = {r[0]: dict(zip(h[0].head, r)) for r in h[0].rows}
     d["astar"] = {r[0]: dict(zip(h[1].head, r)) for r in h[1].rows}
-    d["wA"] = [dict(zip(h[3].head, r)) for r in h[3].rows]
-    d["mem"] = [dict(zip(h[4].head, r)) for r in h[4].rows]
-    d["viol_text"] = text("stage3_comparison")
+    d["wA"] = [dict(zip(h[2].head, r)) for r in h[2].rows]
+    d["mem"] = [dict(zip(h[3].head, r)) for r in h[3].rows]
+    d["viol_text"] = text("B_heuristic_comparison")
     return d
 
 
@@ -380,12 +380,12 @@ def build() -> Report:
     b2 = ast["baseline 2: 5 x Manhattan, farthest stop"]
     ucs0 = ast["UCS (h = 0)"]
     own_e = exh["own (nearest+MST+farthest)"]
-    sc = tables("stage7_scenarios")[0]
+    sc = tables("E_scenarios")[0]
     stops_count = {k: sum(1 for r in sc.rows if r[sc.col("stops")] == str(k)) for k in (3, 4, 5)}
-    n_disc = re.search(r"(\d+) infeasible candidates discarded", text("stage7_partb")).group(1)
-    pb = tables("stage7_partb")[0]
+    n_disc = re.search(r"(\d+) infeasible candidates discarded", text("E_scenario_experiments")).group(1)
+    pb = tables("E_scenario_experiments")[0]
     pbr = {r[0]: dict(zip(pb.head, r)) for r in pb.rows}
-    ab = tables("stage7_ablation")[0]
+    ab = tables("E_ablation")[0]
     abr = {r[0]: dict(zip(ab.head, r)) for r in ab.rows}
 
     # weighted A*
@@ -399,44 +399,44 @@ def build() -> Report:
     assert all(num(r["gap_pct"]) == 0 for r in w_default)
 
     # Part C
-    nodes = tables("stage4_nodes")[0]
+    nodes = tables("C_minimax_node_counts")[0]
     nd5 = dict(zip(nodes.head, [r for r in nodes.rows if r[0] == "5"][0]))
-    pr = tables("stage4d_paired")[0]
+    pr = tables("C_paired_outcomes")[0]
     prd = {(r[0], r[1], r[2]): dict(zip(pr.head, r)) for r in pr.rows}
 
     def wdl(agent, slip, stay, tab=prd):
         r = tab[(agent, slip, stay)]
         return f"{int(num(r['win']))}/{int(num(r['draw']))}/{int(num(r['loss']))}"
 
-    h2h = tables("stage4d_head_to_head")[0]
+    h2h = tables("C_game_vs_naive")[0]
     worse_total = int(sum(num(r[h2h.col("game_worse")]) for r in h2h.rows))
     better_total = int(sum(num(r[h2h.col("game_better")]) for r in h2h.rows))
-    pc = tables("stage7_partc")[0]
-    pch = tables("stage7_partc_head_to_head")[0]
+    pc = tables("E_game_scenarios")[0]
+    pch = tables("E_game_scenarios_head_to_head")[0]
     pc_game_better = int(sum(num(r[3]) for r in pch.rows))
     pc_naive_better = int(sum(num(r[5]) for r in pch.rows))
     pc_pairs = int(sum(num(r[2]) for r in pch.rows))
-    tuning = tables("stage4_tuning")[0]
+    tuning = tables("C_weight_tuning")[0]
     best_obj = min(num(r[tuning.col("objective")]) for r in tuning.rows)
     n_tied = sum(1 for r in tuning.rows if num(r[tuning.col("objective")]) == best_obj)
     best_row = [r for r in tuning.rows if num(r[tuning.col("objective")]) == best_obj][0]
     best_delivered = f"{num(best_row[tuning.col('delivered')]):.2f}"
     max_delivered = max(num(r[tuning.col("delivered")]) for r in tuning.rows)
-    slip = tables("stage4_slip")[0]
-    pure = tables("stage4c_pure_slip")[0]
+    slip = tables("C_slip_replanning")[0]
+    pure = tables("C_pure_slip_no_rival")[0]
     pure02 = dict(zip(pure.head, [r for r in pure.rows if r[0] == "0.2"][0]))
-    sf = tables("stage4d_slip_fuel")[0]
+    sf = tables("C_slip_fuel_cost")[0]
     sf05 = dict(zip(sf.head, [r for r in sf.rows if r[0] == "0.5"][0]))
     sf02 = dict(zip(sf.head, [r for r in sf.rows if r[0] == "0.2"][0]))
 
     # Part D
-    dm = tables("stage5_main")
+    dm = tables("D_llm_requests")
     llm = dict(zip(dm[0].head, dm[0].rows[0]))
     direct = dict(zip(dm[0].head, dm[0].rows[1]))
-    val = tables("stage5_validator")[0]
+    val = tables("D_validator_on_vs_off")[0]
     val_off = dict(zip(val.head, val.rows[0]))
     val_on = dict(zip(val.head, val.rows[1]))
-    fi = tables("stage5b_fault_injection")
+    fi = tables("D_validator_fault_injection")
     fi_arm = {r[0]: r for r in fi[0].rows}
     fi_blk = {r[0]: r for r in fi[1].rows}
 
@@ -490,7 +490,7 @@ def build() -> Report:
              ["fuel + stations", f"tank {D['cap']}; burn = terrain cost; charging points {D['stations']} (last = depot); least fuel any tour needs {D['need']}"],
              ["fragile cargo (ours)", f"stop {D['fstop']}; mud/ford cost x2 until it is delivered"],
              ["optimal tour", f"{D['opt']} (fuel-free {D['free']}; fragile twist off {D['off359']})"]],
-            "stage0_twists.md; config", "Instance facts.", widths=[1.2, 3.3])
+            "A_twist_verification.md; config", "Instance facts.", widths=[1.2, 3.3])
     R.p("<b>Twists.</b> <i>One-way streets</i> change the transition model: a road pair can be driven in one direction only, so legal routes can be much longer "
         f"than the straight line. The <i>fuel limit</i> changes the state space: a state is (position, delivered set, fuel), with at most {D['bound']} states of which {D['reach']} are reachable. "
         f"The tank of {D['cap']} is smaller than the {D['need']} units any tour needs, so the twist binds and the agent must refuel. "
@@ -501,12 +501,12 @@ def build() -> Report:
     # ================= III. Part A =================
     R.h1("Part A: World Model and Agent")
     R.p("The world is a NumPy [9] array of terrain codes; the cost map is computed in one vectorised lookup and, for comparison, by a plain Python loop. "
-        f"On the real grid the vectorised version is {cell(tables('world_benchmark')[0], 'speed-up (median)', grid='34x34 (real)')} faster (median), and "
-        f"{cell(tables('world_benchmark')[0], 'speed-up (median)', grid='1024x1024')} on a 1024×1024 grid.")
-    R.figure(FIG / "world_benchmark.png", "Cost-map build time, loop against vectorised NumPy, by grid size (data: world_benchmark)")
+        f"On the real grid the vectorised version is {cell(tables('A_world_benchmark')[0], 'speed-up (median)', grid='34x34 (real)')} faster (median), and "
+        f"{cell(tables('A_world_benchmark')[0], 'speed-up (median)', grid='1024x1024')} on a 1024×1024 grid.")
+    R.figure(FIG / "A_world_benchmark.png", "Cost-map build time, loop against vectorised NumPy, by grid size (data: A_world_benchmark)")
     R.p("<b>PEAS and environment.</b> The performance measure is first delivery of all parcels without stranding, then total travel cost, then robustness to slips and the "
         "win/draw/loss rate against the rival. The actuators are four moves, deliver and refuel (automatic on entering a cell), replan and wait. "
-        "The environment is fully observable, stochastic (slip), sequential (fuel carries over), turn-based, discrete and competitive multi-agent (<c>docs/environment.md</c>). "
+        "The environment is fully observable, stochastic (slip), sequential (fuel carries over), turn-based, discrete and competitive multi-agent (<c>docs/part_a_environment_and_agent_type.md</c>). "
         "A simple reflex agent fails because it has no memory of what is delivered or of fuel; we use a goal- and utility-based agent that plans with A*, "
         "replans after every slip and, inside a window around the rival, searches the game tree (Section V).")
 
@@ -521,14 +521,14 @@ def build() -> Report:
             ["algorithm", "status", "cost", "expanded", "time s", "peak KB"],
             [[a, rows_full[a]["status"].replace("did not finish (cap)", "DNF (cap)"), rows_full[a]["cost"], rows_full[a]["expanded"],
               rows_full[a]["time (s)"], rows_full[a]["peak mem (KB)"]] for a in ("BFS", "DLS", "IDS", "UCS", "Greedy", "A*")],
-            "stage2_comparison.md (FULL)",
+            "B_algorithm_comparison.md (FULL)",
             "One cap for all: 300,000 expansions or 60 s. A* uses the baseline heuristic here; DNF = did not finish. Peak memory by tracemalloc.",
             widths=[0.9, 1.0, 0.6, 0.9, 0.7, 0.8])
     R.p(f"UCS and A* return the optimum {ucs_cost}; BFS returns {bfs_cost} (fewest moves, not cheapest), greedy {gr_cost}. DLS and IDS hit the cap, IDS while searching depth "
         f"{grab(rows_full['IDS']['note'], r'depth (\d+)')} of the {rows_full['UCS']['moves']} moves the solution needs; on the 10-move reduced problem both finish "
-        "(<c>stage2_comparison.md</c>). They are tools for a small memory budget, not for this depth (Section IV-D).")
+        "(<c>B_algorithm_comparison.md</c>). They are tools for a small memory budget, not for this depth (Section IV-D).")
 
-    R.figure(FIG / "stage2_ids_scaling.png", "Scaling of IDS, BFS, UCS and A* on reduced one-stop problems of growing depth (data: stage2_scaling)")
+    R.figure(FIG / "B_ids_scaling.png", "Scaling of IDS, BFS, UCS and A* on reduced one-stop problems of growing depth (data: B_ids_scaling)")
     R.h2("Our heuristic and its proof")
     R.p("Let U be the undelivered stops, d(x→t) the true cheapest terrain-cost distance on the one-way graph (our own backward Dijkstra from every stop, station and the depot; "
         "it ignores fuel and the fragile surcharge), N = min<sub>u</sub> d(pos→u), M the weight of a minimum spanning tree over U (edge = the cheaper direction) [10], and F = max<sub>u</sub> d(pos→u). "
@@ -537,7 +537,7 @@ def build() -> Report:
         "The agent must reach some stop first (≥ N), and the order in which it then first reaches the remaining stops is a path touching every stop, hence at least a spanning tree (≥ M). "
         "The farthest stop must also be reached (≥ F), and the maximum of two lower bounds is a lower bound. "
         "<i>Consistency</i> follows move by move; the nearest-leg term is what makes a delivering move consistent. "
-        "Without it, MST + farthest is admissible but inconsistent (<c>docs/heuristic.md</c>). The full proof is in <c>docs/heuristic.md</c>.")
+        "Without it, MST + farthest is admissible but inconsistent (<c>docs/part_b_heuristic_proof.md</c>). The full proof is in <c>docs/part_b_heuristic_proof.md</c>.")
     R.p(f"<i>Checked exhaustively.</i> Over all {n(num(own_e['states']))} reachable states and {n(num(own_e['edges']))} edges the heuristic has "
         f"{own_e['admissibility_violations']} admissibility and {own_e['consistency_violations']} consistency violations; h(start) = {own_e['h_start']} against the true optimum "
         f"{own_e['hstar_start']}, mean h/h* = {own_e['mean_h_over_hstar']}. It is not tight, which we say plainly.")
@@ -546,11 +546,11 @@ def build() -> Report:
     R.table("A* with each heuristic (all return the optimum)",
             ["heuristic", "h(start)", "cost", "expanded", "search s"],
             [[k.replace("5 x Manhattan, ", "5×Manh., "), v["h_at_start"], v["cost"], v["expanded"], v["search_s"]] for k, v in ast.items()],
-            "stage3_comparison.md (section 2)",
+            "B_heuristic_comparison.md (section 2)",
             "Baselines are textbook-style Manhattan distances scaled by the cheapest cell cost (5).", widths=[2.0, 0.6, 0.5, 0.7, 0.6])
     R.p(f"Our heuristic needs {own['expanded']} expansions, {ownr['expanded']} with the refuel term, against {b2['expanded']} and {b1['expanded']} for the two Manhattan baselines and {ucs0['expanded']} for UCS, "
         f"with a precompute of {own['precompute_s']} s. All of them are admissible and consistent here (0 violations), so they all return {own['cost']}.")
-    R.figure(FIG / "stage3_heuristics.png", f"A* with each heuristic on the assigned instance: nodes expanded (log scale) and time including the one-off precompute; every run returns {own['cost']}")
+    R.figure(FIG / "B_heuristic_comparison.png", f"A* with each heuristic on the assigned instance: nodes expanded (log scale) and time including the one-off precompute; every run returns {own['cost']}")
     R.p(f"<i>Ablation (Section VIII).</i> Removing a component of h makes A* slower on the 30 scenarios (expansions relative to the full heuristic: no MST "
         f"×{abr['no MST']['expanded vs full (x)'].split(' ')[0]}, no nearest leg ×{abr['no nearest leg']['expanded vs full (x)'].split(' ')[0]}, Manhattan tables "
         f"×{abr['manhattan tables']['expanded vs full (x)'].split(' ')[0]}); dropping the farthest leg changes nothing measurable "
@@ -561,7 +561,7 @@ def build() -> Report:
         f"{len(worse_scen)} scenarios returned a worse plan for at least one w; none at the defaults (largest gap +{max_gap:.1f}%). "
         f"Real case: fragile stop at (27, 23), optimum {w27_15['optimal_cost']} ({w27_15['optimal_expanded']} expansions); w = 1.5 returns {w27_15['cost']} "
         f"({w27_15['gap_pct']}%) with {w27_15['expanded']} expansions ({w27_15['nodes_saved_pct']}% fewer).")
-    R.figure(FIG / "stage3_weighted.png", "Weighted A*. Left: nodes saved against cost gap, one dot per scenario and weight. Right: share of scenarios with a worse plan and mean gap, per weight")
+    R.figure(FIG / "B_weighted_astar.png", "Weighted A*. Left: nodes saved against cost gap, one dot per scenario and weight. Right: share of scenarios with a worse plan and mean gap, per weight")
 
     R.h2("IDS against A* under a memory limit")
     R.p("The budget is a formula fixed before looking at results: 4×(depth + 1) stored nodes. Each row below is the same problem solved with that cap enforced.")
@@ -569,14 +569,14 @@ def build() -> Report:
     R.table("Memory budget on a 2-stop problem, depth 20",
             ["algorithm", "with budget", "stored needed", "expanded", "cost"],
             [[r["algorithm"], r["status_with_budget"], r["stored_needed"], r["expanded"], r["cost"]] for r in m2],
-            "stage3_comparison.md (section 4)", f"Budget = {m2[0]['budget']} stored nodes.", widths=[1.1, 1.0, 0.9, 0.8, 0.5])
+            "B_heuristic_comparison.md (section 4)", f"Budget = {m2[0]['budget']} stored nodes.", widths=[1.1, 1.0, 0.9, 0.8, 0.5])
     ids20 = [r for r in m2 if r["algorithm"] == "IDS"][0]
     a20 = [r for r in m2 if r["algorithm"] == "A* (own h)"][0]
     R.p(f"IDS always fits the budget (it needs {ids20['stored_needed']} nodes) and is depth-optimal, but it expands {ids20['expanded']} nodes where A* with our heuristic expands {a20['expanded']} and also fits "
         f"({a20['stored_needed']} stored). UCS, BFS and A* with the weaker baseline exceed the budget on the larger problems. "
         "IDS is therefore the choice only when memory is the binding constraint and time is not (Fig. "
         f"{R.fn + 1}).")
-    R.figure(FIG / "stage3_memory.png", "Memory needed against solution depth (1 and 2 stops, dashed line = budget) and the time IDS pays (nodes expanded, right)")
+    R.figure(FIG / "B_ids_vs_astar_memory.png", "Memory needed against solution depth (1 and 2 stops, dashed line = budget) and the time IDS pays (nodes expanded, right)")
 
     # ================= V. Part C =================
     R.h1("Part C: Adversarial Search")
@@ -586,12 +586,12 @@ def build() -> Report:
         "The waypoint is the next delivery or station of the agent's A* plan, and the agent may wait at cost 8. "
         "The rival moves one cell per turn, may stand still at most <c>rival_max_stay</c> consecutive turns (default 2; 0 = must move), "
         "never enters the agent's cell and starts on the agent's no-rival route (seeded). Utility is minus the estimated total cost: the agent is MAX, the blocker MIN. "
-        "Both search the configured depth. Minimax and Alpha-Beta are our own code (<c>docs/rival.md</c>).")
+        "Both search the configured depth. Minimax and Alpha-Beta are our own code (<c>docs/part_c_rival_game_rules.md</c>).")
     R.h2("Minimax and Alpha-Beta node counts")
     R.table("Nodes visited, 24 positions",
             ["plies", "Minimax", "AB default", "AB ours", "AB worst", "ours saves %", "same value"],
             [[r[0], r[1], r[2], r[3], r[4], r[6], r[8]] for r in nodes.rows],
-            "stage4_nodes.md", "Alpha-Beta must return the same game value as Minimax at every depth; column “same value” checks it.",
+            "C_minimax_node_counts.md", "Alpha-Beta must return the same game value as Minimax at every depth; column “same value” checks it.",
             widths=[0.5, 0.7, 0.8, 0.7, 0.7, 0.8, 0.7])
     R.p(f"At depth 5 Minimax visits {nd5['Minimax']} nodes, Alpha-Beta with the default order {nd5['AB default order']} ({nd5['saved default %']}% saved), "
         f"with our ordering {nd5['AB our order']} ({nd5['saved ours %']}%), and with the worst-case ordering {nd5['AB worst order']} ({nd5['saved worst %']}%). "
@@ -600,11 +600,11 @@ def build() -> Report:
     R.table("Slip sweep without a rival (plan, slip, replan)",
             ["slip", "slips/run", "runs with replan", "replans changing the plan", "real cost if delivered", "extra %"],
             [[r[0], r[2], r[3], r[4], r[8], r[9]] for r in slip.rows[:6]],
-            "stage4_slip.md", "30 runs per row; the plan is recomputed with A* after every slip. nan = no run delivered. Strandings are counted in the paired-outcome table.", widths=[0.5, 0.7, 0.9, 1.1, 0.9, 0.5])
+            "C_slip_replanning.md", "30 runs per row; the plan is recomputed with A* after every slip. nan = no run delivered. Strandings are counted in the paired-outcome table.", widths=[0.5, 0.7, 0.9, 1.1, 0.9, 0.5])
     R.p(f"A slip makes the agent enter a different neighbour, pay that cell's cost and burn its fuel. Measured without a fuel limit, one slip adds about {sf02['extra_fuel_per_slip']} fuel and "
         f"{sf02['extra_cost_per_slip']} cost at slip 0.2 ({sf05['extra_fuel_per_slip']} and {sf05['extra_cost_per_slip']} at slip 0.5, where the agent needs about {sf05['slips_per_run']} slips and burns "
         f"{n(num(sf05['mean_fuel_burned']))} fuel against {sf05['slip_free_fuel']} slip-free). A 160-unit tank cannot absorb that, so strandings dominate at high slip. Note that the stranded shares in Fig. "+str(R.fn + 1)+" come from this agent's own 30 runs and differ from the “base failed” counts of the paired table (a different set of runs), so the two are not interchangeable.")
-    R.figure(FIG / "stage4_slip.png", "Effect of the slip probability on the plan-and-replan agent without a rival (data: stage4_slip)")
+    R.figure(FIG / "C_slip_replanning.png", "Effect of the slip probability on the plan-and-replan agent without a rival (data: C_slip_replanning)")
     R.h2("Evaluation function and tuning")
     R.p("Leaf cost = g + R + w<sub>h</sub>f<sub>h</sub> + w<sub>r</sub>f<sub>r</sub> + w<sub>f</sub>f<sub>f</sub> + w<sub>fr</sub>f<sub>fr</sub> + w<sub>m</sub>f<sub>m</sub>. "
         "Five features: f<sub>h</sub> exact terrain cost to the waypoint, f<sub>r</sub> how close the rival is to the agent's best path, f<sub>f</sub> missing fuel margin to a charger, "
@@ -613,30 +613,30 @@ def build() -> Report:
     R.table("Weight tuning on tuning seeds (best 5 of 48)",
             ["w_rival", "w_fuel", "w_fragile", "w_mob.", "objective", "delivered"],
             [[r[0], r[1], r[2], r[3], r[4], r[8]] for r in top],
-            "stage4_tuning.md", "Lower objective is better; the games are separate from the evaluation seeds.", widths=[0.7, 0.7, 0.8, 0.7, 0.8, 0.8])
+            "C_weight_tuning.md", "Lower objective is better; the games are separate from the evaluation seeds.", widths=[0.7, 0.7, 0.8, 0.7, 0.8, 0.8])
     R.p(f"<b>The tuned weights are weakly determined.</b> {n_tied} of the 48 weight combinations tie for the best objective ({best_obj:.2f}); the best delivered a fraction "
         f"{best_delivered} of the stops and no combination delivered more than {max_delivered:.2f}, because the tuning games were almost all lost to fuel strandings. "
         "The chosen weights (w_rival 0, w_fuel 0.5, w_fragile 1, w_mobility 3) are therefore the first of a tie, not an evidence-based optimum.")
     R.h2("Games, confidence intervals and the outcome definition")
-    R.p("<b>Outcome definition changed (Stage 4d).</b> We first scored games against absolute budgets (win within 1.25×, draw within 2× of the slip-free optimum). "
+    R.p("<b>Outcome definition changed (Part C).</b> We first scored games against absolute budgets (win within 1.25×, draw within 2× of the slip-free optimum). "
         f"A diagnosis showed this measured the slip, not the rival: with no fuel limit and no rival at slip 0.2, a fraction {pure02['within_B1']} of the games fit 1.25× and {pure02['within_B2']} fit 2× "
-        "(<c>stage4c_pure_slip.md</c>). We therefore changed the primary outcome to <i>paired</i> budgets: win within 1.25× and draw within 2× the same seed's cost of the same agent "
+        "(<c>C_pure_slip_no_rival.md</c>). We therefore changed the primary outcome to <i>paired</i> budgets: win within 1.25× and draw within 2× the same seed's cost of the same agent "
         "<i>without</i> the rival (same slip stream), else loss. A baseline that already strands is a loss in both definitions and is listed as “baseline failed”. "
-        "The absolute definition is still reported as secondary (<c>stage4d_absolute.md</c>). The change was made after seeing data, not before.")
+        "The absolute definition is still reported as secondary (<c>C_absolute_outcomes.md</c>). The change was made after seeing data, not before.")
     rows_pr = []
     for r in pr.rows:
         rows_pr.append([r[0].replace("game agent", "game").replace("naive follower", "naive"), r[1], r[2], r[4],
                         f"{int(num(r[5]))}/{int(num(r[6]))}/{int(num(r[7]))}", r[8], r[9]])
     R.table("Paired outcome, assigned instance, 30 games per row",
             ["agent", "slip", "stay", "base failed", "W/D/L", "loss causes F/L/S/B/O", "cost / base"],
-            rows_pr, "stage4d_paired.md",
+            rows_pr, "C_paired_outcomes.md",
             "W/D/L = win/draw/loss (95% Wilson intervals in the source table). Causes: fuel, turn limit, standoff, budget, other. Tank 160; stay = rival patience.",
             widths=[0.5, 0.4, 0.4, 0.6, 0.8, 1.2, 0.6], fs=6.5)
-    R.figure(FIG / "stage4d_paired.png", "Paired win/draw/loss of the game agent and the naive follower with Wilson intervals [8]")
+    R.figure(FIG / "C_paired_outcomes.png", "Paired win/draw/loss of the game agent and the naive follower with Wilson intervals [8]")
     R.p(f"<b>The game agent does not beat the naive follower against a patient rival.</b> At slip 0 and stay 2 the game agent scores "
         f"{wdl('game agent','0.00','2')} against {wdl('naive follower','0.00','2')}: both win 12, but the naive follower draws the games the game agent loses to standoffs. "
-        f"Paired by seed (<c>stage4d_head_to_head.md</c>) the game agent was worse in {worse_total} game-pairs and better in {better_total}. "
-        f"On the 30 generated scenarios the game agent was better in {pc_game_better} and the naive follower in {pc_naive_better} of {pc_pairs} game-pairs (<c>stage7_partc_head_to_head.md</c>). "
+        f"Paired by seed (<c>C_game_vs_naive.md</c>) the game agent was worse in {worse_total} game-pairs and better in {better_total}. "
+        f"On the 30 generated scenarios the game agent was better in {pc_game_better} and the naive follower in {pc_naive_better} of {pc_pairs} game-pairs (<c>E_game_scenarios_head_to_head.md</c>). "
         "Against the must-move rival (stay 0) the rival has almost no effect (cost ratio 1.00 to 1.02) and the two agents coincide. "
         "In one-way corridors there is no detour, the patient rival walks ahead and the waits priced at 8 add up; the game agent is bimodal, and we did not isolate why.")
 
@@ -650,7 +650,7 @@ def build() -> Report:
     R.p("<b>Sense–Reason–Act.</b> Sense is the customer text, the system prompt and every Observation (tool JSON or the validator's rejection). "
         "Reason is the model's Thought and its choice of tool and arguments, plus our validator's reasoning about the arguments. Act is the tool executed on the world model "
         "and the final answer; the Observation feeds the next Sense, and the loop stops at a final answer or after 8 steps.")
-    R.listing(trace_lines(ROOT / "report" / "traces" / "llm_trace_request9_validator_correction.md"))
+    R.listing(trace_lines(ROOT / "report" / "traces" / "D_trace_request9_validator_correction.md"))
     R.p("The trace above (request 9, cached) shows one cycle with a correction: a mistyped argument is blocked, the corrected call runs, and the planner reports the request infeasible, "
         "which the model relays.")
     R.h2("Twenty requests")
@@ -663,7 +663,7 @@ def build() -> Report:
     R.table("20 requests: LLM agent against the direct planner",
             ["#", "d", "category", "ok", "cost", "gap %", "LLM tools", "direct tools", "problem"],
             [[r[0], r[1], short.get(r[2], r[2]), r[3], r[4].replace("nan", "–"), r[5].replace("nan", "–"), r[6], r[10], r[11].replace("_", " ")] for r in rq.rows],
-            "stage5_main.md",
+            "D_llm_requests.md",
             f"Model gemini-3.5-flash-lite, validator on, temperature 0. d = difficulty 1 to 5. The direct planner is an oracle with the gold specification. "
             f"Infeasible requests (8, 9, 18) and refusals (19, 20) count as success when the agent says so.",
             widths=[0.3, 0.25, 0.9, 0.3, 0.4, 0.4, 0.45, 0.5, 0.9], fs=6.5)
@@ -673,7 +673,7 @@ def build() -> Report:
         f"in {val_on['invented-argument runs']} it invented an argument name (request 9), and in {val_on['ignored-constraint runs']} it ignored a constraint. "
         "The model often calls a tool without writing a Thought, which our traces show as <c>Thought: (none)</c>. "
         "A second model (<c>gemini-3.5-flash</c>) answered only one request because the free keys were rate limited, so we make no model comparison.")
-    R.figure(FIG / "stage5_llm.png", "LLM dispatcher results over the 20 requests")
+    R.figure(FIG / "D_llm_requests.png", "LLM dispatcher results over the 20 requests")
     R.h2("Validator and fault injection")
     R.p(f"On the real data the validator shows <b>no gain</b>: success is {val_off['success']} with the validator off and {val_on['success']} with it on. It blocked the one typo "
         "(request 9), but the lenient tool without it would have dropped the argument and echoed the applied constraints, from which the model corrected itself. "
@@ -685,7 +685,7 @@ def build() -> Report:
             [["no faults", fi_arm["no faults (mock dispatcher)"][1], "–", "–", "–", fi_arm["no faults (mock dispatcher)"][2]],
              ["validator ON", fi_arm["faults, validator ON"][1], fi_blk["validator ON"][1], fi_blk["validator ON"][2], fi_blk["validator ON"][3], fi_arm["faults, validator ON"][2].split(" (")[0]],
              ["validator OFF", fi_arm["faults, validator OFF"][1], fi_blk["validator OFF"][1], fi_blk["validator OFF"][2], fi_blk["validator OFF"][3], fi_arm["faults, validator OFF"][2].split(" (")[0]]],
-            "stage5b_fault_injection.md", "Controlled experiment; it says what the validator does when a model errs, not how often Gemini errs.",
+            "D_validator_fault_injection.md", "Controlled experiment; it says what the validator does when a model errs, not how often Gemini errs.",
             widths=[1.0, 0.5, 0.6, 0.6, 0.8, 0.7])
     R.p(f"With the validator ON all {fi_blk['validator ON'][1]} injected faults were caught and the tool never saw one; with it OFF {fi_blk['validator OFF'][3]} faults reached a tool "
         f"(silently ignored, replaced by a default, or accepted) and success fell to {fi_arm['faults, validator OFF'][2].split(' (')[0]}. "
@@ -693,10 +693,10 @@ def build() -> Report:
 
     # ================= VII. UI and reproducibility =================
     R.h1("UI and Reproducibility")
-    R.p("The Streamlit interface (<c>streamlit run app/streamlit_app.py</c>) has five tabs: Plan, Play (one seeded episode, stepped), Compare, LLM dispatcher (cached replay) and Report tables. "
+    R.p("The Streamlit interface (<c>streamlit run app/streamlit_app.py</c>) has five tabs: Route planning, Play vs rival (one seeded episode, stepped), Algorithm comparison, LLM dispatcher (cached replay) and Saved results (tables and figures grouped by Part A to E), under a first screen with the names, the instance facts and a line per tab. "
         "Sliders and checkboxes for slip, stops, twist flags, fuel capacity, rival depth and patience feed one configuration object; changes to slip or rival reuse the cached plan. "
         "The group stamp is shown on every screen, and infeasible settings produce a message instead of a route (Fig. " + str(R.fn + 1) + ").")
-    R.figure(crop_screenshot(), "Screenshot of the Plan tab: A* route, metrics and fuel profile on the assigned instance")
+    R.figure(crop_screenshot(), "Screenshot of the Route planning tab: A* route, metrics and fuel profile on the assigned instance")
     viva_range = grab((ROOT / "README.md").read_text(encoding="utf-8"), r"measured (\d+ to \d+ s)")
     R.p(f"<b>One command.</b> <c>python run_all.py</c> regenerates every table and figure from the CMS IDs in {len(sec)} sections, each in its own process, with a timing log "
         f"(full run on the development machine: {total_min:.0f} min; slowest sections {', '.join(k for k, _ in sorted(sec.items(), key=lambda kv: -kv[1])[:3])}). "
@@ -714,11 +714,11 @@ def build() -> Report:
     R.table("Part B over the scenarios, mean ± 95% CI",
             ["algorithm", "finished", "DNF", "expanded", "time s", "gap %", "worse plans"],
             [[k.replace(" (own h)", ""), f"{v['finished']}/{v['scenarios']}", v["DNF (cap)"], v["expanded"], v["runtime_s"], v["gap_pct"], v["worse_plans"]] for k, v in pbr.items()],
-            "stage7_partb.md",
+            "E_scenario_experiments.md",
             "Caps: 150,000 expansions or 25 s. A run that hits a cap is a DNF and is not averaged, so means cover different scenario sets and favour the algorithms that fail most; read the DNF column first. "
             "Gap is measured against the cost all finished admissible algorithms agree on.",
             widths=[1.2, 0.6, 0.4, 1.0, 0.8, 0.8, 0.5], fs=6.5)
-    R.figure(FIG / "stage7_partb_scenarios.png", "Part B over the scenarios")
+    R.figure(FIG / "E_scenario_experiments.png", "Part B over the scenarios")
     R.p(f"A* with our heuristic finished {pbr['A* own h']['finished']} of {pbr['A* own h']['scenarios']} scenarios, UCS {pbr['UCS']['finished']}, A* with baseline 1 {pbr['A* baseline 1']['finished']} and baseline 2 {pbr['A* baseline 2']['finished']}. "
         f"Greedy always finishes (mean {pbr['Greedy (own h)']['expanded'].split(' ')[0]} expansions) but returns a worse plan in {pbr['Greedy (own h)']['worse_plans']} of {pbr['Greedy (own h)']['finished']} "
         f"(mean gap {pbr['Greedy (own h)']['gap_pct']}%, worst {pbr['Greedy (own h)']['max_gap_pct']}%). Weighted A* with w = 1.5 returned a worse plan in {pbr['Weighted A* w=1.5 (own h)']['worse_plans']} scenarios "
@@ -726,10 +726,10 @@ def build() -> Report:
     R.table("Heuristic ablation over the scenarios",
             ["variant", "finished", "expanded vs full", "worse plans", "adm.", "consist. viol."],
             [[k, v["finished"], v["expanded vs full (x)"], v["worse plans"], v["admissible?"], v["consistency violations (scen. 0)"]] for k, v in abr.items()],
-            "stage7_ablation.md",
+            "E_ablation.md",
             "Ratios are paired with the full heuristic on the same scenario. “adm.” and “consist. viol.” are exhaustive checks on the assigned instance (all reachable states).",
             widths=[1.2, 0.6, 1.1, 0.6, 0.4, 0.7], fs=6.5)
-    R.figure(FIG / "stage7_ablation.png", "Heuristic ablation over the scenarios (data: stage7_ablation)")
+    R.figure(FIG / "E_ablation.png", "Heuristic ablation over the scenarios (data: E_ablation)")
     R.p(f"All six variants are admissible and none returned a worse plan. The variant without the nearest leg is <i>inconsistent</i> "
         f"({abr['no nearest leg']['consistency violations (scen. 0)']} violating edges) yet A* still returned the optimum because our A* keeps the best g per state and re-opens states; "
         "it costs more expansions, which is the practical price of inconsistency.")
@@ -738,33 +738,33 @@ def build() -> Report:
                 f"{int(num(r[4]))}/{int(num(r[5]))}/{int(num(r[6]))}", r[7], r[8]] for r in pc.rows]
     R.table("Part C on 30 scenarios, one game each (paired outcome)",
             ["stay", "slip", "agent", "W/D/L", "base failed", "loss causes F/L/S/B/O"],
-            pc_rows, "stage7_partc.md", "Win ≤ 1.25× and draw ≤ 2× the same agent's no-rival cost on the same scenario and slip stream.",
+            pc_rows, "E_game_scenarios.md", "Win ≤ 1.25× and draw ≤ 2× the same agent's no-rival cost on the same scenario and slip stream.",
             widths=[0.4, 0.4, 0.6, 0.8, 0.7, 1.4], fs=6.5)
-    R.figure(FIG / "stage7_partc_scenarios.png", "Part C over the scenarios with Wilson intervals")
+    R.figure(FIG / "E_game_scenarios.png", "Part C over the scenarios with Wilson intervals")
     R.p(f"The same picture as on the assigned instance: at slip 0.2 almost every baseline already strands (see “base failed”), so the outcomes mostly measure fuel. The game agent never wins more than the naive follower; "
         "with 30 games per cell the intervals are wide (Fig. above) and we claim no difference between the agents.")
 
     # ================= IX. Failure analysis =================
     R.h1("Failure Analysis")
-    fs = tables("stage7_failure_summary")[0]
+    fs = tables("E_failure_summary")[0]
     keep = [0, 1, 2, 3, 6, 7, 10, 11, 13, 15]
     R.table("Failure modes and how often they happened",
             ["failure mode", "how often"],
             [[fs.rows[i][0].replace(" (game agent, 60 games over 2 patience values)", ""), fs.rows[i][1]] for i in keep],
-            "stage7_failure_summary.md; docs/failure_analysis.md", "Counts are generated; the explanation and fix of each mode is in the source document.",
+            "E_failure_summary.md; docs/part_e_failure_analysis.md", "Counts are generated; the explanation and fix of each mode is in the source document.",
             widths=[1.8, 2.0], fs=6.5)
     R.bullets([
         "<b>Fuel stranding</b> is the dominant failure. The optimal plan uses almost the whole tank (depot to the first station is 119 of 160 units), one slip burns about 13, and after two or three slips no station is reachable. "
         "Fix (not tried): plan with an expected-slip fuel margin or prefer routes through more stations.",
         "<b>Rival standoffs</b> in one-way corridors with a patient rival: waits priced at 8 become a rolling blockade. Fix (not tried): rival-aware global replanning and pricing waiting as time. "
-        "A diagnostic run with wait cost 0 gave 19 wins, 8 draws and 3 losses at slip 0 against 11, 2 and 17 (<c>stage4c_wait_cost.md</c>).",
+        "A diagnostic run with wait cost 0 gave 19 wins, 8 draws and 3 losses at slip 0 against 11, 2 and 17 (<c>C_wait_cost_study.md</c>).",
         "<b>IDS and DLS</b> hit the caps on the full problem: branching up to 4, no global closed set. IDA* would keep the memory and cut the search, but the assignment asks for IDS itself.",
         "<b>Greedy and weighted A*</b> trade optimality for speed and returned worse plans, as shown in Section VIII.",
         "<b>The LLM</b> called unneeded tools, once invented an argument and never ignored a constraint; the validator caught the one invented argument and cannot catch a valid but wrong value or a wrong intent.",
     ], 9.5)
     R.p("<b>What the experiments do not show.</b> One map and one rival type; the outcome definition was changed after a diagnosis; the evaluation weights are weakly determined; "
         "the game agent never beat the naive follower; runs that hit a cap are excluded from means; the LLM evidence is 20 requests on one model replayed from a cache; "
-        "confidence intervals describe seed variation, not the choice of instance. Ideas we did not try, because we fixed the design before the data and did not tune afterwards, are listed in <c>docs/failure_analysis.md</c>.")
+        "confidence intervals describe seed variation, not the choice of instance. Ideas we did not try, because we fixed the design before the data and did not tune afterwards, are listed in <c>docs/part_e_failure_analysis.md</c>.")
 
     # ================= X. Ethics =================
     R.h1("Ethics and Reflection")

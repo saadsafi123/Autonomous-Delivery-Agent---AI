@@ -1,6 +1,6 @@
-"""Our own heuristic for the delivery search (Part B) and two baselines.   See docs/heuristic.md.
+"""Our own heuristic for the delivery search (Part B) and two baselines.   See docs/part_b_heuristic_proof.md.
 
-OwnHeuristic is built from switchable components so Stage 7 can ablate them:
+OwnHeuristic is built from switchable components so Part E can ablate them:
 
   (a) true-distance tables  d(x -> t): cheapest cost from every cell x to each target t (every stop,
       the start/depot, every charging station), by OUR OWN Dijkstra on the one-way-aware graph with
@@ -12,7 +12,7 @@ OwnHeuristic is built from switchable components so Stage 7 can ablate them:
   (e) farthest leg  : max over undelivered stops u of d(pos -> u)        h = max(h_sum, farthest)
   (d) refuel term   : OPTIONAL, off by default. If fuel < nearest leg, no stop can be reached before a
                       refuel, so the nearest leg is replaced by  min over stations s of
-                      d(pos -> s) + min_u d(s -> u).  Proved admissible in docs/heuristic.md.
+                      d(pos -> s) + min_u d(s -> u).  Proved admissible in docs/part_b_heuristic_proof.md.
 
 With return_to_depot the depot joins the MST and the farthest leg, and when every stop is delivered
 h is the exact distance home.  Every term is a lower bound on the true remaining cost, and the max

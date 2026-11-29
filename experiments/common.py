@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 from src import config as C
-from src.game.stage4 import mean_ci, wilson          # same CI code as every earlier stage (do not duplicate)
+from src.game.game_experiments import mean_ci, wilson          # same CI code as every earlier Part (do not duplicate)
 
 ROOT = Path(__file__).resolve().parents[1]
 

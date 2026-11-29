@@ -1,4 +1,4 @@
-"""Stage 4c diagnosis:  python -m src.game.diagnose [--quick] [--tag before|after]
+"""Part C diagnosis:  python -m src.game.diagnose [--quick] [--tag before|after]
 
 For slip in {0, .05, .10, .20} x rival_max_stay in {0, 2} x capacity in {160, 240}: 30 seeded games and a loss-cause table.
 
@@ -24,7 +24,7 @@ import pandas as pd
 
 from src import config as C
 from src.game.context import get_context
-from src.game.stage4 import _write, mean_ci, play, to_md, wilson
+from src.game.game_experiments import _write, mean_ci, play, to_md, wilson
 from src.sim import STANDOFF_SHARE, GameAgent, NaiveAgent, loss_cause
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -122,6 +122,9 @@ def diagnose_grid(cfg, n=30, slips=GRID_SLIPS, stays=GRID_STAYS, caps=GRID_CAPS)
     return pd.DataFrame(rows), kept
 
 
+_TAG_TEXT = {"before": "before the fixes", "after": "after the fixes", "after_pass1": "after the first fix pass"}
+
+
 def save_diagnosis(df, out, tag):
     cols = [("capacity", "tank"), ("rival_max_stay", "rival stay"), ("slip", "slip"), ("win", "win"), ("draw", "draw"),
             ("loss", "loss"), ("fuel", "fuel"), ("limit", "turn limit"), ("standoff", "standoff"), ("budget", "budget"),
@@ -129,7 +132,7 @@ def save_diagnosis(df, out, tag):
             ("mean_longest_wait_run", "longest wait run"), ("waits_rival_adjacent_share", "waits next to rival"), ("slip_rate_observed", "slip rate"), ("audit_mismatches", "audit mismatches")]
     fmt = {"mean_cost": "{:.0f}", "wait_cost_share": "{:.2f}", "mean_longest_wait_run": "{:.1f}",
            "slip_rate_observed": "{:.3f}", "slip": "{:.2f}", "waits_rival_adjacent_share": "{:.2f}"}
-    _write(out, f"stage4c_diagnosis_{tag}", f"Loss causes, {int(df.n[0])} seeded games per cell ({tag} the fixes). "
+    _write(out, f"C_diagnosis_{tag}_fixes", f"Loss causes, {int(df.n[0])} seeded games per cell ({_TAG_TEXT.get(tag, tag + " the fixes")}). "
            f"Counts of games. standoff = waits >= {int(STANDOFF_SHARE*100)}% of turns", df, to_md(df, cols, fmt))
 
 
@@ -146,7 +149,7 @@ def save_traces(kept, out, cfg, want=3, tag="before"):
     index = []
     for key, cat, g, r in picks[:8]:
         cap, stay, slip = key
-        name = f"trace_{tag}_cap{cap}_stay{stay}_slip{slip:g}_game{g}_{cat}.csv"
+        name = f"C_failure_trace_{tag}_fixes_cap{cap}_stay{stay}_slip{slip:g}_game{g}_{cat}.csv"
         with open(d / name, "w", newline="", encoding="utf-8") as f:
             f.write(f"# {C.stamp()}\n# {tag} fixes; capacity {cap}, rival_max_stay {stay}, slip {slip}, game eval:{g}, "
                     f"outcome {r.outcome}/{r.reason}, cause {cat}, cost {r.cost}, delivered {r.delivered}\n")
@@ -155,7 +158,7 @@ def save_traces(kept, out, cfg, want=3, tag="before"):
             for i, t in enumerate(r.trace):
                 w.writerow([i, t[0], t[5], t[2], t[3], t[4], t[1], t[6], t[7]])
         index.append((name, cap, stay, slip, g, cat, r.reason, r.cost, r.delivered))
-    (d / f"README_{tag}.md").write_text(
+    (d / f"C_failure_traces_{tag}_fixes.md").write_text(
         f"{C.stamp()}\n\nStep-by-step traces of losing games ({tag} the fixes). Columns: turn, cell after the move, intended cell, "
         "result (ok / slip / wait), cumulative cost, fuel, rival cell before its reply, replans so far, current waypoint.\n\n"
         + "\n".join(f"* `{n}`: tank {c}, stay {s}, slip {p:g}, game {g}, cause **{cat}**, {why}, cost {cost:.0f}, {dl} stops delivered"
@@ -200,7 +203,7 @@ def before_after(out):
     t = out / "tables"
     parts = {}
     for tag in ("before", "after_pass1", "after"):
-        f = t / f"stage4c_diagnosis_{tag}.csv"
+        f = t / f"C_diagnosis_{tag}_fixes.csv"
         if f.exists():
             parts[tag] = pd.read_csv(f)
     base = parts["before"][["capacity", "rival_max_stay", "slip"]].copy()
@@ -209,7 +212,7 @@ def before_after(out):
         for k in ("win", "draw", "loss", "fuel", "standoff", "budget"):
             base[f"{tag}_{k}"] = d[k].values
             cols.append((f"{tag}_{k}", f"{tag}: {k}"))
-    _write(out, "stage4c_before_after", "Before / after the fixes, same 30 seeded games per cell (counts of games)",
+    _write(out, "C_diagnosis_before_vs_after", "Before / after the fixes, same 30 seeded games per cell (counts of games)",
            base, to_md(base, [("capacity", "tank"), ("rival_max_stay", "stay"), ("slip", "slip")] + cols, {"slip": "{:.2f}"}))
     return base
 
@@ -222,14 +225,14 @@ def main(argv=None):
     out = ROOT / "report" / ("quick" if a.quick else "")
     cfg = C.DEFAULT
     print(C.stamp())
-    print(f"Stage 4c diagnosis ({a.tag} the fixes), reserve {cfg.fuel_reserve}, standoff_waits {getattr(cfg, 'standoff_waits', 'n/a')}", flush=True)
+    print(f"Part C diagnosis ({a.tag} the fixes), reserve {cfg.fuel_reserve}, standoff_waits {getattr(cfg, 'standoff_waits', 'n/a')}", flush=True)
     n = 3 if a.quick else 30
     df, kept = diagnose_grid(cfg, n, (0.0, 0.2) if a.quick else GRID_SLIPS, GRID_STAYS, (160,) if a.quick else GRID_CAPS)
     save_diagnosis(df, out, a.tag)
     idx = save_traces(kept, out, cfg, tag=a.tag)
     print(f"{len(idx)} traces written to {out / 'traces'}")
     base = pure_slip_baseline(cfg, 3 if a.quick else 30)
-    _write(out, "stage4c_pure_slip", "No fuel limit, no rival: the best case under slips (budgets are multiples of the slip-free optimum)",
+    _write(out, "C_pure_slip_no_rival", "No fuel limit, no rival: the best case under slips (budgets are multiples of the slip-free optimum)",
            base, to_md(base, [(c, c) for c in base.columns], {c: "{:.2f}" for c in base.columns if c not in ("slip",)}))
     print(base.round(2).to_string(index=False))
     if a.tag == "after":
@@ -238,7 +241,7 @@ def main(argv=None):
         cols = [("wait_cost", "wait cost"), ("slip", "slip"), ("win", "win"), ("draw", "draw"), ("loss", "loss"), ("fuel", "fuel"),
                 ("standoff", "standoff"), ("budget", "budget"), ("mean_cost", "mean cost"), ("mean_turns", "mean turns"),
                 ("waits_rival_adjacent_share", "waits next to rival")]
-        _write(out, "stage4c_wait_cost", "SENSITIVITY: price of waiting (rival patience 2, tank 160, counts of 30 games)", ws,
+        _write(out, "C_wait_cost_study", "SENSITIVITY: price of waiting (rival patience 2, tank 160, counts of 30 games)", ws,
                to_md(ws, cols, {"mean_cost": "{:.0f}", "mean_turns": "{:.0f}", "slip": "{:.2f}", "waits_rival_adjacent_share": "{:.2f}"}))
         before_after(out)
     print(C.stamp())

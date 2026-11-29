@@ -1,6 +1,6 @@
 Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
-**SECONDARY outcome: ABSOLUTE budgets (win <= 1.25 x 418, draw <= 2.0 x 418), the Stage 4 definition, same games**
+**SECONDARY outcome: ABSOLUTE budgets (win <= 1.25 x 418, draw <= 2.0 x 418), the Part C definition, same games**
 
 | agent | slip | rival stay | n | baseline failed (fuel loss) | win | draw | loss | losses: fuel / limit / standoff / budget / other (games) |
 |---|---|---|---|---|---|---|---|---|

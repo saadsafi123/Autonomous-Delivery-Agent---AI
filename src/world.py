@@ -115,7 +115,7 @@ def run_benchmark(sizes=(34, 64, 128, 256, 512, 1024), repeats=15) -> "pd.DataFr
 
 
 def save_benchmark(df, out_dir: Path | None = None):
-    """Write report/tables/world_benchmark.{csv,md} and report/figures/world_benchmark.png.
+    """Write report/tables/A_world_benchmark.{csv,md} and report/figures/A_world_benchmark.png.
     Every file carries the group stamp."""
     import matplotlib
     matplotlib.use("Agg")
@@ -126,7 +126,7 @@ def save_benchmark(df, out_dir: Path | None = None):
     (out / "figures").mkdir(parents=True, exist_ok=True)
     s = C.stamp()
 
-    with open(out / "tables" / "world_benchmark.csv", "w", encoding="utf8", newline="") as f:
+    with open(out / "tables" / "A_world_benchmark.csv", "w", encoding="utf8", newline="") as f:
         f.write(f"# {s}\n")
         df.to_csv(f, index=False, float_format="%.4f")
     lines = [f"**{s}**", "", "Cost-map build time, median of repeated runs (IQR = spread), ms.", "",
@@ -135,7 +135,7 @@ def save_benchmark(df, out_dir: Path | None = None):
     for r in df.itertuples():
         lines.append(f"| {r.grid} | {r.cells} | {r.loop_ms_median:.3f} ({r.loop_ms_iqr:.3f}) | "
                      f"{r.vec_ms_median:.4f} ({r.vec_ms_iqr:.4f}) | {r.speedup_median:.0f}x | {r.speedup_range} |")
-    (out / "tables" / "world_benchmark.md").write_text("\n".join(lines) + "\n", encoding="utf8")
+    (out / "tables" / "A_world_benchmark.md").write_text("\n".join(lines) + "\n", encoding="utf8")
 
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4.6))
     blue, orange = "#0072B2", "#D55E00"           # colour-blind safe pair
@@ -155,7 +155,7 @@ def save_benchmark(df, out_dir: Path | None = None):
     fig.suptitle(f"Instance {C.INSTANCE.instance_id}: cost-map benchmark (34x34 is the real grid)", fontsize=11)
     fig.text(0.5, 0.01, s, ha="center", fontsize=8)
     fig.tight_layout(rect=(0, 0.04, 1, 0.95))
-    fig.savefig(out / "figures" / "world_benchmark.png", dpi=150)
+    fig.savefig(out / "figures" / "A_world_benchmark.png", dpi=150)
     plt.close(fig)
     return out
 

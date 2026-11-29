@@ -144,14 +144,14 @@ def real():
 
 
 @pytest.mark.slow
-def test_state_graph_size_matches_stage0(real):
+def test_state_graph_size_matches_twist_verification(real):
     _, g, hstar = real
-    assert len(g.states) == 239_919                       # same count as the Stage 0 flood
+    assert len(g.states) == 239_919                       # same count as the Part A flood
     assert hstar[0] == 418                                # backward Dijkstra agrees with UCS/A*
 
 
 def provably_consistent(flags):
-    """Consistency is proved (docs/heuristic.md) when the nearest-leg term is present, or when the MST
+    """Consistency is proved (docs/part_b_heuristic_proof.md) when the nearest-leg term is present, or when the MST
     term is absent. MST without the nearest leg is only admissible."""
     return flags.get("nearest", True) or not flags.get("mst", True)
 

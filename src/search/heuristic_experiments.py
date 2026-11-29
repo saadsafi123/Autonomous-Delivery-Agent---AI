@@ -1,4 +1,4 @@
-"""Stage-3 experiments.  `python -m src.search.stage3`
+"""Part B experiments.  `python -m src.search.heuristic_experiments`
 
   1. heuristic checks      exhaustive admissibility + consistency on the whole reachable state graph
   2. heuristic comparison  A* with our heuristic vs two baselines (and UCS), all three twists + fuel
@@ -51,7 +51,7 @@ def heuristic_checks(problem=None, n_cross=24):
         rep["heuristic"] = name
         rows.append(rep)
     # trust check: forward UCS from a sample of states (some near stations, some low on fuel)
-    rng = C.derived_rng("stage3:xcheck")
+    rng = C.derived_rng("stage3:xcheck")   # seed tag: renaming it would change which states are sampled
     fuel_twist = problem.stack.get("fuel_limit_with_charging_stations")
     stations = fuel_twist.stations if fuel_twist else frozenset()
     near = [i for i, s in enumerate(graph.states) if hstar[i] < float("inf") and 0 < hstar[i] <= 200
@@ -85,18 +85,7 @@ def heuristic_comparison(problem=None):
                      "status": r.status, "cost": r.cost, "moves": r.moves, "expanded": r.expanded,
                      "generated": r.generated, "search_s": r.runtime, "peak_mem_kb": r.peak_memory_kb,
                      "peak_stored": r.peak_stored})
-    ablation = []
-    for label, flags in (("nearest + MST + farthest (main)", {}), ("without farthest", {"farthest": False}),
-                         ("without MST", {"mst": False}), ("without nearest", {"nearest": False}),
-                         ("nearest only", {"mst": False, "farthest": False}),
-                         ("MST only", {"nearest": False, "farthest": False}),
-                         ("farthest only", {"nearest": False, "mst": False}),
-                         ("main + refuel", {"refuel": True})):
-        h = OwnHeuristic(problem, **flags)
-        r = astar(problem, h, **caps)
-        ablation.append({"variant": label, "h_at_start": h(problem.initial_state()), "cost": r.cost,
-                         "expanded": r.expanded, "search_s": r.runtime})
-    return pd.DataFrame(rows), pd.DataFrame(ablation)
+    return pd.DataFrame(rows)
 
 
 # ------------------------------------------------------------------ 3. weighted A*
@@ -174,12 +163,12 @@ def _num(spec):
     return lambda v: "-" if v is None or pd.isna(v) else format(v, spec)
 
 
-def save_tables(checks, xinfo, comp, ablation, weighted, skipped, memory, out=None):
+def save_tables(checks, xinfo, comp, weighted, skipped, memory, out=None):
     out = Path(out) if out else ROOT / "report"
     (out / "tables").mkdir(parents=True, exist_ok=True)
     s = C.stamp()
-    for name, frame in (("stage3_checks", checks), ("stage3_heuristics", comp), ("stage3_ablation_preview", ablation),
-                        ("stage3_weighted", weighted), ("stage3_memory", memory)):
+    for name, frame in (("B_heuristic_admissibility_checks", checks), ("B_heuristic_astar_runs", comp),
+                        ("B_weighted_astar_gap", weighted), ("B_ids_vs_astar_memory", memory)):
         with open(out / "tables" / f"{name}.csv", "w", encoding="utf8", newline="") as f:
             f.write(f"# {s}\n")
             frame.to_csv(f, index=False, float_format="%.4f")
@@ -198,9 +187,6 @@ def save_tables(checks, xinfo, comp, ablation, weighted, skipped, memory, out=No
                          "search_s", "peak_mem_kb", "peak_stored"],
                   {"precompute_s": _num(".3f"), "search_s": _num(".2f"), "peak_mem_kb": _num(",.0f"),
                    "expanded": _num(","), "generated": _num(","), "peak_stored": _num(","), "cost": _num("g")}))
-    L += ["", "Preview of the Stage 7 ablation (same A*, components switched off):", ""]
-    L.append(_tbl(ablation, ["variant", "h_at_start", "cost", "expanded", "search_s"],
-                  {"search_s": _num(".2f"), "expanded": _num(",")}))
     L += ["", "## 3. Weighted A* (f = g + w h) on real seeded scenarios", ""]
     L.append(_tbl(weighted, ["scenario", "weight", "optimal_cost", "cost", "gap_pct", "optimal_expanded", "expanded",
                              "nodes_saved_pct"],
@@ -214,7 +200,7 @@ def save_tables(checks, xinfo, comp, ablation, weighted, skipped, memory, out=No
     L.append(_tbl(memory, ["stops", "depth", "budget", "algorithm", "status_with_budget", "stored_needed", "cost", "moves",
                            "expanded", "time_s"],
                   {"expanded": _num(","), "time_s": _num(".3f"), "cost": _num("g"), "moves": _num(".0f")}))
-    (out / "tables" / "stage3_comparison.md").write_text("\n".join(L) + "\n", encoding="utf8")
+    (out / "tables" / "B_heuristic_comparison.md").write_text("\n".join(L) + "\n", encoding="utf8")
     return out
 
 
@@ -249,7 +235,7 @@ def save_figures(comp, weighted, memory, out=None):
     fig.suptitle(f"Instance {C.INSTANCE.instance_id}: A* heuristics, all three twists + fuel", fontsize=11)
     fig.text(0.5, 0.01, s, ha="center", fontsize=8)
     fig.tight_layout(rect=(0, 0.04, 1, 0.94))
-    fig.savefig(out / "figures" / "stage3_heuristics.png", dpi=150)
+    fig.savefig(out / "figures" / "B_heuristic_comparison.png", dpi=150)
     plt.close(fig)
 
     # ---- weighted A*
@@ -279,7 +265,7 @@ def save_figures(comp, weighted, memory, out=None):
                  fontsize=11)
     fig.text(0.5, 0.01, s, ha="center", fontsize=8)
     fig.tight_layout(rect=(0, 0.04, 1, 0.94))
-    fig.savefig(out / "figures" / "stage3_weighted.png", dpi=150)
+    fig.savefig(out / "figures" / "B_weighted_astar.png", dpi=150)
     plt.close(fig)
 
     # ---- memory budget
@@ -314,7 +300,7 @@ def save_figures(comp, weighted, memory, out=None):
     fig.suptitle("IDS (current-path check) vs A* and others, reduced problems, fuel rule off", fontsize=11)
     fig.text(0.5, 0.01, s, ha="center", fontsize=8)
     fig.tight_layout(rect=(0, 0.04, 1, 0.94))
-    fig.savefig(out / "figures" / "stage3_memory.png", dpi=150)
+    fig.savefig(out / "figures" / "B_ids_vs_astar_memory.png", dpi=150)
     plt.close(fig)
     return out
 
@@ -329,14 +315,13 @@ def main(argv=None):
     print(C.stamp())
     checks, xinfo = heuristic_checks(n_cross=4 if q else 24)
     print(checks.drop(columns=["heuristic"]).to_string(float_format=lambda x: f"{x:.3f}"), xinfo)
-    comp, ablation = heuristic_comparison()
+    comp = heuristic_comparison()
     print(comp.to_string(float_format=lambda x: f"{x:.3f}"))
-    print(ablation.to_string(float_format=lambda x: f"{x:.3f}"))
     weighted, skipped = weighted_experiment(WEIGHTS, scenario_configs()[:4] if q else None)
     print(weighted.to_string(float_format=lambda x: f"{x:.2f}"), skipped)
     memory = memory_experiment((4, 8) if q else MEMORY_DEPTHS)
     print(memory.to_string(float_format=lambda x: f"{x:.3f}"))
-    print("saved", save_tables(checks, xinfo, comp, ablation, weighted, skipped, memory, out), save_figures(comp, weighted, memory, out))
+    print("saved", save_tables(checks, xinfo, comp, weighted, skipped, memory, out), save_figures(comp, weighted, memory, out))
     print(C.stamp())
 
 

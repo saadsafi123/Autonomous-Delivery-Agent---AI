@@ -1,4 +1,4 @@
-"""Our own evaluation function for the window game (Part C).  Justification of every feature: docs/rival.md.
+"""Our own evaluation function for the window game (Part C).  Justification of every feature: docs/part_c_rival_game_rules.md.
 
 A leaf position is valued as a COST estimate (what the agent still expects to pay), and the game utility is
 its negative, so the agent is MAX (wants high utility = low cost) and the rival is MIN:

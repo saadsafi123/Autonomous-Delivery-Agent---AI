@@ -1,6 +1,6 @@
-"""Stage 4d: PAIRED outcome definition (primary) and the original absolute definition (secondary).
+"""Part C: PAIRED outcome definition (primary) and the original absolute definition (secondary).
 
-Why (Stage 4c finding): at slip 0.20 only 3 % of games fit B1 = 1.25 x 418 and 80 % fit B2 = 2 x 418 even with NO fuel limit and
+Why (Part C finding): at slip 0.20 only 3 % of games fit B1 = 1.25 x 418 and 80 % fit B2 = 2 x 418 even with NO fuel limit and
 NO rival, so absolute budgets mostly measure the slip, not the rival. The paired definition compares every game with ITS OWN
 baseline: the same seed, the same agent, the same slip stream, WITHOUT the rival.
 
@@ -10,9 +10,9 @@ baseline: the same seed, the same agent, the same slip stream, WITHOUT the rival
 
 If the paired baseline itself does not deliver (stranded without the rival) the game is a loss caused by fuel in BOTH definitions
 and is counted separately (`baseline_failed`). The absolute definition (win <= 1.25 x 418, draw <= 2 x 418) is computed from the same
-games. Loss causes use the Stage 4c categories: fuel, limit, standoff (waits >= 30 % of turns), budget, other.
+games. Loss causes use the Part C categories: fuel, limit, standoff (waits >= 30 % of turns), budget, other.
 
-  python -m src.game.paired [--quick]      (also run by python -m src.game.stage4)
+  python -m src.game.paired [--quick]      (also run by python -m src.game.game_experiments)
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ import pandas as pd
 
 from src import config as C
 from src.game.context import get_context
-from src.game.stage4 import _write, mean_ci, to_md, wilson
+from src.game.game_experiments import _write, mean_ci, to_md, wilson
 from src.sim import STANDOFF_SHARE, GameAgent, NaiveAgent, loss_cause, rival_start_for, run_episode
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,7 +43,7 @@ def paired_outcome(cfg, cost, delivered, base_cost, base_ok):
 
 
 def paired_cause(r, outcome, base_ok):
-    """Loss cause for a paired loss. A failed baseline counts as a fuel loss (specified); otherwise the Stage 4c rules."""
+    """Loss cause for a paired loss. A failed baseline counts as a fuel loss (specified); otherwise the Part C rules."""
     if outcome != "loss":
         return None
     if not base_ok or r.reason == "stranded":
@@ -179,15 +179,15 @@ def save_tables(df, h2h, fuel, out):
         d[f"{pre}_causes"] = _causes(df, pre)
     base = [("agent", "agent"), ("slip", "slip"), ("rival_max_stay", "rival stay"), ("n", "n"), ("baseline_failed", "baseline failed (fuel loss)")]
     cause_h = "losses: fuel / limit / standoff / budget / other (games)"
-    _write(out, "stage4d_paired", "PRIMARY outcome: PAIRED budgets (win <= 1.25 x, draw <= 2.0 x the same seed's no-rival cost), tank 160, "
+    _write(out, "C_paired_outcomes", "PRIMARY outcome: PAIRED budgets (win <= 1.25 x, draw <= 2.0 x the same seed's no-rival cost), tank 160, "
            "same 30 seeds for both agents; counts with 95% Wilson CI", d,
            to_md(d, base + [("p_win_txt", "win"), ("p_draw_txt", "draw"), ("p_loss_txt", "loss"), ("p_causes", cause_h),
                             ("mean_cost_ratio", "mean cost / baseline")], {"slip": "{:.2f}", "mean_cost_ratio": "{:.2f}"}))
-    _write(out, "stage4d_absolute", "SECONDARY outcome: ABSOLUTE budgets (win <= 1.25 x 418, draw <= 2.0 x 418), the Stage 4 definition, same games", d,
+    _write(out, "C_absolute_outcomes", "SECONDARY outcome: ABSOLUTE budgets (win <= 1.25 x 418, draw <= 2.0 x 418), the Part C definition, same games", d,
            to_md(d, base + [("a_win_txt", "win"), ("a_draw_txt", "draw"), ("a_loss_txt", "loss"), ("a_causes", cause_h)], {"slip": "{:.2f}"}))
-    _write(out, "stage4d_head_to_head", "Game agent vs naive follower, paired by seed (PAIRED outcome ranks win > draw > loss)", h2h,
+    _write(out, "C_game_vs_naive", "Game agent vs naive follower, paired by seed (PAIRED outcome ranks win > draw > loss)", h2h,
            to_md(h2h, [(c, c) for c in h2h.columns], {"slip": "{:.2f}"}))
-    _write(out, "stage4d_slip_fuel", "What a slip does (no fuel limit, no rival, all games deliver): extra fuel and cost per slip", fuel,
+    _write(out, "C_slip_fuel_cost", "What a slip does (no fuel limit, no rival, all games deliver): extra fuel and cost per slip", fuel,
            to_md(fuel, [(c, c) for c in fuel.columns], {c: "{:.1f}" for c in fuel.columns if c not in ("slip", "runs")} | {"delivered": "{:.2f}"}))
 
 
@@ -195,7 +195,7 @@ def save_figure(df, out):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from src.game.stage4 import _outcome_bars
+    from src.game.game_experiments import _outcome_bars
     (out / "figures").mkdir(parents=True, exist_ok=True)
     fig, axes = plt.subplots(2, 1, figsize=(12, 8))
     for ax, (name, _) in zip(axes, AGENTS):
@@ -206,7 +206,7 @@ def save_figure(df, out):
         ax.set_title(f"{name}: PAIRED outcome (vs the same seed without the rival), n = {int(d.n[0])}")
     fig.text(0.5, 0.005, C.stamp(), ha="center", fontsize=6)
     fig.tight_layout(rect=(0, 0.02, 1, 1))
-    fig.savefig(out / "figures" / "stage4d_paired.png", dpi=150)
+    fig.savefig(out / "figures" / "C_paired_outcomes.png", dpi=150)
     plt.close(fig)
 
 

@@ -25,20 +25,6 @@ States from which no delivery can be completed (not pruned by the stranded test)
 | own + refuel term | 0.110 | 304 | solved | 418 | 54 | 3,064 | 7,785 | 0.23 | 823 | 4,475 |
 
 
-Preview of the Stage 7 ablation (same A*, components switched off):
-
-| variant | h_at_start | cost | expanded | search_s |
-|---|---|---|---|---|
-| nearest + MST + farthest (main) | 304 | 418 | 4,355 | 0.37 |
-| without farthest | 304 | 418 | 4,355 | 0.26 |
-| without MST | 223 | 418 | 14,074 | 1.02 |
-| without nearest | 223 | 418 | 11,284 | 0.65 |
-| nearest only | 128 | 418 | 26,659 | 1.52 |
-| MST only | 176 | 418 | 17,062 | 0.85 |
-| farthest only | 223 | 418 | 14,074 | 0.98 |
-| main + refuel | 304 | 418 | 3,064 | 0.27 |
-
-
 ## 3. Weighted A* (f = g + w h) on real seeded scenarios
 
 | scenario | weight | optimal_cost | cost | gap_pct | optimal_expanded | expanded | nodes_saved_pct |

@@ -1,4 +1,4 @@
-"""Stage-2 comparison of all six algorithms.  `python -m src.search.compare`
+"""Part B comparison of all six algorithms.  `python -m src.search.compare`
 
 Two problems, always named in the output:
   FULL     3 stops + all three twists + fuel   (the real instance)
@@ -6,8 +6,8 @@ Two problems, always named in the output:
 ONE cap setting is used for every algorithm; a run that hits it is reported as
 "did not finish within cap", the cap is never tuned per algorithm.
 
-Writes report/tables/stage2_comparison.{csv,md}, stage2_scaling.{csv,md} and
-report/figures/stage2_comparison.png, stage2_ids_scaling.png, all carrying the group stamp.
+Writes report/tables/B_algorithm_comparison.{csv,md}, B_ids_scaling.{csv,md} and
+report/figures/B_algorithm_comparison.png, B_ids_scaling.png, all carrying the group stamp.
 """
 from __future__ import annotations
 
@@ -112,13 +112,13 @@ def save_tables(df, scaling, out=None):
     out = Path(out) if out else ROOT / "report"
     (out / "tables").mkdir(parents=True, exist_ok=True)
     s = C.stamp()
-    for name, frame in (("stage2_comparison", df), ("stage2_scaling", scaling)):
+    for name, frame in (("B_algorithm_comparison", df), ("B_ids_scaling", scaling)):
         with open(out / "tables" / f"{name}.csv", "w", encoding="utf8", newline="") as f:
             f.write(f"# {s}\n")
             frame.to_csv(f, index=False, float_format="%.4f")
     L = [f"**{s}**", "", f"Instance {C.INSTANCE.instance_id}. One cap for every algorithm: {CAP_NODES:,} node expansions "
          f"or {CAP_SECONDS:.0f} s. Placeholder heuristic for A*/Greedy: 5 x Manhattan distance to the farthest "
-         "undelivered stop (Stage 3 replaces it). Peak memory = tracemalloc peak of a second identical run.", ""]
+         "undelivered stop (Part B replaces it). Peak memory = tracemalloc peak of a second identical run.", ""]
     for prob, g in df.groupby("problem", sort=False):
         L += [f"### {prob}", "",
               "| algorithm | status | cost | gap vs UCS | moves | expanded | generated | time (s) | peak mem (KB) | peak stored | note |",
@@ -136,7 +136,7 @@ def save_tables(df, scaling, out=None):
         status = "did not finish (cap)" if r.status in ("cap_nodes", "cap_time") else r.status
         L.append(f"| {r.moves_to_stop} | {r.algorithm} | {status} | {_fmt(r.cost, 'g')} | {_fmt(r.moves, '.0f')} | "
                  f"{r.expanded:,} | {r.time_s:.3f} | {_fmt(r.peak_mem_kb, ',.0f')} | {r.peak_stored_nodes:,} |")
-    (out / "tables" / "stage2_comparison.md").write_text("\n".join(L) + "\n", encoding="utf8")
+    (out / "tables" / "B_algorithm_comparison.md").write_text("\n".join(L) + "\n", encoding="utf8")
     return out
 
 
@@ -184,7 +184,7 @@ def save_figures(df, scaling, out=None):
                  "(orange = did not finish within cap; dashed = optimal cost)", fontsize=11)
     fig.text(0.5, 0.005, s, ha="center", fontsize=8)
     fig.tight_layout(rect=(0, 0.02, 1, 0.96))
-    fig.savefig(out / "figures" / "stage2_comparison.png", dpi=150)
+    fig.savefig(out / "figures" / "B_algorithm_comparison.png", dpi=150)
     plt.close(fig)
 
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4.6))
@@ -204,7 +204,7 @@ def save_figures(df, scaling, out=None):
     fig.suptitle("Reduced problems (1 stop, fuel rule off): IDS vs BFS, UCS, A*", fontsize=11)
     fig.text(0.5, 0.01, s, ha="center", fontsize=8)
     fig.tight_layout(rect=(0, 0.04, 1, 0.95))
-    fig.savefig(out / "figures" / "stage2_ids_scaling.png", dpi=150)
+    fig.savefig(out / "figures" / "B_ids_scaling.png", dpi=150)
     plt.close(fig)
     return out
 

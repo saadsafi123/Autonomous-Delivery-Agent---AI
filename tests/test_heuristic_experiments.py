@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src import config as C
 from src.heuristics import OwnHeuristic, baseline_farthest
-from src.search import stage3 as S
+from src.search import heuristic_experiments as S
 from src.search.astar import astar
 from src.search.bfs import bfs
 from src.search.dfs_dls import dls
@@ -99,20 +99,19 @@ def test_from_state_starts_the_search_elsewhere():
 def small():
     q = reduced_problem(n_moves=6, n_stops=2)
     checks, xinfo = S.heuristic_checks(q, n_cross=6)
-    comp, ablation = S.heuristic_comparison(q)
+    comp = S.heuristic_comparison(q)
     sc = [("tiny scenario", reduced_config(n_moves=6, n_stops=2))]
     weighted, skipped = S.weighted_experiment(weights=(1.5, 3), scenarios=sc)
     memory = S.memory_experiment(depths=(4, 8))
-    return checks, xinfo, comp, ablation, weighted, skipped, memory
+    return checks, xinfo, comp, weighted, skipped, memory
 
 
 def test_small_checks_and_comparison_are_consistent(small):
-    checks, xinfo, comp, ablation, weighted, _, _ = small
+    checks, xinfo, comp, weighted, _, _ = small
     assert (checks["admissibility_violations"] == 0).all() and (checks["consistency_violations"] == 0).all()
     assert xinfo["cross_check_disagreements"] == 0
     assert comp["cost"].nunique() == 1 and comp["status"].eq("solved").all()    # every heuristic is optimal
     assert (comp["precompute_s"] >= 0).all() and comp.loc[comp["heuristic"].str.startswith("own"), "precompute_s"].gt(0).all()
-    assert len(ablation) == 8
     assert (weighted["cost"] >= weighted["optimal_cost"]).all()
 
 
@@ -124,7 +123,7 @@ def test_memory_table_columns_and_budget(small):
     assert (memory["budget"] == memory["depth"].map(S.memory_budget)).all()
 
 
-def test_stage3_tables_and_figures_carry_the_stamp(small, tmp_path, monkeypatch):
+def test_heuristic_tables_and_figures_carry_the_stamp(small, tmp_path, monkeypatch):
     import matplotlib.figure as mf
     texts, orig = [], mf.Figure.savefig
 
@@ -133,15 +132,15 @@ def test_stage3_tables_and_figures_carry_the_stamp(small, tmp_path, monkeypatch)
         return orig(self, *a, **k)
 
     monkeypatch.setattr(mf.Figure, "savefig", spy)
-    checks, xinfo, comp, ablation, weighted, skipped, memory = small
-    S.save_tables(checks, xinfo, comp, ablation, weighted, skipped, memory, tmp_path)
+    checks, xinfo, comp, weighted, skipped, memory = small
+    S.save_tables(checks, xinfo, comp, weighted, skipped, memory, tmp_path)
     S.save_figures(comp, weighted, memory, tmp_path)
     s = C.stamp()
-    for name in ("stage3_comparison.md", "stage3_checks.csv", "stage3_heuristics.csv", "stage3_weighted.csv",
-                 "stage3_memory.csv", "stage3_ablation_preview.csv"):
+    for name in ("B_heuristic_comparison.md", "B_heuristic_admissibility_checks.csv", "B_heuristic_astar_runs.csv", "B_weighted_astar_gap.csv",
+                 "B_ids_vs_astar_memory.csv"):
         assert s in (tmp_path / "tables" / name).read_text(encoding="utf8"), name
     assert texts.count(s) == 3
-    for name in ("stage3_heuristics.png", "stage3_weighted.png", "stage3_memory.png"):
+    for name in ("B_heuristic_comparison.png", "B_weighted_astar.png", "B_ids_vs_astar_memory.png"):
         assert (tmp_path / "figures" / name).stat().st_size > 5000
 
 

@@ -19,7 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 from src import config as C
-from src.game.stage4 import _write, to_md
+from src.game.game_experiments import _write, to_md
 from src.llm.agent import run_request
 from src.llm.evaluate import evaluate_run, summarise_evals
 from src.llm.keypool import KeyPool, LLMError, ModelPool, model_list_from_env, redact
@@ -89,7 +89,7 @@ def save_main(requests, evals, out, model_label):
             ("llm_tool_calls", "LLM tool calls"), ("rejections", "validator rejections"), ("direct_status", "direct result"),
             ("direct_cost", "direct cost"), ("direct_tool_calls", "direct tool calls"), ("problems", "problems found")]
     md = to_md(summ, [(c, c) for c in summ.columns]) + "\n" + to_md(df, cols, {"gap_pct": "{:.1f}", "llm_cost": "{:.0f}", "direct_cost": "{:.0f}"})
-    _write(out, "stage5_main", f"Part D MAIN table: LLM dispatcher vs the direct planner, {n} requests, primary model {model_label}, validator ON", df, md)
+    _write(out, "D_llm_requests", f"Part D MAIN table: LLM dispatcher vs the direct planner, {n} requests, primary model {model_label}, validator ON", df, md)
     return df, s
 
 
@@ -121,7 +121,7 @@ def save_validator(on, off, out, model_label):
           f"broken by it (pass OFF, fail ON): **{broke}**\n\n" + to_md(summ, [(c, c) for c in summ.columns]) + "\n" +
           (to_md(types, [(c, c) for c in types.columns]) + "\n" if len(types) else "(no instance-check issue occurred in this run)\n\n") +
           to_md(cmp, [(c, c) for c in cmp.columns]))
-    _write(out, "stage5_validator", "Validator ablation: the same 20 requests with and without the validation layer", summ, md)
+    _write(out, "D_validator_on_vs_off", "Validator ablation: the same 20 requests with and without the validation layer", summ, md)
     return fixed, broke
 
 
@@ -139,7 +139,7 @@ def save_models(per_model, out):
                      "invented-arg runs": s["invented_arg_runs"], "ignored runs": s["ignored_runs"],
                      **{f"d{d}": f"{a}/{b}" for d, (a, b) in by_d.items()}})
     df = pd.DataFrame(rows).fillna("")
-    _write(out, "stage5_models", "BONUS: the same 20 requests per model (each model alone, validator ON)", df, to_md(df, [(c, c) for c in df.columns]))
+    _write(out, "D_llm_models", "BONUS: the same 20 requests per model (each model alone, validator ON)", df, to_md(df, [(c, c) for c in df.columns]))
     return df
 
 
@@ -165,7 +165,7 @@ def save_failures(requests, evals_on, evals_off, out, model_label):
             lines.append("No problems found.")
         lines.append("")
     (out / "tables").mkdir(parents=True, exist_ok=True)
-    (out / "tables" / "stage5_failures.md").write_text("\n".join(lines), encoding="utf-8")
+    (out / "tables" / "D_llm_failures.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 def _obs_short(obs, n=600):
@@ -221,7 +221,7 @@ def save_figure(on, off, requests, out, model_label):
     fig.suptitle("Part D: LLM dispatcher vs direct planner")
     fig.text(0.5, 0.005, C.stamp(), ha="center", fontsize=6)
     fig.tight_layout(rect=(0, 0.03, 1, 0.95))
-    fig.savefig(out / "figures" / "stage5_llm.png", dpi=150)
+    fig.savefig(out / "figures" / "D_llm_requests.png", dpi=150)
     plt.close(fig)
 
 

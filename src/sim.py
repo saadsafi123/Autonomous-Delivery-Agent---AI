@@ -1,4 +1,4 @@
-"""Stochastic simulator for full episodes (Part C): slips, the blocker rival, fuel, replanning.  See docs/rival.md.
+"""Stochastic simulator for full episodes (Part C): slips, the blocker rival, fuel, replanning.  See docs/part_c_rival_game_rules.md.
 
 Turn order: agent moves, then the rival moves. One move = one turn for each.
 
@@ -205,7 +205,7 @@ class GameAgent(PlanAgent):
         super().on_slip(world)
         self.best_d = float("inf")        # a slip moves us off the route: progress is measured from the new cell
 
-    # ---- standoff handling (Stage 4c) ----
+    # ---- standoff handling (Part C) ----
     def _fuel_ok(self, world, wp, d):
         """After a detour of cost d we must still be able to reach a station from the waypoint (as the plan assumed)."""
         if world.fuel is None:
@@ -341,7 +341,7 @@ STANDOFF_SHARE = 0.30       # a loss with at least this share of the turns spent
 
 
 def loss_cause(r):
-    """Why a game was lost (None if it was not). Categories fixed before the Stage 4c data, checked in this order:
+    """Why a game was lost (None if it was not). Categories fixed before the Part C data, checked in this order:
     fuel     = stranded: the tank cannot reach any station or undelivered stop
     limit    = the hard turn limit Config.max_turns was hit (reason "timeout")
     standoff = waiting turns >= STANDOFF_SHARE of all turns (the agent mostly stood still)

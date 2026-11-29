@@ -109,7 +109,7 @@ def figure(df, out, title):
         ax.set_xlabel(lab, fontsize=8)
         ax.invert_yaxis()
     fig.suptitle(title, fontsize=9)
-    save_fig(fig, out, "stage7_partb_scenarios.png")
+    save_fig(fig, out, "E_scenario_experiments.png")
 
 
 def main(argv=None):
@@ -126,18 +126,18 @@ def main(argv=None):
     scs = make_scenarios(n)
     discards = sum(s.discarded for s in scs)
     print(f"scenarios built: {n}, candidates discarded {discards}  ({time.perf_counter() - t0:.0f} s)", flush=True)
-    save_table(out, "stage7_scenarios", f"The {n} scenarios (scenario 0 = assigned instance; {discards} infeasible candidates discarded)", summary_frame(scs))
+    save_table(out, "E_scenarios", f"The {n} scenarios (scenario 0 = assigned instance; {discards} infeasible candidates discarded)", summary_frame(scs))
     rows = []
     for s in scs:
         rows += run_scenario(s, caps)
         print(f"  scenario {s.index:2d} ({s.n_stops} stops) done, {time.perf_counter() - t0:.0f} s", flush=True)
     df = pd.DataFrame(rows)
-    save_table(out, "stage7_partb_runs", "Part B: every run (scenario x algorithm)", df)
+    save_table(out, "E_scenario_experiments_runs", "Part B: every run (scenario x algorithm)", df)
     agg = aggregate(df)
     note = (f"{n} scenarios, {discards} infeasible candidates discarded. Mean ± 95% CI (normal, 1.96 s/sqrt(n)) over runs that finished within the caps "
             f"({caps['max_nodes']} expansions / {caps['max_seconds']:g} s); a run that hit a cap is 'did not finish within cap' and is counted in DNF, "
             f"not averaged. Gap = (cost - optimum)/optimum, optimum = the cost all finished admissible algorithms (UCS and the four A* variants) agree on; a scenario where none finished has no gap.")
-    save_table(out, "stage7_partb", "Part B over scenarios: mean ± 95% CI", agg, note)
+    save_table(out, "E_scenario_experiments", "Part B over scenarios: mean ± 95% CI", agg, note)
     figure(df, out, f"Part B: {n} scenarios, mean ± 95% CI (finished runs only)")
     print(md_table(agg))
     print(f"done in {time.perf_counter() - t0:.0f} s; tables/figures in {out}")
