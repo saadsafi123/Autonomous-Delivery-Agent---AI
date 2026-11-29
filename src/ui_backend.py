@@ -295,14 +295,20 @@ def draw_fuel(problem, path, capacity, title="Fuel along the route"):
 
 
 def draw_bars(rows, title="Nodes expanded per algorithm (log scale)"):
-    names = [r["algorithm"] for r in rows]
-    vals = [max(1, r["nodes expanded"]) for r in rows]
-    cols = ["#2a9d8f" if r["status"] == "solved" else "#e76f51" for r in rows]
-    fig, ax = plt.subplots(figsize=(8, 3.4))
-    ax.bar(names, vals, color=cols)
-    ax.set_yscale("log")
-    ax.set_ylabel("nodes expanded")
-    ax.set_title(title + "   (red = did not finish)", fontsize=10)
+    # horizontal bars: long names such as "A* [own (nearest + MST, max farthest)]" stay readable, one row per run
+    names = [r["algorithm"] for r in rows][::-1]
+    rows_r = rows[::-1]
+    vals = [max(1, r["nodes expanded"]) for r in rows_r]
+    cols = ["#2a9d8f" if r["status"] == "solved" else "#e76f51" for r in rows_r]
+    fig, ax = plt.subplots(figsize=(8, max(2.6, 0.45 * len(rows) + 1.4)))
+    ax.barh(names, vals, color=cols)
+    ax.set_xscale("log")
+    ax.set_xlabel("nodes expanded (log scale)")
+    ax.tick_params(axis="y", labelsize=8)
+    for y, (v, r) in enumerate(zip(vals, rows_r)):             # the value at the end of each bar
+        ax.text(v * 1.08, y, f"{v:,}" + ("" if r["status"] == "solved" else "  (capped)"), va="center", fontsize=7)
+    ax.set_xlim(right=max(vals) * 8)
+    ax.set_title(title.replace(" (log scale)", "") + "   (red = did not finish)", fontsize=10)
     fig.text(0.5, 0.005, C.stamp(), ha="center", fontsize=7)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     return fig

@@ -25,8 +25,9 @@ from src import results_index as RI                    # noqa: E402
 st.set_page_config(page_title="CS-370 OEL: Autonomous Delivery Agent", layout="wide")
 
 TAB_PLAN, TAB_PLAY, TAB_COMPARE, TAB_LLM, TAB_RESULTS = (
-    "Route planning", "Play vs rival", "Algorithm comparison", "LLM dispatcher", "A–E · Saved results")
-TAB_NAMES = [TAB_PLAN, TAB_PLAY, TAB_COMPARE, TAB_LLM, TAB_RESULTS]
+    "Route planning", "Play vs rival", "Algorithm comparison", "LLM dispatcher", "Saved results")
+TAB_ABOUT = "About"
+TAB_NAMES = [TAB_PLAN, TAB_PLAY, TAB_COMPARE, TAB_LLM, TAB_RESULTS, TAB_ABOUT]
 AGENTS = {"game agent (Alpha-Beta)": "game", "naive plan follower": "naive"}
 
 
@@ -177,21 +178,26 @@ def tab_play(cfg, ctx, p):
     c0, c1, c2 = st.columns([2, 2, 3])
     agent_name = c0.selectbox("Agent", list(AGENTS), key="agent")
     with_rival = c1.checkbox("Rival present", key="with_rival")
-    c2.caption("The whole episode is simulated once (slips and the rival are seeded by the game number); the buttons step through it.")
+    c2.caption("The whole episode is simulated once (slips and the rival are seeded by the game number: change it in the sidebar for a different game); "
+               "the buttons step through it.")
     key = (cfg, agent_name, p["seed"], with_rival)
     if st.session_state.get("play_key") != key:
         st.session_state["play_key"], st.session_state["play_idx"] = key, 0
     res, rival0, secs = episode_cached(cfg, AGENTS[agent_name], p["seed"], with_rival)
     log = res.trace
     n = len(log)
-    b1, b2, b3, b4 = st.columns([1, 1, 1, 3])
-    if b1.button("Next step", key="next"):
+    b1, b2, b3, b4, b5 = st.columns([1, 1, 1, 1, 3])
+    if b1.button("Next step", key="next", help="Advance one turn"):
         st.session_state["play_idx"] = min(n, st.session_state["play_idx"] + 1)
-    if b3.button("Reset", key="rewind"):
+    if b3.button("Last turn", key="last", help="Jump to the end and show the outcome"):
+        st.session_state["play_idx"] = n
+    if b4.button("Reset", key="rewind", help="Back to turn 0"):
         st.session_state["play_idx"] = 0
-    speed = b4.slider("Play speed (steps per second)", 1, 10, 4, key="speed")
+    speed = b5.slider("Autoplay speed (turns per second)", 1, 10, 4, key="speed",
+                      help="Only used by the Play button: the pause between two turns is 1/speed seconds. Next step ignores it.")
     left, right = st.columns([3, 2])
-    fig_slot, info_slot = left.empty(), right.container()
+    # empty() holds ONE element and replaces it on every frame; a plain container() would keep appending
+    fig_slot, info_slot = left.empty(), right.empty()
 
     def frame(i):
         pos = cfg.start if i == 0 else log[i - 1][0]
@@ -206,7 +212,7 @@ def tab_play(cfg, ctx, p):
         wp = log[i - 1][7] if i else None
         with fig_slot.container():
             show_png(grid_png(U.structural(cfg), None, pos, rival, tuple(trail), wp, f"Turn {i} of {n}"))
-        with info_slot:
+        with info_slot.container():
             m = st.columns(3)
             m[0].metric("Turn", i)
             m[1].metric("Cost so far", f"{cost:g}")
@@ -222,6 +228,11 @@ def tab_play(cfg, ctx, p):
                 (st.success if res.outcome == "win" else st.warning if res.outcome == "draw" else st.error)(
                     f"Outcome: {label} ({res.reason}); cost {res.cost:g}, {res.turns} turns, {res.slips} slips, {res.replans} replans, "
                     f"best slip-free cost {ctx.optimal_cost:g}")
+                b1_cap, b2_cap = cfg.b1_factor * ctx.optimal_cost, cfg.b2_factor * ctx.optimal_cost
+                st.caption(f"How the result is decided: WIN = all stops delivered at cost <= {cfg.b1_factor:g} x {ctx.optimal_cost:g} = {b1_cap:g}; "
+                           f"DRAW = delivered at cost <= {cfg.b2_factor:g} x = {b2_cap:g}; otherwise LOSS (stranded without fuel, over budget, or out of turns). "
+                           f"This game: cost {res.cost:g}, {res.slips} slips. Every slip adds extra moves, so at slip 0.20 a win is rare "
+                           "(try slip 0.0 or 0.05 in the sidebar; untick Rival present to see the effect of the rival alone).")
             else:
                 st.info("Episode running ... outcome appears after the last turn.")
             st.caption(f"Episode computed in {secs:.1f} s. Slip probability {cfg.slip_probability:g}; rival {cfg.rival_type} depth {cfg.rival_depth}, max stay {cfg.rival_max_stay}.")
@@ -359,6 +370,12 @@ def tab_report():
 def overview():
     """First screen: the four names and CMS IDs, the instance facts, and one line per tab (text only, no new logic)."""
     banner()
+    st.caption(f"Instance {C.INSTANCE.instance_id}: {C.INSTANCE.adversary} rival, slip {C.INSTANCE.slip_probability}. "
+               "Change any setting in the sidebar and every tab reruns. The About tab explains the instance and each tab.")
+
+
+def about():
+    """The longer intro (instance facts and one line per tab), moved off the first screen into its own tab."""
     inst, cfg0 = C.INSTANCE, C.DEFAULT
     stops = ", ".join(f"({r}, {c})" for r, c in inst.stops)
     costs = ", ".join(f"{k} {v}" for k, v in inst.terrain_cost.items())
@@ -376,7 +393,8 @@ def overview():
         f"- **{TAB_PLAY}** (Part C): one stochastic episode with slips, replanning and the rival, played turn by turn.\n"
         f"- **{TAB_COMPARE}** (Part B): BFS, DLS, IDS, UCS, Greedy, A* and weighted A* side by side on nodes, time, memory and cost.\n"
         f"- **{TAB_LLM}** (Part D): the 20 natural-language requests answered by the LLM agent (replayed from the saved cache), with its Thought/Action/Observation trace.\n"
-        f"- **{TAB_RESULTS}**: every saved table and figure of the report, grouped by Part A to E.")
+        f"- **{TAB_RESULTS}**: every saved table and figure of the report, grouped by Part A to E.\n"
+        f"- **{TAB_ABOUT}**: this page.")
 
 
 # ------------------------------------------------------------------ main
@@ -394,6 +412,9 @@ def main():
         with tab:
             if name == TAB_RESULTS:
                 tab_report()
+                continue
+            if name == TAB_ABOUT:
+                about()
                 continue
             if problems:
                 st.error("Cannot run with these settings: " + " ".join(problems))

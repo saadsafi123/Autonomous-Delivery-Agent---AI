@@ -127,7 +127,7 @@ Part D: LLM dispatcher (Part D)  (docs/part_d_llm_agent.md, docs/part_d_llm_disp
 
 
 Part E: Streamlit UI (docs/part_e_ui_explained.md, README "Running the UI"). `streamlit run app/streamlit_app.py`. Files: app/streamlit_app.py (widgets, caches, 5 tabs
-Route planning / Play vs rival / Algorithm comparison / LLM dispatcher / A–E · Saved results, the stamp is shown ONCE in a banner above the tabs (overview()); figures keep it inside the image) and src/ui_backend.py (no streamlit: make_config, param_problems, structural() cache key,
+Route planning / Play vs rival / Algorithm comparison / LLM dispatcher / Saved results / About, the stamp is shown ONCE in a banner above the tabs (overview()); figures keep it inside the image) and src/ui_backend.py (no streamlit: make_config, param_problems, structural() cache key,
 get_context_safe -> message for infeasible settings, run_algorithm with caps, fuel_profile, draw_grid/draw_fuel/draw_bars with stamp). streamlit installed in .venv.
 Decisions: slip/rival changes reuse world + plan (structural key); Play plays one seeded episode then steps through the trace; LLM replay uses default config (cache key contains the
 system prompt); live checkbox only if keys exist (count only); figures cached as PNG bytes. Measured: A* 418 in ~1 s, UCS ~5 s, UI rerun ~4 s uncached; first world build ~8 s;

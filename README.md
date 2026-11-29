@@ -85,7 +85,7 @@ fragile stop, rival type, rival depth, rival max stay, seed / game number.
 
 **Tabs:** *Route planning* (34x34 map with terrain, one-way arrows, stations, depot, numbered stops, the planned route; metrics table; fuel-over-route chart; "did not finish within cap" for a capped run),
 *Play vs rival* (one seeded episode with slips and the rival, then a step-through of the trace), *Algorithm comparison* (all algorithms side by side), *LLM dispatcher* (replay of the cached runs; a live run only if keys exist),
-*A–E · Saved results* (every saved table and figure, grouped by Part A to E with readable titles). Measured: A* plan about 1 s, UCS about 5 s, a UI rerun about 4 s uncached; the first world build is about 8 s.
+*Saved results* (every saved table and figure, grouped by Part A to E with readable titles) and *About* (the instance facts and one line per tab). Measured: A* plan about 1 s, UCS about 5 s, a UI rerun about 4 s uncached; the first world build is about 8 s.
 
 ## 6. What needs API keys
 

@@ -11,7 +11,7 @@ from src import config as C
 from src import ui_backend as U
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
-TABS = ["Route planning", "Play vs rival", "Algorithm comparison", "LLM dispatcher", "A–E · Saved results"]
+TABS = ["Route planning", "Play vs rival", "Algorithm comparison", "LLM dispatcher", "Saved results", "About"]
 
 
 # ---------------------------------------------------------------- backend (no streamlit)
@@ -132,6 +132,29 @@ def test_play_tab_steps_through_the_episode(at):
     assert any(m.label == "Turn" and m.value == "1" for m in at.tabs[1].metric)
     at.tabs[1].button(key="rewind").click().run()
     assert any(m.label == "Turn" and m.value == "0" for m in at.tabs[1].metric)
+
+
+def test_play_panel_is_replaced_not_stacked_and_explains_the_outcome(at):
+    """Autoplay must update ONE set of numbers (empty slot), not append a new set per turn; the end shows how the result is decided."""
+    at.tabs[1].slider(key="speed").set_value(10)
+    at.tabs[1].button(key="last").click().run()
+    assert not at.exception
+    assert sum(1 for m in at.tabs[1].metric if m.label == "Turn") == 1
+    assert any("How the result is decided" in c.value for c in at.tabs[1].caption)
+    at.tabs[1].button(key="rewind").click().run()
+    at.tabs[1].button(key="play").click().run()                  # autoplay through the whole episode
+    assert not at.exception
+    assert sum(1 for m in at.tabs[1].metric if m.label == "Turn") == 1
+    assert sum(1 for m in at.tabs[1].metric if m.label == "Slips so far") == 1
+    at.tabs[1].button(key="rewind").click().run()
+
+
+def test_about_tab_holds_the_instance_text_and_the_first_screen_is_short(at):
+    about = " ".join(m.value for m in at.tabs[5].markdown)
+    assert C.INSTANCE.instance_id in about and "fragile cargo" in about
+    assert len(at.tabs) == 6 and at.tabs[5].label == "About"
+    top = [m.value for m in at.markdown if not any(m is x for t in at.tabs for x in t.markdown)]
+    assert not any(C.INSTANCE.instance_id in v for v in top if "Assigned instance" in v)
 
 
 def test_llm_tab_replays_a_recorded_request_without_network(at):

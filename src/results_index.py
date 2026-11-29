@@ -1,6 +1,6 @@
 """Index of the saved results (report/tables, report/figures), grouped by Part A to E with readable titles.
 
-Pure data (no streamlit), used by the UI tab "A-E · Saved results" and checked by tests/test_ui.py.
+Pure data (no streamlit), used by the UI tab "Saved results" and checked by tests/test_ui.py.
 Each entry: (part, readable title, file stem). Tables are report/tables/<stem>.md (+ .csv), figures report/figures/<stem>.png.
 """
 from __future__ import annotations

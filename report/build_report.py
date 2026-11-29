@@ -355,7 +355,7 @@ def crop_screenshot() -> Path:
     src = ROOT / "report" / "screenshots" / "ui_plan.png"
     dst = OUT_DIR / "ui_plan_cropped.png"
     im = Image.open(src)
-    im.crop((370, 605, 1430, 1490)).save(dst)
+    im.crop((370, 340, 1430, 1215)).save(dst)
     return dst
 
 
@@ -693,7 +693,7 @@ def build() -> Report:
 
     # ================= VII. UI and reproducibility =================
     R.h1("UI and Reproducibility")
-    R.p("The Streamlit interface (<c>streamlit run app/streamlit_app.py</c>) has five tabs: Route planning, Play vs rival (one seeded episode, stepped), Algorithm comparison, LLM dispatcher (cached replay) and Saved results (tables and figures grouped by Part A to E), under a first screen with the names, the instance facts and a line per tab. "
+    R.p("The Streamlit interface (<c>streamlit run app/streamlit_app.py</c>) has six tabs: Route planning, Play vs rival (one seeded episode, stepped or autoplayed, with the outcome rules shown), Algorithm comparison, LLM dispatcher (cached replay), Saved results (tables and figures grouped by Part A to E) and About (the instance facts and a line per tab), under the names banner. "
         "Sliders and checkboxes for slip, stops, twist flags, fuel capacity, rival depth and patience feed one configuration object; changes to slip or rival reuse the cached plan. "
         "The group stamp is shown on every screen, and infeasible settings produce a message instead of a route (Fig. " + str(R.fn + 1) + ").")
     R.figure(crop_screenshot(), "Screenshot of the Route planning tab: A* route, metrics and fuel profile on the assigned instance")
