@@ -243,7 +243,12 @@ def main(argv=None):
                 ("waits_rival_adjacent_share", "waits next to rival")]
         _write(out, "C_wait_cost_study", "SENSITIVITY: price of waiting (rival patience 2, tank 160, counts of 30 games)", ws,
                to_md(ws, cols, {"mean_cost": "{:.0f}", "mean_turns": "{:.0f}", "slip": "{:.2f}", "waits_rival_adjacent_share": "{:.2f}"}))
-        before_after(out)
+        if a.quick:
+            # the before / after table compares the 16 full-grid cells with the saved 'before the fixes' run (old code, kept in
+            # report/tables); the quick grid has fewer cells and no 'before' file, so it is only built in full mode
+            print("quick mode: before/after table skipped (full mode builds it from the saved 'before' run)")
+        else:
+            before_after(out)
     print(C.stamp())
 
 
