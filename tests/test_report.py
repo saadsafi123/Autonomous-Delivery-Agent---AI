@@ -19,5 +19,6 @@ def test_report_builds_and_is_stamped(tmp_path):
     notes = [p.text for p in doc.paragraphs if p.text.startswith(("Instance facts", "Baselines are", "One cap"))]
     assert notes and all(b.STAMP in t for t in notes)
     body = "\n".join(p.text for p in doc.paragraphs)
-    assert "Team Contributions".lower() in body.lower() and "PLACEHOLDER" in body
+    assert "Team Contributions".lower() in body.lower() and "PLACEHOLDER" not in body
+    assert all(cms in body.split("Team Contributions", 1)[1] for _, cms in b.MEMBERS)
     assert "None" not in body and "{i}" not in body

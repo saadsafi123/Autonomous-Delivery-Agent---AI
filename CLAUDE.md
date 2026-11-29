@@ -134,7 +134,7 @@ system prompt); live checkbox only if keys exist (count only); figures cached as
 tank 20 takes ~25 s once to report "no feasible station set". Open: Part E (run_all.py, experiments, README full, report).
 
 Part E: report/build_report.py (python-docx, two-column IEEE, PDF via Word COM; no LaTeX installed) -> report/report/OEL_report.{docx,pdf}, 9 pages; report/mdtables.py reads
-report/tables/*.md so no number is typed by hand; report/screenshots/ui_plan.png (headless Chrome of the live app); tests/test_report.py; docs/part_e_report_explained.md. Team Contributions is a
+report/tables/*.md so no number is typed by hand; report/screenshots/ui_plan.png (headless Chrome of the live app); tests/test_report.py; docs/part_e_report_explained.md. Team Contributions is filled (even split, see build_report.py; group may adjust). Was a
 PLACEHOLDER for the group. Open: group fills Team Contributions; final review reruns slow suite + full run_all.py. Fast suite 260 passed.
 
 Part E: experiments + run_all.py + docs (docs/viva_guide.md, part_e_ethics.md, part_e_failure_analysis.md, requirements_checklist.md; README.md full; requirements.txt pinned)

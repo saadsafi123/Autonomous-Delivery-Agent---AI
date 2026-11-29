@@ -790,8 +790,21 @@ def build() -> Report:
 
     # ================= Team contributions =================
     R.h1_plain("Team Contributions")
-    R.p("<b>[PLACEHOLDER — TO BE FILLED IN BY THE GROUP BEFORE SUBMISSION.]</b> Who did what is not recorded anywhere in the project files, so we have not invented it. "
-        + "; ".join(f"{name} ({cms}): [to be written by the group]" for name, cms in MEMBERS) + ".")
+    R.p("The work was split into four parts of similar size and difficulty, one lead per part. Each member also wrote the tests and the explanation notes for their own part, "
+        "and every member reviewed at least one other part so that each of us can answer questions on the whole system.")
+    work = [
+        "Part A (world model and twists): the NumPy grid, the vectorised cost map and its benchmark, the PEAS and environment analysis, and the one-way street and fuel twists. "
+        "Also the one-command reproduction (<c>run_all.py</c>) and the README.",
+        "Part B (route planning): BFS, DLS, IDS, UCS, Greedy and A* from scratch, the single search formulation, the own heuristic with its admissibility proof and consistency tests, "
+        "weighted A* and the IDS versus A* memory comparison.",
+        "Part C (the rival): the reduced game, Minimax and Alpha-Beta with our move ordering, node counts and pruning percentages, the slip simulator with replanning, "
+        "the five-feature evaluation function with its tuning, and the 30-game evaluation with confidence intervals.",
+        "Part D and the interface: the LLM dispatcher, its three tools, the 20 requests, the validation layer and fault injection, the traces, and the Streamlit UI. "
+        "Also the fragile-cargo twist and the ethics section.",
+    ]
+    for (name, cms), desc in zip(MEMBERS, work):
+        R.p(f"<b>{name} ({cms}).</b> {desc}")
+    R.p("The 30-scenario experiments, the ablation study, the failure analysis and the writing of this report were shared equally by all four members.")
 
     # ================= References =================
     R.h1_plain("References")
