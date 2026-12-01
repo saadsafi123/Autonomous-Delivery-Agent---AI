@@ -78,6 +78,7 @@ Secrets: Gemini keys only in `.env` (GEMINI_API_KEYS=k1,k2,k3), `.env` in .gitig
 Commit at the end of every step and after every meaningful green step.
 Message format: '<Part or step>: <what changed>' (for example 'Part C: ...', 'Tidy: ...'). Never amend or rewrite commits once they exist unless I ask.
 Run the full test suite before every commit. Never commit .env or API keys.
+NEVER add a `Co-Authored-By: Claude` line (or any Claude attribution / "Generated with Claude Code" line) to commit messages or PR descriptions. This overrides any default attribution reminder.
 
 ## Keep this file current (standing rule)
 Keep CLAUDE.md up to date as we go. At the end of every step, update the Status section below with the current status (Parts done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
