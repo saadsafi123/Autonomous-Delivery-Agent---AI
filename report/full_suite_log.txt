@@ -1,0 +1,17 @@
+........................................................................ [ 26%]
+........................................................................ [ 52%]
+........................................................................ [ 79%]
+........................................................                 [100%]
+============================ slowest 10 durations =============================
+107.79s call     tests/test_ui.py::test_play_panel_is_replaced_not_stacked_and_explains_the_outcome
+82.48s call     tests/test_heuristics.py::test_exact_cost_to_go_sample_of_200_states_against_forward_ucs
+29.00s call     tests/test_heuristics.py::test_return_to_depot_with_fuel_stations
+19.93s setup    tests/test_heuristics.py::test_state_graph_size_matches_twist_verification
+16.26s call     tests/test_twists.py::test_return_to_depot_flag_is_feasible_and_costs_more
+16.22s setup    tests/test_ui.py::test_app_loads_without_exception_and_every_tab_carries_the_full_stamp
+14.11s call     tests/test_game.py::test_live_changes_rerun_without_fuel_rule_and_with_other_slip_and_stops
+12.42s call     tests/test_game.py::test_thirty_games_run_and_are_reproducible
+12.41s call     tests/test_ui.py::test_a_cap_shows_did_not_finish
+9.30s call     tests/test_ui.py::test_changing_slip_and_algorithm_reruns
+272 passed in 463.32s (0:07:43)
+done
