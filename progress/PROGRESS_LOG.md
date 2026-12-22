@@ -2,6 +2,29 @@
 
 Newest entries at the top. Each entry says what was done, where, and what comes next.
 
+## 2026-12-22: Stage 1 done (foundation: instance, API, city, parcels)
+
+Done
+- `src/project/instance.py`: `ProjectConfig` (generator values + our fields), `validate()`, capability helpers.
+- `src/project/api.py`: `cost(a,b)` (own Dijkstra, directed, cached), `path`, `burn`, `plan(start, goals)` (the OEL A* + own heuristic through a
+  `TwistStack` with two small new twists: `FragileSetTwist`, `ModelTwist`), `CostModel` (fragile / risk / closed, only raises costs),
+  `leg(a,b,fuel)` (fuel-aware drive with station chains, reserve rule), `reserve`, `serviceable_cells`, `route_cost`.
+  **Check: plan(depot, OEL stops) = 418 with 4,355 expansions, the same as the OEL** (407 without fuel, 359 without fragile).
+- `src/project/city.py`: 4 road segments (S2 = the slot-3 closure, south-east), 4 districts. `parcels.py`: seeded parcels, slot length.
+  `plots.py`, `output.py`, `foundation.py` → `report/project/tables/T0_city_facts.md` + `figures/T0_city_map.png` (stamped).
+- Tests: `tests/project/test_foundation.py` (15) + generator (3) = 18 project tests, all green.
+- Doc: `docs/project/foundation_explained.md` (walkthrough + 5 viva questions).
+
+Findings (all in DECISIONS.md)
+- D-12 confirmed: the OEL station choice depends on the stops, so the project freezes the OEL's 6 stations.
+- The fuel twist shrinks the delivery area: only **438 of 858 cells (51 %)** can be served by a van and left again (D-5b).
+  The first random parcels included 4 unreachable ones, so destinations are now drawn only from that area.
+- The first leg policy (no reserve) stranded 22 of 31 vans on the way back. The reserve rule (= the OEL's stranded-state pruning) fixed it:
+  all day-0 legs, and all 930 parcel→parcel legs from reserve fuel, are drivable.
+- **L = 495** (fuel-aware median round trip; the plain one, 302, underestimates the real drive). Rule fixed before any scheduling.
+
+Next: Stage 2 (Task 2 CSP): freeze the formal model (D-2..D-4), then backtracking + MRV + FC, min-conflicts, experiments.
+
 ## 2026-12-22: Stage 0 done (setup and reorganisation)
 
 Done

@@ -5,10 +5,10 @@ Status: ⬜ pending · 🟨 in progress · ✅ done (with evidence: file / table
 ## General
 | # | Requirement (PDF section) | Stage | Status | Evidence |
 |---|---|---|---|---|
-| G1 | Organise OEL code: `plan(start, goals)` returns a route, `cost(a, b)` returns travel cost (§1) | 1 | ⬜ | |
-| G2 | Instance from `oel_instance.py --project` + all member IDs (§3.1) | 0-1 | 🟨 | new generator in repo root, tests/project/test_generator.py; loader in Stage 1 |
+| G1 | Organise OEL code: `plan(start, goals)` returns a route, `cost(a, b)` returns travel cost (§1) | 1 | ✅ | src/project/api.py (plan = OEL A*, 418 reproduced; cost = own Dijkstra), tests/project/test_foundation.py |
+| G2 | Instance from `oel_instance.py --project` + all member IDs (§3.1) | 0-1 | ✅ | new generator in repo root, src/project/instance.py (ProjectConfig), tests/project/test_generator.py |
 | G3 | Own heuristic (OEL), own evaluation function, own BN tables, justified (§3.2) | 3-4, 10 | ♻️ heuristic + eval; ⬜ BN | |
-| G4 | stamp() on every table, plot, console output, dashboard screen, report figure (§3.3) | all | ⬜ | |
+| G4 | stamp() on every table, plot, console output, dashboard screen, report figure (§3.3) | all | 🟨 | T0 table/figure/console stamped; checked per stage |
 | G5 | Live change of one parameter at the viva, rerun (§3) | 9 | ♻️ OEL viva mode; ⬜ project overrides | |
 
 ## Task 1: Rival agent
