@@ -21,4 +21,4 @@ Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) |
 | LLM dispatcher, validator ON: wrong tool / invented argument / ignored constraint | 5 / 1 / 0 runs of 20 (success 20/20 (100%) [84, 100]) | D_validator_on_vs_off |
 | validator misses (fault injection, controlled) | 0 of 87 injected faults not caught (87 caught) | D_validator_fault_injection |
 
-Counts come from the other sections' tables; why they happen and what would fix them: docs/part_e_failure_analysis.md.
+Counts come from the other sections' tables; why they happen and what would fix them: docs/oel/part_e_failure_analysis.md.

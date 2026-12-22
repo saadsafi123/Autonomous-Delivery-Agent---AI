@@ -1,4 +1,4 @@
-"""Stochastic simulator for full episodes (Part C): slips, the blocker rival, fuel, replanning.  See docs/part_c_rival_game_rules.md.
+"""Stochastic simulator for full episodes (Part C): slips, the blocker rival, fuel, replanning.  See docs/oel/part_c_rival_game_rules.md.
 
 Turn order: agent moves, then the rival moves. One move = one turn for each.
 

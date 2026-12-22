@@ -506,7 +506,7 @@ def build() -> Report:
     R.figure(FIG / "A_world_benchmark.png", "Cost-map build time, loop against vectorised NumPy, by grid size (data: A_world_benchmark)")
     R.p("<b>PEAS and environment.</b> The performance measure is first delivery of all parcels without stranding, then total travel cost, then robustness to slips and the "
         "win/draw/loss rate against the rival. The actuators are four moves, deliver and refuel (automatic on entering a cell), replan and wait. "
-        "The environment is fully observable, stochastic (slip), sequential (fuel carries over), turn-based, discrete and competitive multi-agent (<c>docs/part_a_environment_and_agent_type.md</c>). "
+        "The environment is fully observable, stochastic (slip), sequential (fuel carries over), turn-based, discrete and competitive multi-agent (<c>docs/oel/part_a_environment_and_agent_type.md</c>). "
         "A simple reflex agent fails because it has no memory of what is delivered or of fuel; we use a goal- and utility-based agent that plans with A*, "
         "replans after every slip and, inside a window around the rival, searches the game tree (Section V).")
 
@@ -537,7 +537,7 @@ def build() -> Report:
         "The agent must reach some stop first (≥ N), and the order in which it then first reaches the remaining stops is a path touching every stop, hence at least a spanning tree (≥ M). "
         "The farthest stop must also be reached (≥ F), and the maximum of two lower bounds is a lower bound. "
         "<i>Consistency</i> follows move by move; the nearest-leg term is what makes a delivering move consistent. "
-        "Without it, MST + farthest is admissible but inconsistent (<c>docs/part_b_heuristic_proof.md</c>). The full proof is in <c>docs/part_b_heuristic_proof.md</c>.")
+        "Without it, MST + farthest is admissible but inconsistent (<c>docs/oel/part_b_heuristic_proof.md</c>). The full proof is in <c>docs/oel/part_b_heuristic_proof.md</c>.")
     R.p(f"<i>Checked exhaustively.</i> Over all {n(num(own_e['states']))} reachable states and {n(num(own_e['edges']))} edges the heuristic has "
         f"{own_e['admissibility_violations']} admissibility and {own_e['consistency_violations']} consistency violations; h(start) = {own_e['h_start']} against the true optimum "
         f"{own_e['hstar_start']}, mean h/h* = {own_e['mean_h_over_hstar']}. It is not tight, which we say plainly.")
@@ -586,7 +586,7 @@ def build() -> Report:
         "The waypoint is the next delivery or station of the agent's A* plan, and the agent may wait at cost 8. "
         "The rival moves one cell per turn, may stand still at most <c>rival_max_stay</c> consecutive turns (default 2; 0 = must move), "
         "never enters the agent's cell and starts on the agent's no-rival route (seeded). Utility is minus the estimated total cost: the agent is MAX, the blocker MIN. "
-        "Both search the configured depth. Minimax and Alpha-Beta are our own code (<c>docs/part_c_rival_game_rules.md</c>).")
+        "Both search the configured depth. Minimax and Alpha-Beta are our own code (<c>docs/oel/part_c_rival_game_rules.md</c>).")
     R.h2("Minimax and Alpha-Beta node counts")
     R.table("Nodes visited, 24 positions",
             ["plies", "Minimax", "AB default", "AB ours", "AB worst", "ours saves %", "same value"],
@@ -751,7 +751,7 @@ def build() -> Report:
     R.table("Failure modes and how often they happened",
             ["failure mode", "how often"],
             [[fs.rows[i][0].replace(" (game agent, 60 games over 2 patience values)", ""), fs.rows[i][1]] for i in keep],
-            "E_failure_summary.md; docs/part_e_failure_analysis.md", "Counts are generated; the explanation and fix of each mode is in the source document.",
+            "E_failure_summary.md; docs/oel/part_e_failure_analysis.md", "Counts are generated; the explanation and fix of each mode is in the source document.",
             widths=[1.8, 2.0], fs=6.5)
     R.bullets([
         "<b>Fuel stranding</b> is the dominant failure. The optimal plan uses almost the whole tank (depot to the first station is 119 of 160 units), one slip burns about 13, and after two or three slips no station is reachable. "
@@ -764,7 +764,7 @@ def build() -> Report:
     ], 9.5)
     R.p("<b>What the experiments do not show.</b> One map and one rival type; the outcome definition was changed after a diagnosis; the evaluation weights are weakly determined; "
         "the game agent never beat the naive follower; runs that hit a cap are excluded from means; the LLM evidence is 20 requests on one model replayed from a cache; "
-        "confidence intervals describe seed variation, not the choice of instance. Ideas we did not try, because we fixed the design before the data and did not tune afterwards, are listed in <c>docs/part_e_failure_analysis.md</c>.")
+        "confidence intervals describe seed variation, not the choice of instance. Ideas we did not try, because we fixed the design before the data and did not tune afterwards, are listed in <c>docs/oel/part_e_failure_analysis.md</c>.")
 
     # ================= X. Ethics =================
     R.h1("Ethics and Reflection")

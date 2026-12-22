@@ -151,7 +151,7 @@ def test_state_graph_size_matches_twist_verification(real):
 
 
 def provably_consistent(flags):
-    """Consistency is proved (docs/part_b_heuristic_proof.md) when the nearest-leg term is present, or when the MST
+    """Consistency is proved (docs/oel/part_b_heuristic_proof.md) when the nearest-leg term is present, or when the MST
     term is absent. MST without the nearest leg is only admissible."""
     return flags.get("nearest", True) or not flags.get("mst", True)
 

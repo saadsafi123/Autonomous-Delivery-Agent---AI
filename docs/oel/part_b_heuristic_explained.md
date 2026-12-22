@@ -2,7 +2,7 @@
 
 Group: Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
-Instance `b4af44b6`, all three twists on, fuel on. True optimum **418**. The proof is in `docs/part_b_heuristic_proof.md`; every number below is in `report/tables/B_heuristic_comparison.md` (stamped). Times vary a little per run, node counts and costs do not.
+Instance `b4af44b6`, all three twists on, fuel on. True optimum **418**. The proof is in `docs/oel/part_b_heuristic_proof.md`; every number below is in `report/tables/B_heuristic_comparison.md` (stamped). Times vary a little per run, node counts and costs do not.
 
 ## 1. The heuristic in plain words
 At any moment the agent still has to deliver the remaining stops. We lower-bound the cost of that with three pieces and take the biggest valid bound:

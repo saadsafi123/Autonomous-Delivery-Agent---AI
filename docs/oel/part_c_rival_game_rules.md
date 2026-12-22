@@ -25,7 +25,7 @@ The full game state is (agent cell, rival cell, delivered set, fuel, turn): abou
 * the agent may also **wait** (cost `Config.wait_cost`, default 8, one average step, no fuel). Without it a blocker that shuttles between two cells in front of a one-way chokepoint holds the agent forever (we observed exactly this). The cost makes waiting a last resort and avoids standoffs in which both players "wait" for the other;
 * fuel is tracked inside the game (burn = terrain cost, refuel at stations), moves the tank cannot pay for are illegal.
 
-**Value.** Utility for MAX (the agent) = minus the estimated total remaining cost, so the agent maximises utility = minimises cost, and the blocker minimises utility = maximises cost. (This is the user-facing "agent minimises, rival maximises" written in textbook MAX/MIN form; `docs/part_c_rival_game_explained.md` shows both.)
+**Value.** Utility for MAX (the agent) = minus the estimated total remaining cost, so the agent maximises utility = minimises cost, and the blocker minimises utility = maximises cost. (This is the user-facing "agent minimises, rival maximises" written in textbook MAX/MIN form; `docs/oel/part_c_rival_game_explained.md` shows both.)
 
 **What is lost by windowing:** the game does not see the rival outside the window, nor the agent's later waypoints. The plan layer (A*) and the evaluation (own heuristic) carry the long-range information.
 
@@ -73,7 +73,7 @@ The agent picks an intended neighbour. With probability 1 - 0.20 it goes there. 
 
 **Price of waiting.** `wait_cost` = 8 per waiting turn is added to the cost that B1/B2 are measured on. Part C showed this is the dominant reason for the stay-2 losses (43 to 57 % of the cost of those games is waiting; with wait cost 0, 19 of 30 slip-0 games are wins instead of 11). It is kept as the primary definition and reported as a sensitivity (`C_wait_cost_study.md`).
 
-## 6. Known limitations (flagged, not hidden; numbers in docs/part_c_rival_game_explained.md, Part C)
+## 6. Known limitations (flagged, not hidden; numbers in docs/oel/part_c_rival_game_explained.md, Part C)
 
 * **Slip budget:** with no fuel limit and no rival only 3 % of games fit B1 and 80 % fit B2 at slip 0.20, so wins at 0.20 are impossible under the ABSOLUTE definition (a multiple of the slip-free optimum). This is why Part C made the paired definition primary.
 * **Fuel geometry:** the depot's first refuel leg is 119 units with 41 spare; a slip costs about 13 fuel (measured); strandings are 62 % of losses at tank 160 and 47 to 50 % at 200 and 240 (the plan stretches to use any capacity).

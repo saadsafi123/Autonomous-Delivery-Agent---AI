@@ -12,7 +12,7 @@ and ADMISSIBILITY:
   * exhaustive on scenario 0 (the assigned instance): h <= h* for every reachable state, and consistency on every edge;
   * on every scenario: h(s) <= (optimal cost - g(s)) for every state s on the optimal path (a necessary condition), and whether A*
     returned a worse plan than `full` (the witness that a variant is NOT admissible).
-Reasoning (docs/part_b_heuristic_proof.md): every term is a lower bound on the remaining cost and a max of lower bounds is a lower bound, so every
+Reasoning (docs/oel/part_b_heuristic_proof.md): every term is a lower bound on the remaining cost and a max of lower bounds is a lower bound, so every
 variant that only DROPS a term or replaces a true distance by a smaller one (Manhattan x min cost) stays admissible; the experiment checks it.
 """
 from __future__ import annotations

@@ -1,0 +1,88 @@
+{
+  "oel_instance": {
+    "instance_id": "b4af44b6",
+    "grid_size": 34,
+    "terrain_cost": {
+      "road": 5,
+      "grass": 7,
+      "mud": 8,
+      "ford": 9
+    },
+    "obstacle_density": 0.256,
+    "start": [
+      29,
+      15
+    ],
+    "delivery_stops": [
+      [
+        27,
+        23
+      ],
+      [
+        14,
+        24
+      ],
+      [
+        21,
+        24
+      ]
+    ],
+    "adversary": "blocker",
+    "slip_probability": 0.2,
+    "adversary_search_depth": 5,
+    "twists": [
+      "one_way_streets",
+      "fuel_limit_with_charging_stations"
+    ]
+  },
+  "project_extension": {
+    "fleet_size": 3,
+    "vehicle_capacity": 4,
+    "vehicle_capabilities": [
+      [
+        "standard",
+        "cold_chain",
+        "fragile"
+      ],
+      [
+        "standard",
+        "fragile"
+      ],
+      [
+        "standard",
+        "fragile"
+      ]
+    ],
+    "special_parcel_classes": [
+      "cold_chain",
+      "fragile"
+    ],
+    "parcels_per_day": 31,
+    "stress_test_parcels": 149,
+    "horizon_slots": 12,
+    "time_window_width_slots": 3,
+    "charging_bays": 1,
+    "bn_extra_causes": [
+      "driver_fatigue",
+      "public_event"
+    ],
+    "risk_lambda": 1.43,
+    "disruptions": [
+      {
+        "slot": 3,
+        "type": "road_closure",
+        "target": 2
+      },
+      {
+        "slot": 4,
+        "type": "vehicle_breakdown",
+        "target": 0
+      },
+      {
+        "slot": 8,
+        "type": "rival_swarm",
+        "target": 2
+      }
+    ]
+  }
+}

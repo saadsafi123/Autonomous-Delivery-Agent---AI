@@ -1,7 +1,21 @@
-# CS-370 OEL: Autonomous Delivery Agent under Uncertainty and Competition
+# CS-370 Semester Project: Smart City Delivery Control Tower (built on our OEL)
 
 Group (shown on every plot, table, console log, UI screen and report figure):
 Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+
+> **Project work is in progress on branch `project`.** The plan, the decisions and the status are in [progress/](progress/README.md)
+> (start with [progress/PLAN.md](progress/PLAN.md)). Specs: [docs/specs/](docs/specs/). The OEL below is finished and stays
+> reproducible; its docs moved to [docs/oel/](docs/oel/). Project docs go to [docs/project/](docs/project/).
+>
+> Project instance: `python oel_instance.py --project 466810 457366 486682 465967` (fleet 3, capacity 4, 31 parcels/day,
+> stress test 149, 12 slots, 1 charging bay, risk lambda 1.43, disruptions at slots 3 / 4 / 8). LLM keys: copy `.env.example`
+> to `.env` (one key per line `GEMINI_API_KEY_1=` ... or a comma list `GEMINI_API_KEYS=`); `.env` is never committed.
+> Fast installs into the venv only: `python -m venv .venv`, `.venv\Scripts\python -m pip install uv`,
+> `.venv\Scripts\uv pip install --python .venv\Scripts\python.exe -r requirements.txt`.
+
+---
+
+# The OEL: Autonomous Delivery Agent under Uncertainty and Competition
 
 Instance `b4af44b6`: 34x34 grid, 3 delivery stops, blocker rival (search depth 5), slip probability 0.20. Assigned twists: one-way streets, fuel limit with charging
 stations. Our third twist: fragile cargo with rough-terrain damage. Everything the viva might change (slip, stops, twist flags, rival depth, tank size ...) is one `Config`
@@ -66,7 +80,7 @@ python run_all.py --viva --rival-depth 3 --stay 0
 ```
 
 Other overrides: `--start "r,c"`, `--capacity N`, `--games N`. Outputs go to `report/viva/` (stamped). An impossible setting (blocked stop, fuel twist that would not bind)
-prints a sentence and exits with code 2. Exact commands, measured runtimes and the question list: `docs/viva_guide.md`. To make the change permanent edit the field in `Config`
+prints a sentence and exits with code 2. Exact commands, measured runtimes and the question list: `docs/oel/viva_guide.md`. To make the change permanent edit the field in `Config`
 (`src/config.py`): slip_probability, stops, fragile_stop, fuel_limit, one_way_streets, fragile_enabled, rival_depth, rival_max_stay, fuel_capacity, ...
 
 ## 5. The UI
@@ -124,19 +138,19 @@ report/                  tables, figures, traces (run_all writes here; report/qu
 
 | Part | File | What it is |
 |---|---|---|
-| A | `docs/part_a_peas.md` | PEAS description of the agent for our instance |
-| A | `docs/part_a_environment_and_agent_type.md` | environment classification, agent type, why a reflex agent fails |
-| A | `docs/part_a_world_model_explained.md`, `docs/part_a_twists_explained.md` | plain-language code walk-throughs + viva questions (world model, twists) |
-| B | `docs/part_b_heuristic_proof.md` | our heuristic and its admissibility / consistency proof |
-| B | `docs/part_b_search_explained.md`, `docs/part_b_heuristic_explained.md` | code walk-throughs + viva questions (search algorithms, heuristic) |
-| C | `docs/part_c_rival_game_rules.md` | the reduced game, rival rules, evaluation function and its justification |
-| C | `docs/part_c_rival_game_explained.md` | code walk-through + viva questions (game search, slips, tuning, outcomes) |
-| D | `docs/part_d_llm_agent.md` | LLM dispatcher design, results, Sense-Reason-Act mapping |
-| D | `docs/part_d_llm_dispatcher_explained.md` | code walk-through + viva questions |
-| E | `docs/part_e_ui_explained.md`, `docs/part_e_report_explained.md` | UI and report walk-throughs + viva questions |
-| E | `docs/part_e_failure_analysis.md`, `docs/part_e_ethics.md` | failure analysis, ethics and reflection |
-| all | `docs/requirements_checklist.md` | every PDF requirement mapped to its evidence |
-| all | `docs/viva_guide.md` | the viva question bank with answers |
+| A | `docs/oel/part_a_peas.md` | PEAS description of the agent for our instance |
+| A | `docs/oel/part_a_environment_and_agent_type.md` | environment classification, agent type, why a reflex agent fails |
+| A | `docs/oel/part_a_world_model_explained.md`, `docs/oel/part_a_twists_explained.md` | plain-language code walk-throughs + viva questions (world model, twists) |
+| B | `docs/oel/part_b_heuristic_proof.md` | our heuristic and its admissibility / consistency proof |
+| B | `docs/oel/part_b_search_explained.md`, `docs/oel/part_b_heuristic_explained.md` | code walk-throughs + viva questions (search algorithms, heuristic) |
+| C | `docs/oel/part_c_rival_game_rules.md` | the reduced game, rival rules, evaluation function and its justification |
+| C | `docs/oel/part_c_rival_game_explained.md` | code walk-through + viva questions (game search, slips, tuning, outcomes) |
+| D | `docs/oel/part_d_llm_agent.md` | LLM dispatcher design, results, Sense-Reason-Act mapping |
+| D | `docs/oel/part_d_llm_dispatcher_explained.md` | code walk-through + viva questions |
+| E | `docs/oel/part_e_ui_explained.md`, `docs/oel/part_e_report_explained.md` | UI and report walk-throughs + viva questions |
+| E | `docs/oel/part_e_failure_analysis.md`, `docs/oel/part_e_ethics.md` | failure analysis, ethics and reflection |
+| all | `docs/oel/requirements_checklist.md` | every PDF requirement mapped to its evidence |
+| all | `docs/oel/viva_guide.md` | the viva question bank with answers |
 
 Known limits (also in the checklist): the instance has 3 stops (the PDF says 4 to 6; the script yields 3 to 6 and was not changed); the game agent does not beat the naive follower; the LLM
 evidence comes from one model; the IEEE report is Part E.

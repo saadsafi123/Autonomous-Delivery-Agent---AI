@@ -169,6 +169,8 @@ def test_saved_results_index_covers_every_table_and_figure_with_a_readable_title
     """The Saved results tab groups files by Part A to E; no saved .md table or .png figure may be missing from the index."""
     from src import results_index as RI
     root = C.ROOT / "report"
+    if not any((root / "figures").glob("*.png")):
+        pytest.skip("report/figures is gitignored and not generated yet on this clone: run `python run_all.py` (full) first")
     for kind, folder, ext in (("tables", "tables", ".md"), ("figures", "figures", ".png")):
         indexed = {stem for _, _, stem in (RI.TABLES if kind == "tables" else RI.FIGURES)}
         on_disk = {p.stem for p in (root / folder).glob("*" + ext)}

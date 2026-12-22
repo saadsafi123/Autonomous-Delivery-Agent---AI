@@ -1,0 +1,57 @@
+# Progress log
+
+Newest entries at the top. Each entry says what was done, where, and what comes next.
+
+## 2026-12-22: Stage 0 done (setup and reorganisation)
+
+Done
+- `.venv` rebuilt on this machine (Python 3.13.7, not 3.14). Everything goes into the venv only, nothing global. Installs use `uv`, itself installed
+  *inside* the venv. Every pinned version in requirements.txt installed fine. The download took ~17 min (slow connection, about 250 KB/s, not the installer).
+  pgmpy is added in Stage 3, where it is first needed.
+- Root `oel_instance.py` replaced by the instructor's new generator (adds `--project`). Test `tests/project/test_generator.py`:
+  the OEL instance and grid are identical to the original generator's, and the project extension matches `progress/project_instance.json`.
+- OEL docs moved to `docs/oel/` (`git mv`) and every reference updated (code comments, README, CLAUDE.md, the failure-analysis path in
+  `experiments/failure.py`). `docs/project/` created. Specs in `docs/specs/`.
+- `.env`: created with slots `GEMINI_API_KEY_1..7` (gitignored). `KeyPool.from_env` now reads numbered keys as well as the comma list
+  (merged, duplicates dropped). New test for this. The key tests are isolated from the real `.env` (fixture `isolated_env`). The leak test now
+  also checks numbered key values. The user has already filled the keys: 7 found (count only, values never printed).
+- CLAUDE.md has a PROJECT section at the top. README has a project banner. `.gitignore` covers the project output folders.
+- Fast suite: **265 passed, 2 skipped**. The 2 skips (`test_report_builds_and_is_stamped`, `test_saved_results_index...`) need
+  `report/figures/`, which is gitignored and so missing on a fresh clone. They now skip with a clear message until `run_all.py` (full) has
+  run (Stage 9). This was a gap in the OEL repo, not a regression.
+
+## 2026-12-22: Session 1b (plan written, folder organised)
+
+Done
+- Moved `progress/` into the working repo (`project/progress/`), so the records are versioned with the code.
+- Put the specs into the repo: `docs/specs/oel_original/` (the original OEL PDF, moved from the repo root with `git mv`,
+  plus the original generator) and `docs/specs/project/` (the project PDF, the cut-down OEL PDF, the project generator).
+  `instructor_docs/` in the top folder keeps the untouched originals.
+- Wrote the development plan `progress/PLAN.md` (stages 0-10, target layout, risks), the decisions register
+  `progress/DECISIONS.md` (D-0 to D-21), the requirements tracker `progress/REQUIREMENTS_TRACKER.md` and the `progress/README.md` index.
+- Checked the code before planning: 21 code references point into `docs/` (so moving the OEL docs is a Stage 0 code step with tests),
+  and nothing references the spec PDF path.
+
+Findings recorded in the plan
+- The stress instance (149 parcels) is infeasible under any capacity reading (D-3), so min-conflicts will minimise violations, and we report this.
+- The constraint models must keep forward checking sound. Some constraints (depot bays, merging of trips) can only be decided late. Stage 2 freezes the model first.
+- `plan()` with arbitrary goals must not move the charging stations (D-12, check in Stage 1).
+
+Not done yet (on purpose)
+- Nothing is committed on branch `project` yet. The uncommitted changes are the spec move and the new `progress/` + `docs/specs/` files.
+  They will be committed in Stage 0, after the venv is rebuilt and the test suite has run (repo rule: run the tests before every commit).
+- The branch is not pushed yet (planned at the end of Stage 0).
+
+Next
+- Stage 0 of PLAN.md, when the user says to execute.
+
+## 2026-12-22: Session 1 (setup and analysis, no coding)
+
+Done
+- Cloned `https://github.com/saadsafi123/Autonomous-Delivery-Agent---AI.git` into `oel/` (branch `main`, last commit `146c4b5`).
+  This copy stays untouched as the reference for the finished OEL.
+- Copied it to `project/` and created the local branch **`project`** there. All project work happens in `project/`.
+- Tidied the top folder. Instructor files moved to `instructor_docs/` (`oel_original/`, `project/`).
+- Ran the new generator with `--project`. The OEL instance is unchanged (`b4af44b6`). Project settings saved in `progress/project_instance.json`.
+- Read all three PDFs, both generators, the repo's CLAUDE.md and README, and the main module interfaces.
+- Wrote `progress/01_project_analysis.md`: spec comparison, our instance, a task-by-task gap analysis, first design ideas.

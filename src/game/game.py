@@ -1,4 +1,4 @@
-"""The reduced two-player game: a local window around the agent.  Rules and justification: docs/part_c_rival_game_rules.md.
+"""The reduced two-player game: a local window around the agent.  Rules and justification: docs/oel/part_c_rival_game_rules.md.
 
 State = (agent_cell, rival_cell, turn, g, fuel, mask, rival_stay)      turn 0 = agent to move (MAX), 1 = rival (MIN)
   * Only cells inside the window can be entered (by either player); real terrain costs, one-way edges,
@@ -55,7 +55,7 @@ class WindowGame:
             self.anchor = min(self.cells, key=lambda c: (self.d_wp[c], c))
         # refuel points: charging stations, plus the LAST undelivered stop (finishing there needs no more fuel).
         # (Part C also counted every undelivered stop; a stop does not refuel, and that made waiting look attractive
-        # because moving "used up" fuel margin. See docs/part_c_rival_game_explained.md, Part C.)
+        # because moving "used up" fuel margin. See docs/oel/part_c_rival_game_explained.md, Part C.)
         undelivered = ctx.undelivered(mask)
         targets = list(self.stations) + (undelivered if len(undelivered) == 1 else [])
         self.reach = {c: min((ctx.dist(c, t) for t in targets), default=0) for c in self.cells}

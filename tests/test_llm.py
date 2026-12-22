@@ -203,11 +203,36 @@ def test_keypool_waits_for_cooldown_gives_up_when_too_long_and_auth_is_permanent
     assert [p2.next_key() for _ in range(3)] == [1, 1, 1] and p2.usable() == 1
 
 
-def test_keypool_from_env_ignores_placeholders_and_counts_only(monkeypatch):
+@pytest.fixture
+def isolated_env(monkeypatch):
+    """Key-counting tests must not see the developer's real .env: stop load_dotenv and clear numbered keys."""
+    import os
+    import dotenv
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *a, **k: False)
+    for name in list(os.environ):
+        if name.startswith("GEMINI_API_KEY"):
+            monkeypatch.delenv(name)
+    return monkeypatch
+
+
+def test_keypool_from_env_ignores_placeholders_and_counts_only(isolated_env):
+    monkeypatch = isolated_env
     monkeypatch.setenv("GEMINI_API_KEYS", "key1,key2,key3")
     assert len(KeyPool.from_env()) == 0
     monkeypatch.setenv("GEMINI_API_KEYS", "key1, realvalue-aaaaaaaa ,, other-bbbbbbbb")
     assert len(KeyPool.from_env()) == 2
+
+
+def test_keypool_from_env_reads_numbered_keys(isolated_env):
+    monkeypatch = isolated_env
+    """GEMINI_API_KEY_1..n (one per line in .env) are merged with the comma list; empty slots and duplicates are ignored."""
+    monkeypatch.setenv("GEMINI_API_KEYS", "")
+    monkeypatch.setenv("GEMINI_API_KEY_1", "numbered-aaaaaaaa")
+    monkeypatch.setenv("GEMINI_API_KEY_2", "")
+    monkeypatch.setenv("GEMINI_API_KEY_7", "numbered-bbbbbbbb")
+    assert len(KeyPool.from_env()) == 2
+    monkeypatch.setenv("GEMINI_API_KEYS", "numbered-aaaaaaaa,listed-cccccccc")
+    assert len(KeyPool.from_env()) == 3
 
 
 # ------------------------------------------------------------ model pool (fake client)
@@ -414,7 +439,8 @@ def test_redact_removes_keys_and_key_shaped_strings():
     assert "FAKE" not in out and "another-secret" not in out and "AIza" not in out and out.count("***") == 3
 
 
-def test_trace_writer_and_pipeline_never_write_keys(tmp_path, monkeypatch, reqs):
+def test_trace_writer_and_pipeline_never_write_keys(tmp_path, isolated_env, reqs):
+    monkeypatch = isolated_env
     from src.llm.run import save_failures, save_trace
     secret = "AIzaSyTESTTESTTESTTESTTESTTESTTESTTEST1"
     monkeypatch.setenv("GEMINI_API_KEYS", secret + ",second-secret-key-xxxx")
@@ -441,8 +467,8 @@ def test_committed_artifacts_contain_no_api_keys():
     envf = ROOT / ".env"
     if envf.exists():
         for line in envf.read_text().splitlines():
-            if line.startswith("GEMINI_API_KEYS="):
-                env_values = [k.strip() for k in line.split("=", 1)[1].split(",") if len(k.strip()) >= 12 and k.strip() not in ("key1", "key2", "key3")]
+            if line.startswith("GEMINI_API_KEYS=") or re.match(r"GEMINI_API_KEY_\d+=", line):
+                env_values += [k.strip() for k in line.split("=", 1)[1].split(",") if len(k.strip()) >= 12 and k.strip() not in ("key1", "key2", "key3")]
     for f in files:
         text = f.read_text(encoding="utf-8", errors="ignore")
         assert not pat.search(text), f

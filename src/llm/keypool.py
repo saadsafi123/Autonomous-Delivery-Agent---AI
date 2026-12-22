@@ -121,14 +121,22 @@ class KeyPool:
 
     @classmethod
     def from_env(cls, **kw):
-        """Read GEMINI_API_KEYS from .env / the environment. Placeholder values are ignored. Values are never printed."""
+        """Read the keys from .env / the environment. Values are never printed.
+        Two forms are accepted and merged (duplicates dropped, order kept):
+          GEMINI_API_KEYS=k1,k2,k3          (comma list)
+          GEMINI_API_KEY_1=k1 ... GEMINI_API_KEY_<n>=kn   (one per line, numbered from 1; gaps allowed)
+        Empty and placeholder values are ignored."""
         try:
             from dotenv import load_dotenv
             load_dotenv(ROOT / ".env")
         except ImportError:
             pass
         keys = [k.strip() for k in os.environ.get("GEMINI_API_KEYS", "").split(",")]
-        return cls([k for k in keys if k not in PLACEHOLDER_KEYS], **kw)
+        numbered = sorted((int(name.rsplit("_", 1)[1]), value.strip()) for name, value in os.environ.items()
+                          if name.startswith("GEMINI_API_KEY_") and name.rsplit("_", 1)[1].isdigit())
+        keys += [value for _, value in numbered]
+        unique = list(dict.fromkeys(k for k in keys if k not in PLACEHOLDER_KEYS))
+        return cls(unique, **kw)
 
     def _s(self, scope):
         if scope not in self._scopes:

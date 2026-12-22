@@ -8,6 +8,9 @@ sys.path.insert(0, str(ROOT))
 
 
 def test_report_builds_and_is_stamped(tmp_path):
+    import pytest
+    if not any((ROOT / "report" / "figures").glob("*.png")):
+        pytest.skip("report/figures is gitignored and not generated yet on this clone: run `python run_all.py` (full) first")
     import build_report as b
     from docx import Document
     R = b.build()

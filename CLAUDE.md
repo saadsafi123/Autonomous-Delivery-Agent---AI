@@ -1,6 +1,23 @@
-# CS-370 OEL: Autonomous Delivery Agent under Uncertainty and Competition
+# CS-370 Semester Project: Smart City Delivery Control Tower (built on our OEL)
 
-Read this file fully at the start of every session. Spec source: the OEL PDF in this folder (the PDF wins if anything here conflicts).
+Read this file fully at the start of every session. Two specs, the PDF wins if anything here conflicts:
+- PROJECT (current work): `docs/specs/project/CS-370 AI — Semester Project Smart City Delivery Control Tower.pdf`
+- OEL (finished, the code we build on): `docs/specs/oel_original/CS-370 AI — Open Ended Lab (OEL) Autonomous Delivery Agent Fall 2026.pdf`
+
+## PROJECT (branch `project`): read progress/ first
+- `progress/PLAN.md` = the plan we follow (stages 0-10). `progress/DECISIONS.md` = every design choice (D-0..). `progress/REQUIREMENTS_TRACKER.md`
+  = PDF requirement -> stage -> status. `progress/PROGRESS_LOG.md` = dated log. Update log + tracker (+ decisions if changed) at the end of every stage, same commit.
+- Instance: `python oel_instance.py --project 466810 457366 486682 465967` (new generator; OEL part unchanged, tested in tests/project/test_generator.py).
+  Project extension: fleet 3, capacity 4, capabilities V0 {standard, cold_chain, fragile}, V1/V2 {standard, fragile}; classes cold_chain + fragile;
+  31 parcels/day; stress 149; 12 slots; window width 3; 1 charging bay; BN extra causes driver_fatigue + public_event; risk lambda 1.43;
+  disruptions slot 3 road_closure segment 2, slot 4 vehicle_breakdown V0 (the only cold-chain vehicle), slot 8 rival_swarm 2.
+- Project rules (on top of the OEL rules below): backtracking, MRV, forward checking, min-conflicts and rejection sampling written from scratch;
+  pgmpy ONLY to build the BN and for exact inference; no python-constraint / OR-Tools. Required interface: `plan(start, goals)` and `cost(a, b)`.
+- Layout: new code in `src/project/` (instance, api, city, parcels, csp/, risk/, rival/, fleet/, dispatcher/); tests in `tests/project/`;
+  docs in `docs/project/` (OEL docs moved to `docs/oel/`); outputs in `report/project/{tables,figures,traces}` named T1_..T4_ by task, never by stage.
+- Commits: `Project <stage>: <what changed>`; push branch `project` after each stage. Same no-attribution rule as below.
+- Python env: `.venv` only (never install globally). Fast installs: `.venv/Scripts/uv.exe pip install --python .venv/Scripts/python.exe <pkg>`.
+- Keys: `.env` accepts `GEMINI_API_KEYS=k1,k2` and/or `GEMINI_API_KEY_1=..` .. `GEMINI_API_KEY_7=..` (merged by KeyPool.from_env).
 
 ## Group (this stamp must appear on EVERY plot, table, console log, UI screen and report figure)
 Use `stamp(MEMBERS)` from `oel_instance.py`. Never hand-type it elsewhere.
@@ -87,14 +104,14 @@ Keep CLAUDE.md up to date as we go. At the end of every step, update the Status 
 Last updated: after the final review of Sections 3-6 (Parts A to E verified) and the "Tidy: structure and naming" cleanup (files renamed by Part, UI tabs renamed, UI first screen). Fast suite: see the last run in the cleanup commit. Everything below was written Part by Part; names of tables, figures, docs and modules use the NEW names (tag `pre-cleanup` = the old layout).
 
 Done, by Part
-- Part A: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/part_a_twists_explained.md.
-- Part A: world.py (vectorised vs loop cost map + benchmark), docs/part_a_peas.md, docs/part_a_environment_and_agent_type.md. docs/part_a_world_model_explained.md.
+- Part A: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/oel/part_a_twists_explained.md.
+- Part A: world.py (vectorised vs loop cost map + benchmark), docs/oel/part_a_peas.md, docs/oel/part_a_environment_and_agent_type.md. docs/oel/part_a_world_model_explained.md.
 - Third twist (fragile cargo) + housekeeping: fragile_enabled default True, commit rule.
-- Part B: Part B algorithms (BFS, DLS, IDS, UCS, Greedy, A*), DeliveryProblem, comparison table + figures. docs/part_b_search_explained.md.
-- Part B: own heuristic + proof (docs/part_b_heuristic_proof.md), exhaustive admissibility/consistency checks, A* heuristic comparison,
-  weighted A* on real scenarios, IDS vs A* under a memory budget. docs/part_b_heuristic_explained.md.
+- Part B: Part B algorithms (BFS, DLS, IDS, UCS, Greedy, A*), DeliveryProblem, comparison table + figures. docs/oel/part_b_search_explained.md.
+- Part B: own heuristic + proof (docs/oel/part_b_heuristic_proof.md), exhaustive admissibility/consistency checks, A* heuristic comparison,
+  weighted A* on real scenarios, IDS vs A* under a memory budget. docs/oel/part_b_heuristic_explained.md.
 - Part C: reduced rival game (7x7 window), Minimax + Alpha-Beta with own ordering, own 5-feature evaluation + tuning,
-  simulator with slips + replanning, 30-game evaluations with Wilson CIs, slip sweep. docs/part_c_rival_game_rules.md, docs/part_c_rival_game_explained.md.
+  simulator with slips + replanning, 30-game evaluations with Wilson CIs, slip sweep. docs/oel/part_c_rival_game_rules.md, docs/oel/part_c_rival_game_explained.md.
 
 Key numbers (all three twists on, fuel on)
 - Instance b4af44b6, 34x34, start (29,15), stops (27,23) (14,24) (21,24), blocker depth 5, slip 0.20.
@@ -112,7 +129,7 @@ Key numbers (all three twists on, fuel on)
 - IDS vs A*, budget 4 x (depth+1): IDS always fits (10 to 42 stored) and is depth-optimal; UCS, BFS and A* with the baseline
   heuristic exceed it; A* with own h never does (11 to 62), but IDS expands about 1000x more nodes at depth 20.
 
-Part D: LLM dispatcher (Part D)  (docs/part_d_llm_agent.md, docs/part_d_llm_dispatcher_explained.md; python -m src.llm.run = REPLAY from cache, no key)
+Part D: LLM dispatcher (Part D)  (docs/oel/part_d_llm_agent.md, docs/oel/part_d_llm_dispatcher_explained.md; python -m src.llm.run = REPLAY from cache, no key)
 - SDK google-genai; own Thought/Action/Observation loop; tools plan_route / simulate / check_fragile_exposure (routes by route_id); constraints wrapper
   (stop_order, avoid_terrains, max_fuel = total burn, forbidden_cells; defaults change nothing); validator with 13 error types; 20 requests with hidden gold
   (src/llm/requests_20.json); KeyPool (round robin, backoff + jitter per key and model), ModelPool (first model primary, fallback only on quota / rate limit /
@@ -127,7 +144,7 @@ Part D: LLM dispatcher (Part D)  (docs/part_d_llm_agent.md, docs/part_d_llm_disp
 - Tests use OracleLLM / ScriptedLLM / fake clients (src/llm/mock.py); no key can appear in logs, traces, cache or docs (tested).
 
 
-Part E: Streamlit UI (docs/part_e_ui_explained.md, README "Running the UI"). `streamlit run app/streamlit_app.py`. Files: app/streamlit_app.py (widgets, caches, 5 tabs
+Part E: Streamlit UI (docs/oel/part_e_ui_explained.md, README "Running the UI"). `streamlit run app/streamlit_app.py`. Files: app/streamlit_app.py (widgets, caches, 5 tabs
 Route planning / Play vs rival / Algorithm comparison / LLM dispatcher / Saved results / About, the stamp is shown ONCE in a banner above the tabs (overview()); figures keep it inside the image) and src/ui_backend.py (no streamlit: make_config, param_problems, structural() cache key,
 get_context_safe -> message for infeasible settings, run_algorithm with caps, fuel_profile, draw_grid/draw_fuel/draw_bars with stamp). streamlit installed in .venv.
 Decisions: slip/rival changes reuse world + plan (structural key); Play plays one seeded episode then steps through the trace; LLM replay uses default config (cache key contains the
@@ -135,10 +152,10 @@ system prompt); live checkbox only if keys exist (count only); figures cached as
 tank 20 takes ~25 s once to report "no feasible station set". Open: Part E (run_all.py, experiments, README full, report).
 
 Part E: report/build_report.py (python-docx, two-column IEEE, PDF via Word COM; no LaTeX installed) -> report/report/OEL_report.{docx,pdf}, 9 pages; report/mdtables.py reads
-report/tables/*.md so no number is typed by hand; report/screenshots/ui_plan.png (headless Chrome of the live app); tests/test_report.py; docs/part_e_report_explained.md. Team Contributions is filled (even split, see build_report.py; group may adjust). Was a
+report/tables/*.md so no number is typed by hand; report/screenshots/ui_plan.png (headless Chrome of the live app); tests/test_report.py; docs/oel/part_e_report_explained.md. Team Contributions is filled (even split, see build_report.py; group may adjust). Was a
 PLACEHOLDER for the group. Open: group fills Team Contributions; final review reruns slow suite + full run_all.py. Fast suite 260 passed.
 
-Part E: experiments + run_all.py + docs (docs/viva_guide.md, part_e_ethics.md, part_e_failure_analysis.md, requirements_checklist.md; README.md full; requirements.txt pinned)
+Part E: experiments + run_all.py + docs (docs/oel/viva_guide.md, part_e_ethics.md, part_e_failure_analysis.md, requirements_checklist.md; README.md full; requirements.txt pinned)
 - run_all.py: `python run_all.py` = FULL (12 sections, each its own process: a_world a_twists b_search b_heuristic c_game c_diagnose d_llm d_fault e_scenarios e_ablation e_game e_failure; run log
   report/run_log.txt with timings); `--quick` (report/quick/, ~10-14 min); `--only a,b`; `--list`; `--viva` + overrides (--slip --stops --fragile-stop --start --capacity --no-fuel
   --no-one-way --no-fragile --rival-depth --stay --games) = src/viva.py (plan + 9-algorithm comparison + 6 paired games per agent, report/viva/). Measured viva wall times 35-102 s (limit 300).
@@ -147,12 +164,12 @@ Part E: experiments + run_all.py + docs (docs/viva_guide.md, part_e_ethics.md, p
   seed = tag; discards counted; cache experiments/scenarios_cache.json = 32 scenarios, 24 candidates discarded, stops 15x3 / 9x4 / 7x5; building takes ~1-2 min each, 6 in parallel, one-off),
   partb.py (UCS, A* own, A* own+refuel, A* b1, A* b2, Greedy, weighted A* w=1.5; caps 150k exp / 25 s; DNF counted, not averaged; optimum = cost all finished admissible algorithms agree on),
   ablation.py (6 variants incl. Manhattan tables; exhaustive admissibility on the assigned instance + on-path check on every scenario), partc.py (game vs naive, stay 0/2 x slip .05/.20,
-  paired outcome, Wilson), failure.py (summary table; rewrites the marked block at the end of docs/part_e_failure_analysis.md in full mode), common.py. Tables stage7_*.{csv,md}, figures stage7_*.png.
+  paired outcome, Wilson), failure.py (summary table; rewrites the marked block at the end of docs/oel/part_e_failure_analysis.md in full mode), common.py. Tables stage7_*.{csv,md}, figures stage7_*.png.
 - Ablation facts (assigned instance, exhaustive): all 6 variants admissible; "no nearest leg" has 365 consistency violations, others 0; h(start) full 304, Manhattan 120, no nearest/no MST 223.
 - Timing per scenario (unloaded): Part B ~65 s, ablation ~55 s (4-stop scenarios; 5-stop longer). Estimated FULL run about 2.5-3 h (diagnose ~35 min, partb ~40, ablation ~35, partc ~15, game ~15).
 - Fresh venv check: pip install -r requirements.txt OK (Python 3.14.6) and `run_all.py --quick` completes with it (the failure section was fixed afterwards).
 - Pitfall: do NOT put backslash escapes inside `python - <<EOF` replacement strings (they became real newlines and broke f-strings twice); use the Edit tool.
-- Open: the numbers of the full scenario run go into the report (read report/tables/E_*.md and docs/part_e_failure_analysis.md generated block).
+- Open: the numbers of the full scenario run go into the report (read report/tables/E_*.md and docs/oel/part_e_failure_analysis.md generated block).
 
 Part D: request 3 answered live (`python -m src.llm.run --live --only 3`, one call run); all 20 requests now answered: 20/20 success (flash-lite, validator ON and OFF),
 mean gap 0.30 %, 1.45 tool calls vs 1.10 direct, 5 runs with an unneeded tool (requests 3, 6, 7, 12, 17), 1 invented argument (request 9). Supersedes the "19/19 / request 3 NOT RUN" lines above.
@@ -227,7 +244,7 @@ Decisions (Part C, 4b, 4c)
 Open items / next
 - Part E done; next: final review (fill Team Contributions); the final review reruns the slow suite and the full run_all.py. Part E full run: see report/run_log.txt.
 - Later: IEEE report only (everything else for Part E is done).
-- Known weak spots to mention in the report (numbers in docs/part_c_rival_game_explained.md, Part C): game search never beats the naive agent and is worse at slip 0.05 vs the patient
+- Known weak spots to mention in the report (numbers in docs/oel/part_c_rival_game_explained.md, Part C): game search never beats the naive agent and is worse at slip 0.05 vs the patient
   rival; wait pricing makes a rolling blockade a loss; fuel geometry strands the agent at slip >= 0.10; B1 unreachable at slip 0.20; the tank-240 patience-2 row got worse after the stall rule.
 - Ideas not done (not to be tuned in after the fact): budgets from expected slip cost, slip-inflated fuel planning, time-priced waiting, rival-aware global replanning.
 - Part C done: reduced game, Minimax, Alpha-Beta + own ordering, slips + replanning report, own evaluation + tuning, 30+ games with CIs.

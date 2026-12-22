@@ -119,7 +119,7 @@ class Config:
     fragile_stop: tuple = FRAGILE_STOP  # which stop carries the fragile parcel (derived_rng("fragile"))
     fragile_multiplier: float = 2       # rough cells cost multiplier x terrain cost while carrying it
     rough_terrains: tuple = ("mud", "ford")
-    # --- Part C: reduced game, rival, slips, evaluation (see docs/part_c_rival_game_rules.md) ---
+    # --- Part C: reduced game, rival, slips, evaluation (see docs/oel/part_c_rival_game_rules.md) ---
     window_size: int = 7                # side of the square window around the agent used by game search
     rival_start: tuple | None = None    # None = a seeded cell on the agent's route per game; or fix a cell
     b1_factor: float = 1.25             # win: all stops delivered within b1_factor x no-rival optimal cost
@@ -135,7 +135,7 @@ class Config:
     w_rival: float = 0.0                # penalty per step the rival is closer than 4 to the agent's best path
     w_fuel: float = 0.5                 # penalty per fuel unit of safety margin that is missing
     w_fragile: float = 1.0              # weight on the fragile surcharge still ahead on the in-window path
-    w_mobility: float = 3.0             # penalty per missing legal move (Part C re-tune; weakly determined, see docs/part_c_rival_game_rules.md)
+    w_mobility: float = 3.0             # penalty per missing legal move (Part C re-tune; weakly determined, see docs/oel/part_c_rival_game_rules.md)
     fuel_margin: float = 20.0           # fuel we want to keep after reaching a station or stop
 
     def with_(self, **kw) -> "Config":

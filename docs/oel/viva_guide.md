@@ -3,7 +3,7 @@
 Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
 Part (a) says exactly what to type when the examiner changes one parameter. Part (b) is the consolidated question list, grouped by Part A to E, with short answers
-collected from `docs/part_a_twists_explained.md` ... `part_e_ui_explained.md`. Where an earlier explanation was later superseded, the answer below uses the newer number (Part C, Part D).
+collected from `docs/oel/part_a_twists_explained.md` ... `part_e_ui_explained.md`. Where an earlier explanation was later superseded, the answer below uses the newer number (Part C, Part D).
 
 ---
 
@@ -90,7 +90,7 @@ If something fails during the viva: read the last 20 lines of `report/run_log.tx
 35. **How do you keep the LLM part reproducible without a key?** Temperature 0 and a committed disk cache keyed by model, system prompt, conversation, tools and request; `python -m src.llm.run` replays it; a missing entry is "not run", never invented.
 36. **Why a route_id instead of the route?** A route has about 55 cells; copying it through the model invites typos and invented cells.
 37. **Why can "avoid mud" be infeasible?** On this one-way maze every terrain lies on the way to some stop; avoiding mud (or any single terrain) leaves no stop reachable. The right answer is "infeasible", not a quietly relaxed route.
-38. **Map the trace to Sense-Reason-Act.** Sense = request text, system prompt and every Observation; Reason = the model's Thought choosing a tool; Act = the Action (tool call); the Observation feeds back as the next Sense. See `docs/part_d_llm_agent.md` and `report/traces/`.
+38. **Map the trace to Sense-Reason-Act.** Sense = request text, system prompt and every Observation; Reason = the model's Thought choosing a tool; Act = the Action (tool call); the Observation feeds back as the next Sense. See `docs/oel/part_d_llm_agent.md` and `report/traces/`.
 39. **Which model and how many keys?** `gemini-3.5-flash-lite` is the primary model; fallbacks only on quota or outage; keys live only in `.env`; we report the count of keys, never their values.
 
 ### Part E: integration, UI and evaluation
@@ -100,4 +100,4 @@ If something fails during the viva: read the last 20 lines of `report/run_log.tx
 42. **Why does a very large fuel capacity give a message instead of a plan?** The fuel twist only counts if the tank is smaller than the least fuel any tour needs (323). With a bigger tank it would change nothing, so the build raises "would not bind" and the UI says what to change.
 43. **Where is the stamp and how do you know it is everywhere?** `config.stamp()` (from `oel_instance.py`, never hand-typed) is printed at the start and end of every generator, in every CSV/MD header, as a footer on every figure and at the top of every UI tab; tests check it.
 44. **How are scenarios generated and what is discarded?** `experiments/scenarios.py`: `derived_rng` from the CMS IDs picks 3 to 5 stops, the depot, the fragile stop and a station draw; candidates where the fuel twist would not bind or no feasible station set exists are discarded and counted (`E_scenarios`).
-45. **What do the experiments NOT show?** See `docs/part_e_failure_analysis.md`: one grid, one rival type, one LLM model, runtime measured on one machine, 30 scenarios per cell, game agent never better than the naive follower.
+45. **What do the experiments NOT show?** See `docs/oel/part_e_failure_analysis.md`: one grid, one rival type, one LLM model, runtime measured on one machine, 30 scenarios per cell, game agent never better than the naive follower.
