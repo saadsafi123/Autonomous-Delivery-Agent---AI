@@ -73,6 +73,7 @@ class VanState:
     route_cost: float = 0.0                         # OEL cost of everything driven (terrain, fragile surcharge, waiting, roadside help)
     interceptions: int = 0
     was_blocked: bool = False
+    leaving: bool = False                           # loaded, but not on the road yet
     slot_seen: int = -1
     delay_time: float = 0.0                         # clock time lost because zones were delayed
 
@@ -94,7 +95,7 @@ class DayResult:
     events: list                    # (clock, text) for people
     schedules: list                 # (clock, method, status, {pid: (vid, slot)})
     delay_time: float               # clock time lost to delays, all vans
-    trace: list                     # (clock, vid, cell, fuel, state, rival cell) if asked for
+    trace: list                     # (clock after the move, vid, cell, fuel, ok | slip | wait, rival cell) if asked for
 
     def on_time(self, pid) -> bool:
         p = next(q for q in self.parcels if q.pid == pid)
@@ -233,9 +234,11 @@ class DaySim:
         for vs in alive:                                    # when is each van back? (slip-free estimate, in CSP time units)
             t, pos, fuel = self.now / self.factor, vs.van.pos, min(vs.van.fuel if vs.van.fuel is not None else math.inf, api.city(self.pcfg.oel).capacity or math.inf)
             if vs.state == "driving":
-                for dest in [self.by_pid[p].dest for p in vs.on_board] + [self.pcfg.depot]:
+                for p in [*(self.by_pid[q] for q in vs.on_board), None]:
+                    dest = p.dest if p else self.pcfg.depot
                     lg = api.leg(pos, dest, fuel, api.CostModel(closed=self.closed_for(vs)), self.key)
                     t, pos, fuel = t + (lg.burn if lg.ok else self.L), dest, lg.arrive_fuel if lg.ok else None
+                    t = max(t, p.first * self.L) if p else t                    # it also waits for the windows of its customers
             states.append(VehicleState(vs.vid, ready_time=t, first_run_needs_bay=True, min_slot=int(self.now // self.slot) + 1))
         self._schedule(pool, tuple(states), why)
 
@@ -279,8 +282,8 @@ class DaySim:
             self.bays[k] = vs.van.clock = begin + LOAD_SLOTS * self.slot
         vs.van.fuel = vs.van.ctx.capacity
         vs.state = "driving"
+        vs.leaving = True
         self._head_for_next(vs)
-        self.log(vs.van.clock, f"V{vs.vid} leaves the depot with parcels {vs.on_board}")
         return True
 
     def _head_for_next(self, vs: VanState, fresh=True):
@@ -295,9 +298,12 @@ class DaySim:
                 vs.state = "depot"
                 self.log(van.clock, f"V{vs.vid} is back at the depot")
                 return
-            pid = vs.on_board.pop(0)
+            pid = vs.on_board[0]
             p = self.by_pid[pid]
-            van.clock = max(van.clock, p.first * self.slot)                    # the customer is there from the start of the window
+            if van.clock < p.first * self.slot:                                # early: wait at the door. The parcel is handed over when this van's
+                van.clock = p.first * self.slot                                # turn comes at that time, so a breakdown in between still counts
+                return
+            vs.on_board.pop(0)
             self.delivered[pid], self.by_van[pid] = van.clock, vs.vid
             late = van.clock > (p.last + 1) * self.slot
             self.log(van.clock, f"V{vs.vid} delivers parcel {pid} ({p.cls}) {'LATE' if late else 'on time'}")
@@ -321,6 +327,12 @@ class DaySim:
 
     def _step(self, vs: VanState):
         van, drv = vs.van, vs.driver
+        if vs.leaving:                                                          # logged when it really leaves: a van can break down while loading
+            vs.leaving = False
+            self.log(van.clock, f"V{vs.vid} leaves the depot with parcels {vs.on_board}")
+        if van.pos == van.target:                                               # it was waiting at a customer's door
+            self._arrive(vs)
+            return
         if self.slot_of(van.clock) != vs.slot_seen or van.ctx.model.closed != self.closed_for(vs):
             self._head_for_next(vs, fresh=False)                                # new slot or closure: new prices, new route
         if self.rival is not None:
@@ -329,9 +341,9 @@ class DaySim:
             if van.rival == van.pos:
                 van.rival = None
         if van.ctx.is_stranded(van.pos, 0, van.fuel):
+            self.log(van.clock, f"V{vs.vid} ran out of range and waits for fuel")
             van.roadside_help()
             vs.route_cost += HELP_TIME
-            self.log(van.clock, f"V{vs.vid} ran out of range and was refuelled on the road")
             drv._replan(van, count=False)
         move = drv.choose(van)
         blocked = drv.blocked(van)

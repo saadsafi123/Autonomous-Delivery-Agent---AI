@@ -18,6 +18,7 @@ from scipy import stats
 
 from src import config as C
 from src.project.city import DISTRICTS
+from src.project.fleet.audit import audit
 from src.project.fleet.day_sim import C2, SETUPS, Setup, run_day
 from src.project.output import banner, out_dir, plt, save_fig, save_table
 
@@ -35,8 +36,8 @@ def t_ci(xs):
 
 def _job(args):
     day, name, disruptions = args
-    s = run_day(day, SETUPS[name].__class__(**{**SETUPS[name].__dict__, "disruptions": disruptions}))
-    return {**s.summary(), "disruptions": disruptions}
+    s = run_day(day, SETUPS[name].__class__(**{**SETUPS[name].__dict__, "disruptions": disruptions}), trace=True)
+    return {**s.summary(), "disruptions": disruptions, "audit_problems": len(audit(s))}
 
 
 def play(days, workers=None):
@@ -157,7 +158,9 @@ def main(argv=None):
                "C0 = OEL planner only (round-robin), C1 = C0 + CSP schedule, C2 = C1 + risk-aware costs. Route cost at the same prices for all (terrain, fragile surcharge, waiting, roadside help).")
     save_table(out, "T4_config_differences", "Paired differences between the configurations (same days); * = the 95 % interval excludes 0", diff,
                "`time lost in delays` was added after the first run, to explain the C2 - C1 result; the simulation itself did not change.")
-    save_table(out, "T4_config_runs", "Every simulated day", df.round(3))
+    save_table(out, "T4_config_runs", "Every simulated day", df.round(3),
+               f"Every day was rechecked move by move by an independent audit (src/project/fleet/audit.py): {int(df.audit_problems.sum())} problems in {len(df)} days.")
+    print(f"independent audit: {int(df.audit_problems.sum())} problems in {len(df)} simulated days")
     save_fig(figure(df), out, "T4_config_comparison.png")
     fair = by_district(df)
     save_table(out, "T4_by_district", "On-time rate per district: does the risk model disadvantage a neighbourhood?", fair, "Days with the three disruptions. * = the 95 % interval of the paired difference excludes 0.")

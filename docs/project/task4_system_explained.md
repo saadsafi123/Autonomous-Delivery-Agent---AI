@@ -19,14 +19,16 @@ Regenerate: `python -m src.project.fleet.compare` (about 10 min, 30 days) -> tab
 **Fair comparison.** The three configurations play the same days with the same parcels, delay luck, rival start and slip seeds, so we look at paired differences.
 
 ## Results (30 days; exact numbers in the tables)
-- **C1 against C0**: about 14 percentage points more parcels on time, on disrupted and on normal days, for about 6 % more route cost.
+- **C1 against C0**: about 15 percentage points more parcels on time on disrupted days (14 on normal days). It costs about 10 % more on disrupted days; on normal days the
+  difference in cost is within the noise.
 - **C2 against C1**: no measurable difference in on-time rate. The risk layer does work: without slips, rival and disruptions it reduces the time lost in delays by about 3 %
   (`T4_risk_isolated`), and on normal days with everything switched on it also saves some time. The 3-slot windows absorb such small savings, so no extra parcel is on time.
-- **Interceptions**: C1 and C2 are intercepted about 5 times more per disrupted day than C0. No configuration avoids the rival when it plans.
+- **Interceptions**: C1 is intercepted about 4 times more per disrupted day than C0. No configuration avoids the rival when it plans.
 - **Districts** (`T4_by_district`): we compare the on-time rate per district with and without the risk model (fairness check, used in the ethics section).
 - **Breakdown of V0**: about three cold-chain parcels per day cannot be delivered by anyone. They count as not on time in all configurations.
 
 ## Tests worth showing
+- `fleet/audit.py` rechecks each of the 180 days of the comparison from the raw trace: every move, tank level, load, delivery, the depot bay and the breakdown. 0 problems.
 - A quiet day (no slips, rival, delays, disruptions) delivers 100 % on time, exactly as scheduled.
 - The same day twice gives identical results; C2 with lambda = 0 equals C1.
 - The route cost equals the sum over the trace; no van drives onto the closed road; V0 delivers nothing after its breakdown.

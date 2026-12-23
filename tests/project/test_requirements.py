@@ -161,6 +161,7 @@ def test_t3_3_risk_aware_cost_formula_and_a_route_that_changes():
 def test_t4_1_every_disrupted_day_is_rescheduled_three_times():
     t = table("T4_config_runs")
     assert (t[t.disruptions].reschedules == 3).all() and (t[~t.disruptions].reschedules == 0).all()
+    assert len(t) == 180 and (t.audit_problems == 0).all()               # every move of every day rechecked by the independent audit
     log = " ".join(table("T4_day_log").event)
     for text in ("morning schedule", "is closed", "breaks down", "rival swarm", "schedule after road_closure", "schedule after vehicle_breakdown"):
         assert text in log

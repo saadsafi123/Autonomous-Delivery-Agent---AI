@@ -12,13 +12,16 @@ Every instruction of the PDF was read again and tested. `tests/project/test_requ
 - **Justification** of the evaluation features and of the network's numbers added to the report. Node counts now start at depth 1. The report is part of `run_all.py` (section `t5_report`).
 - **Live Gemini**: a lost connection blocked the page for minutes and showed a raw error. Calls now time out after 25 s, try another key and model, and end in a clear message.
 - **A claim was wrong**: "Alpha-Beta's losses disappear without the tank" came from 24 games. With 120 games they fall from 11 to 5 (`T1_why_losses`).
+- **A broken van still delivered** (3 of 30 runs): a delivery that had to wait for its window was booked in advance, even if the van broke down in between. Found because the
+  event log in a screenshot showed V0 leaving after its breakdown. Waiting is now a real state, and an independent audit rechecks every move of all 180 days: 0 problems.
+- The report contained a piece of program code in one sentence (a test now looks for such leftovers).
 - Dashboard: every control and all 32 dispatcher combinations tried; a mixed column in the schedule table printed errors in the terminal (fixed).
 
 ## 2026-12-23: Stages 4 to 10 (rival, day simulation, comparison, dispatcher, dashboard, one command, report)
 
 Done
 - **Stage 4 (Task 1)** `src/project/rival/`: OEL game code drives the fleet's vans. 120 paired games: Alpha-Beta does not beat the follower; its detours cost more than the waits they avoid (`T1_why_losses`).
-- **Stages 5-6 (Task 4)** `src/project/fleet/`: day simulation with slips, rival, delays and the three disruptions; C0/C1/C2 on 30 paired days. C1 is about 14 points better than C0 in punctuality; C2 - C1 shows no measurable difference (explained by `T4_risk_isolated`).
+- **Stages 5-6 (Task 4)** `src/project/fleet/`: day simulation with slips, rival, delays and the three disruptions; C0/C1/C2 on 30 paired days. C1 is about 15 points better than C0 in punctuality; C2 - C1 shows no measurable difference (explained by `T4_risk_isolated`).
 - **Stage 7** `src/project/dispatcher/`: four tools, validator with an origin check, 10 requests + 6 probes, one live run, answers cached.
 - **Stage 8** `app/control_tower.py`: 8 tabs, `?tab=` links. **Stage 9** `run_all.py --project-only` and `--viva-project` (1-2 min).
 - **Stage 10** report builder `report/project/build_project_report.py`, viva guide, explainers for every task.

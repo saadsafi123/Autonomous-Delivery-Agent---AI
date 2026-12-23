@@ -30,6 +30,7 @@ st.set_page_config(page_title="Control tower", layout="wide")
 
 def show(fig):
     """Every figure carries the stamp."""
+    fig.tight_layout(rect=(0, 0.25 / fig.get_figheight(), 1, 1))       # keep a quarter of an inch free for the stamp
     fig.text(0.5, 0.005, C.stamp(), ha="center", fontsize=6)
     st.pyplot(fig, width="stretch")
     plt.close(fig)
@@ -87,7 +88,7 @@ with tabs[0]:
     c1.dataframe(pd.DataFrame([("City", f"{C.INSTANCE.instance_id}, {C.INSTANCE.n}x{C.INSTANCE.n}"), ("Depot", str(pcfg.depot)), ("Fleet", f"{pcfg.fleet_size} vans, {pcfg.vehicle_capacity} parcels each"),
                                *[(f"V{v} carries", ", ".join(k)) for v, k in enumerate(pcfg.vehicle_capabilities)], ("Parcels per day", str(pcfg.parcels_per_day)),
                                ("Day", f"{pcfg.horizon_slots} slots, windows of {pcfg.window_width}"), ("Rival", f"{C.DEFAULT.rival_type}, search depth {C.DEFAULT.rival_depth}"),
-                               ("Slip probability", str(slip)), ("Risk factor", str(lam))], columns=["", "value"]), hide_index=True)
+                               ("Slip probability", str(slip)), ("Risk factor", str(lam))], columns=["setting", "value"]), hide_index=True, height=38 + 35 * (9 + pcfg.fleet_size))
     c2.subheader("How a day works")
     c2.markdown("1. **Schedule**: the CSP gives every parcel a van and a slot.\n2. **Risk**: the Bayesian network turns weather, rush hour and events into P(delay) per zone; C2 prices roads with it.\n"
                 "3. **Driving**: vans slip, refuel and dodge the rival with Alpha-Beta search.\n4. **Disruptions**: road closure, breakdown, rival swarm. The rest of the day is scheduled again.\n"
@@ -106,8 +107,8 @@ with tabs[1]:
         show(CX.routes_figure(inst, part, f"Planned trips, day {day}"))
 with tabs[2]:
     chk = check(inst, sol.assignment) if sol.assignment else None
-    c = st.columns(5)
-    c[0].metric("Solver", sol.method)
+    c = st.columns([1.6, 1, 1, 1, 1])
+    c[0].metric("Solver", "Backtracking" if sol.method.startswith("BT") else "Min-conflicts", help=sol.method)
     c[1].metric("Assignments tried", sol.stats.assignments)
     c[2].metric("Run time", f"{sol.stats.seconds:.2f} s")
     c[3].metric("Rules broken", len(chk.violations) if chk else "-")

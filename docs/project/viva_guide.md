@@ -35,7 +35,7 @@ All options: `python run_all.py --viva-project --help`. Slip, lambda, bays, capa
 | Stress CSP | at most 56 of 149 parcels are possible (14 trips x 4) |
 | Explaining away | P(event given jam) 0.35 -> 0.29 when it is also rush hour |
 | Alpha-Beta, depth 5 | 84.5 % fewer nodes than Minimax |
-| C1 against C0 | about +14 points on time, about +6 % route cost |
+| C1 against C0 (disrupted days) | about +15 points on time, about +10 % route cost |
 | C2 against C1 | no measurable difference |
 | Stress instance | all 149 parcels in 4 days (min-conflicts); at least 3 are needed |
 | Dispatcher | 8/10 requests; probes 6/6 with the validator, 2/6 without |

@@ -26,5 +26,10 @@ def test_report_builds_with_stamp_and_correct_references(tmp_path):
                 assert word in titles[m[1]], (sentence, m[1])
     two = re.search(r"Tables ([IVX]+) and ([IVX]+) show the two conditional", text)
     assert "congestion" in titles[two[1]] and "delay" in titles[two[2]]
+    # program code or missing values must not reach the reader. Code listings (monospace, 6.5 pt) are allowed to contain braces.
+    prose = "\n".join(p.text for p in doc.paragraphs if not (p.runs and p.runs[0].font.name == "Courier New"))
+    cells = "\n".join(c.text for t in doc.tables for r in t.rows for c in r.cells)
+    for leftover in (r"[{}]", r"\['", r"\bNone\b", r"\bnan\b"):
+        assert not re.search(leftover, prose) and not re.search(leftover, cells), leftover
     for need in ("PEAS", "Explaining away", "Ethics", "Limitations", "95 % CI"):
         assert need in text

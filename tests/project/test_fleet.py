@@ -110,3 +110,31 @@ def test_comparison_runs_in_batches_and_finishes(monkeypatch):
     df = compare.play([0], workers=2)                    # 6 jobs = one batch of 4 and one of 2
     assert list(df.config) == ["C0", "C1", "C2"] * 2 and list(df.disruptions) == [True] * 3 + [False] * 3
     assert df[df.disruptions].reschedules.eq(3).all()
+
+
+@pytest.mark.parametrize("day,cfg", [(0, "C2"), (3, "C0"), (3, "C2"), (4, "C0"), (7, "C1")])
+def test_independent_audit_of_whole_days(day, cfg):
+    """Every move, tank, load, delivery, the bay and the breakdown, rechecked from the raw trace. On days 3 and 4 a van used to deliver a
+    parcel after its breakdown, because a delivery that had to wait for the window was booked in advance."""
+    from src.project.fleet.audit import audit
+    assert audit(S.run_day(day, S.SETUPS[cfg], trace=True)) == []
+
+
+def test_the_audit_notices_manipulated_days(full_day):
+    """An audit that never complains would be worthless: change one thing at a time and it must object."""
+    import copy
+    from src.project.fleet.audit import audit
+    assert audit(full_day) == []
+    pid, t = next(iter(full_day.delivered.items()))
+
+    def broken(change):
+        r = copy.deepcopy(full_day)
+        change(r)
+        return audit(r)
+    i = next(k for k, x in enumerate(full_day.trace) if x[4] == "ok" and k > 50)
+    x = full_day.trace[i]
+    assert broken(lambda r: r.trace.__setitem__(i, (*x[:2], (0, 0), *x[3:])))                            # a van jumps
+    assert broken(lambda r: r.trace.__setitem__(i, (*x[:3], x[3] + 1, *x[4:])))                          # one unit of fuel too much
+    assert broken(lambda r: r.events.append((11 * r.slot, "V0 delivers parcel 0 (standard) on time")))   # a broken van delivers
+    assert broken(lambda r: r.delivered.pop(pid))                                                        # a delivery is missing
+    assert broken(lambda r: r.delivered.__setitem__(pid, 10 ** 6))                                       # a late parcel counted as on time

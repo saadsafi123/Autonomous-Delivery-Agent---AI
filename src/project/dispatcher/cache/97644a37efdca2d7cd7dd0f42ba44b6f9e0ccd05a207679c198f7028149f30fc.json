@@ -1,0 +1,23 @@
+{
+ "key_index": 1,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": "x01",
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "A new schedule has been created starting from slot 0. However, simulation with today's disruptions shows that parcels 3, 7, and 30 cannot be carried by any available vehicle (due to vehicle capabilities/breakdown constraints), leaving 28 parcels on time (90%), 0 late, 3 not delivered, with 16 rival interceptions and a route cost of 13565.",
+     "thought_signature": "EqQBCqEBAVjVB3vwK3cyEPerioOoCVd0w5FgbmY3SH6MZwNI6IWePzpWsDYp6pjiPZFdNwPs2Hl3qqFrXwWUhTqvASawgX21cO36vIUKjxoxV7UfGHWbXwnyy5ks0mI3P0pbfyaR7PvaOS38NJFoZ_huepStRspv4yOza_5lTTwTUTn7PNeYTfLvpez4_94dx_wcvxEW5FVN2CveRgFRb6zGh5bXPIk="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "A new schedule has been created starting from slot 0. However, simulation with today's disruptions shows that parcels 3, 7, and 30 cannot be carried by any available vehicle (due to vehicle capabilities/breakdown constraints), leaving 28 parcels on time (90%), 0 late, 3 not delivered, with 16 rival interceptions and a route cost of 13565.",
+  "usage": {
+   "output": 88,
+   "prompt": 1464
+  }
+ },
+ "temperature": 0.0
+}
