@@ -5,18 +5,19 @@
 <head>
 <meta charset="utf-8">
 <style>
-  :root { --ink:#17262b; --soft:#5a6b70; --line:#d5dee0; --sign:#00664b; --amber:#f2a900; --red:#c8352b; --panel:#ffffff; }
+  :root { --ink:#17262b; --soft:#5a6b70; --line:#d5dee0; --sign:#00664b; --amber:#f2a900; --red:#c8352b; --panel:#ffffff; --page:#fff; --tint:#eaf2ef; --bad:#fbe6e3; --warn:#fdf1d2; --good:#d9f0e2; --track:#e3eaeb; }
+  body.dark { --ink:#e8efed; --soft:#9fb2ae; --line:#2c3b38; --sign:#1f9d78; --panel:#16211f; --page:#16211f; --tint:#1e2d2a; --bad:#44211f; --warn:#3d3215; --good:#173a2a; --track:#2a3936; }
   * { box-sizing:border-box; margin:0; }
   body { font-family:Bahnschrift,"DIN Alternate","Segoe UI",Arial,sans-serif; color:var(--ink); background:transparent; font-size:14px; }
   #app { display:flex; gap:14px; height:100vh; padding:2px; }
   #left { flex:0 1 708px; min-width:0; display:flex; flex-direction:column; gap:10px; }
-  #mapbox { position:relative; flex:none; aspect-ratio:1; border-radius:10px; overflow:hidden; background:#fff; border:1px solid var(--line); }
+  #mapbox { position:relative; flex:none; aspect-ratio:1; border-radius:10px; overflow:hidden; background:var(--page); border:1px solid var(--line); }
   canvas#map { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
   canvas#map.drag { cursor:grabbing; }
   #views { display:flex; }
   #views button { border-radius:7px 0 0 7px; padding:6px 9px; } #views button + button { border-radius:0 7px 7px 0; border-left:0; }
   #tip { position:absolute; pointer-events:none; background:rgba(23,38,43,.93); color:#fff; padding:5px 9px; border-radius:6px; font-size:12.5px; white-space:nowrap; display:none; }
-  button { font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:7px; padding:6px 11px; cursor:pointer; }
+  button { font:inherit; color:var(--ink); background:var(--page); border:1px solid var(--line); border-radius:7px; padding:6px 11px; cursor:pointer; }
   button:hover { border-color:var(--sign); color:var(--sign); }
   button:focus-visible, input:focus-visible { outline:3px solid var(--amber); outline-offset:1px; }
   button.on, button.main { background:var(--sign); border-color:var(--sign); color:#fff; }
@@ -28,12 +29,12 @@
   #side { flex:1 1 262px; min-width:250px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
   h2 { font-size:17px; font-weight:600; line-height:1.25; }
   h3 { font-size:13px; font-weight:600; color:var(--soft); margin-bottom:6px; }
-  #event { min-height:40px; padding:9px 11px; border-radius:7px; background:#eaf2ef; line-height:1.35; }
-  #event.bad { background:#fbe6e3; } #event.warn { background:#fdf1d2; } #event.good { background:#d9f0e2; }
+  #event { min-height:40px; padding:9px 11px; border-radius:7px; background:var(--tint); line-height:1.35; }
+  #event.bad { background:var(--bad); } #event.warn { background:var(--warn); } #event.good { background:var(--good); }
   #stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px 8px; }
   #stats b { display:block; font-size:21px; font-weight:600; font-variant-numeric:tabular-nums; }
   #stats span { color:var(--soft); font-size:12.5px; }
-  #tank { height:13px; border-radius:7px; background:#e3eaeb; overflow:hidden; }
+  #tank { height:13px; border-radius:7px; background:var(--track); overflow:hidden; }
   #tank i { display:block; height:100%; width:100%; background:var(--sign); }
   .parcel { display:flex; align-items:center; gap:8px; padding:3px 0; }
   .parcel i { flex:0 0 20px; height:20px; border-radius:50%; background:#6a3fa0; color:#fff; font-style:normal; font-size:12px; text-align:center; line-height:20px; }
@@ -45,7 +46,7 @@
   #logbox { flex:1; min-height:90px; display:flex; flex-direction:column; }
   #log { flex:1 1 0; min-height:60px; overflow-y:auto; font-size:13px; }
   #log button { display:flex; gap:10px; width:100%; text-align:left; border:0; border-radius:5px; padding:4px 6px; }
-  #log button:hover { background:#eaf2ef; } #log b { flex:0 0 26px; font-weight:600; color:var(--soft); }
+  #log button:hover { background:var(--tint); } #log b { flex:0 0 26px; font-weight:600; color:var(--soft); }
   #log .good b { color:#1c8a4c; } #log .bad b { color:var(--red); } #log .warn b { color:#a87400; }
   #stamp { font-size:11px; color:var(--soft); line-height:1.4; text-align:center; }
   @media (max-width:700px) { #app { flex-direction:column; height:auto; } #mapbox { flex:none; height:92vw; } #side { flex:none; } #controls { flex-wrap:wrap; } }
@@ -85,6 +86,8 @@ const D = /*CITY_DATA*/null/*END*/;
 const N = D.grid.length, S = 48;                 // S = pixels per cell in the pre-drawn city picture
 const ROAD = 0, GRASS = 1, MUD = 2, FORD = 3, BLOCKED = -1;
 const $ = id => document.getElementById(id);
+if (D.dark) document.body.className = "dark";     // optional extras for the project dashboard: dark, intro, window, and label / name / done of a stop
+const css = name => getComputedStyle(document.body).getPropertyValue(name).trim();
 const F = D.frames, LAST = F.length - 1;          // frame = {p:[row,col], rival, ev, cost, fuel, replans, wp, aim}
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const at = (r, c) => (r < 0 || c < 0 || r >= N || c >= N) ? BLOCKED : D.grid[r][c];
@@ -261,12 +264,13 @@ function background() {
   if (key !== stillKey) {
     stillKey = key; still.width = map.width; still.height = map.height;
     const b = still.getContext("2d"), k = map.width / W; b.scale(k, k);
-    b.fillStyle = "#fff"; b.fillRect(0, 0, W, H);
+    b.fillStyle = css("--page"); b.fillRect(0, 0, W, H);
     const c0 = Math.max(0, cam.x - W / cam.z / 2), r0 = Math.max(0, cam.y - H / cam.z / 2), c1 = Math.min(N, cam.x + W / cam.z / 2), r1 = Math.min(N, cam.y + H / cam.z / 2);
     b.imageSmoothingQuality = "high"; b.drawImage(city, c0 * S, r0 * S, (c1 - c0) * S, (r1 - r0) * S, sx(c0 - .5), sy(r0 - .5), (c1 - c0) * cam.z, (r1 - r0) * cam.z);   // only the visible part
+    if (D.dark) { b.fillStyle = "rgba(6,16,20,.34)"; b.fillRect(sx(-.5), sy(-.5), N * cam.z, N * cam.z); }          // night light
     const x0 = sx(-.5), y0 = sy(-.5), x1 = sx(N - .5), y1 = sy(N - .5);                                // frame and row / column numbers, as on a map sheet
-    b.strokeStyle = "#17262b"; b.lineWidth = 2; b.strokeRect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2);
-    b.fillStyle = "#5a6b70"; b.font = "11px Bahnschrift,Arial"; b.textAlign = "center"; b.textBaseline = "middle";
+    b.strokeStyle = css("--ink"); b.lineWidth = 2; b.strokeRect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2);
+    b.fillStyle = css("--soft"); b.font = "11px Bahnschrift,Arial"; b.textAlign = "center"; b.textBaseline = "middle";
     for (let i = 0; i < N; i += 3) { b.fillText(i, sx(i), y0 - 12); b.fillText(i, sx(i), y1 + 12); b.fillText(i, x0 - 13, sy(i)); b.fillText(i, x1 + 13, sy(i)); }
   }
   g.drawImage(still, 0, 0, W, H);
@@ -284,15 +288,17 @@ function draw(time) {
   const trail = F.slice(0, turn + 1).map(f => f.p).concat([van.p]);
   line(trail, "rgba(40,25,0,.45)", Math.max(4, cam.z * .17)); line(trail, "#ffb30f", Math.max(2.5, cam.z * .11));
 
+  if (D.window) { const h = D.window * cam.z, [r, c] = (frac > .5 ? F[Math.min(turn + 1, LAST)] : F[turn]).p;                        // the part of the city the game search looks at
+    g.fillStyle = "rgba(255,255,255,.13)"; g.strokeStyle = "#fff"; g.lineWidth = 2; g.setLineDash([8, 5]); g.beginPath(); g.rect(sx(c) - h / 2, sy(r) - h / 2, h, h); g.fill(); g.stroke(); g.setLineDash([]); }
   const f = F[turn], goal = f.wp;
   if (goal && !D.route) { g.strokeStyle = "#fff"; g.lineWidth = 3; const q = cam.z * (.62 + (calm ? 0 : .08 * Math.sin(time / 250))); g.beginPath(); g.arc(sx(goal[1]), sy(goal[0]), q, 0, 7); g.stroke(); }
   D.stops.forEach((s, i) => { const done = turn >= firstVisit[i], up = calm || done ? 0 : Math.abs(Math.sin(time / 480 + i)) * 4;
-    g.save(); g.translate(sx(s.p[1]), sy(s.p[0]) - up); pin(g, px([34, 1.15]), String(i + 1), s.fragile ? "#c8352b" : "#6a3fa0", done); g.restore(); });
+    g.save(); g.translate(sx(s.p[1]), sy(s.p[0]) - up); pin(g, px([34, 1.15]), s.label ?? String(i + 1), s.fragile ? "#c8352b" : "#6a3fa0", done); g.restore(); });
   const size = px([27, .8]), nf = F[Math.min(turn + 1, LAST)];
   if (rival) { g.save(); g.translate(sx(rival.p[1]), sy(rival.p[0])); vehicle(g, size, rival.angle, true, playing, time); g.restore(); }
   const skid = nf.ev === "slip" && frac > 0 ? Math.sin(frac * Math.PI) * 1.4 : 0;                      // the van spins while it slips
   g.save(); g.translate(sx(van.p[1]), sy(van.p[0])); vehicle(g, size, van.angle + skid, false, playing, time); g.restore();
-  const shown = frac > .25 ? nf : f, word = { slip: "SLIP!", wait: "WAIT" }[shown.ev];
+  const shown = frac > .25 ? nf : f, word = shown.hit ? "BLOCKED" : { slip: "SLIP!", wait: "WAIT" }[shown.ev];
   if (word) { const x = sx(van.p[1]), y = sy(van.p[0]) - size * .85; g.font = "bold 15px Bahnschrift,Arial"; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(word).width + 16;
     g.fillStyle = shown.ev === "slip" ? "#c8352b" : "#17262b"; box(g, x - w / 2, y - 12, w, 24, 6); g.fill(); g.fillStyle = "#fff"; g.fillText(word, x, y + 1); }
 }
@@ -302,10 +308,11 @@ const cellName = p => `(${p[0]}, ${p[1]})`;
 function describe(i) {                              // [sentence, colour class] for the event box
   const f = F[i], prev = F[i - 1];
   if (i === LAST && D.outcome) return [D.outcome.text, { win: "good", draw: "warn", loss: "bad" }[D.outcome.kind]];
-  if (i === 0) return [D.route || LAST ? "The van is at the depot. Press Play to start." : "No route to drive with these settings.", ""];
+  if (i === 0) return [D.intro ? D.intro : D.route || LAST ? "The van is at the depot. Press Play to start." : "No route to drive with these settings.", ""];
   const s = firstVisit.indexOf(i);
   if (f.ev === "slip") return [`Slipped to ${cellName(f.p)}` + (f.aim ? ` instead of ${cellName(f.aim)}. The route is planned again.` : "."), "bad"];
-  if (s >= 0) return [`Parcel ${s + 1} delivered at ${cellName(f.p)}.`, "good"];
+  if (s >= 0) return [`${D.stops[s].done ?? `${D.stops[s].name ?? `Parcel ${s + 1}`} delivered`} at ${cellName(f.p)}.`, "good"];
+  if (f.hit) return [f.ev === "wait" ? "The rival stands in the way. The van waits." : `The rival stands in the way. The van goes to ${cellName(f.p)} instead.`, "bad"];
   if (f.ev === "wait") return ["The van waits one turn.", "warn"];
   if (f.fuel !== null && f.fuel > prev.fuel) return ["Tank filled at the charging station.", "good"];
   return [`Driving on ${D.names[at(f.p[0], f.p[1])]} at ${cellName(f.p)}. This step cost ${f.cost - prev.cost}.`, ""];
@@ -327,7 +334,7 @@ function panel() {
   if (f.fuel !== null) { const q = Math.max(0, f.fuel / D.capacity); $("fueltext").textContent = `Fuel ${f.fuel} of ${D.capacity}`;
     const bar = document.querySelector("#tank i"); bar.style.width = 100 * q + "%"; bar.style.background = q < .15 ? "var(--red)" : q < .35 ? "var(--amber)" : "var(--sign)"; }
   $("parcels").innerHTML = D.stops.map((s, i) => { const ok = firstVisit[i] <= turn;
-    return `<div class="parcel ${ok ? "done" : s.fragile ? "fragile" : ""}"><i>${ok ? "&#10003;" : i + 1}</i>Stop ${i + 1}${s.fragile ? ", fragile" : ""}<em>${ok ? "delivered" : cellName(s.p)}</em></div>`; }).join("");
+    return `<div class="parcel ${ok ? "done" : s.fragile ? "fragile" : ""}"><i>${ok ? "&#10003;" : s.label ?? i + 1}</i>${s.name ?? `Stop ${i + 1}`}${s.fragile ? ", fragile" : ""}<em>${ok ? "delivered" : cellName(s.p)}</em></div>`; }).join("");
   const seen = events.filter(e => e.i <= turn);                                                        // newest first; a click jumps to that turn
   if ($("log").childElementCount !== seen.length || !seen.length) $("log").replaceChildren(...(seen.length ? seen.slice().reverse().map(e => { const b = document.createElement("button"), n = document.createElement("b"); b.className = e.cls; n.textContent = e.i; b.append(n, e.text); b.onclick = () => { playing = false; go(e.i); }; return b; }) : [document.createTextNode("Deliveries, refuels and slips appear here.")]));
   $("seek").value = turn; $("play").textContent = playing ? "Pause" : turn === LAST && LAST ? "Replay" : "Play";
@@ -363,7 +370,7 @@ map.onpointermove = e => {
   if (grab) { pan = [grab[2] - (e.offsetY - grab[1]) / cam.z, grab[3] - (e.offsetX - grab[0]) / cam.z]; $("tip").style.display = "none"; return; }
   const c = Math.floor((e.offsetX - W / 2) / cam.z + cam.x), r = Math.floor((e.offsetY - H / 2) / cam.z + cam.y), tip = $("tip");
   if (r < 0 || c < 0 || r >= N || c >= N) { tip.style.display = "none"; return; }
-  const t = at(r, c), stop = D.stops.findIndex(s => same(s.p, [r, c])), extra = stop >= 0 ? `, stop ${stop + 1}` : D.stations.some(s => same(s, [r, c])) ? ", charging station" : same(D.start, [r, c]) ? ", depot" : "";
+  const t = at(r, c), stop = D.stops.findIndex(s => same(s.p, [r, c])), extra = stop >= 0 ? `, ${D.stops[stop].name ?? `stop ${stop + 1}`}` : D.stations.some(s => same(s, [r, c])) ? ", charging station" : same(D.start, [r, c]) ? ", depot" : "";
   tip.textContent = `Row ${r}, column ${c}: ` + (t === BLOCKED ? "building, cannot enter" : `${D.names[t]}, cost ${D.costs[t]}`) + extra;
   tip.style.display = "block"; tip.style.left = Math.min(e.offsetX + 14, W - tip.offsetWidth - 6) + "px"; tip.style.top = Math.max(6, e.offsetY - 32) + "px";
 };

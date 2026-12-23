@@ -24,7 +24,6 @@ import numpy as np
 import pandas as pd
 
 from src import config as C
-from src.project import api
 from src.project.csp import backtracking as BT
 from src.project.csp import min_conflicts as MC
 from src.project import parcels as P
@@ -174,21 +173,14 @@ def gantt_figure(inst, assignment, title):
 
 
 def routes_figure(inst, assignment, title):
+    from src.project.ui_map import run_cells
     p = plt()
     fig, ax = p.subplots(figsize=(8.4, 8.2))
     base_map(ax, show_segments=False)
     for vid, items in sorted(items_by_vehicle(assignment).items()):
         ve = evaluate_vehicle(inst, vid, items)
-        for k, r in enumerate(ve.runs):
-            pts, fuel, cells = list(r.trip.route_points), None, [r.trip.route_points[0]]
-            fragile = {q for q in r.trip.order if inst.by_pid[q].cls == "fragile"}
-            for i, (a, b) in enumerate(zip(pts, pts[1:])):
-                model = inst.model.with_(fragile=True) if fragile else inst.model
-                lg = api.leg(a, b, fuel, model)
-                cells += lg.cells(a, b, model)[1:]
-                fuel = lg.arrive_fuel
-                if i < len(r.trip.order):
-                    fragile.discard(r.trip.order[i])
+        for r in ve.runs:
+            cells = run_cells(inst, r)
             off = (vid - 1) * 0.12
             ax.plot([c[1] + off for c in cells], [c[0] + off for c in cells], "-", color=VEHICLE_COLOURS[vid], lw=1.6, alpha=0.75, zorder=5)
     draw_parcels(ax, inst.parcels, label_ids=True)

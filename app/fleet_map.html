@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<!-- The animated fleet map of the control tower. src/project/ui_map.py fills in the data and copies the OEL's drawing functions (houses, roads,
+     vehicles, pins) from app/city_map.html. Nothing is computed here: every position, time and result comes from Python. Two modes:
+     "day" = three vans and the rival on one clock, "lines" = several routes on one map. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --ink:#17262b; --soft:#5a6b70; --line:#d5dee0; --sign:#00664b; --amber:#f2a900; --red:#c8352b; --panel:#ffffff; --tint:#eaf2ef; --bad:#fbe6e3; --warn:#fdf1d2; --good:#d9f0e2; --track:#e3eaeb; --okink:#1c7a45; --warnink:#8a6000; }
+  body.dark { --ink:#e8efed; --soft:#9fb2ae; --line:#2c3b38; --sign:#1f9d78; --panel:#16211f; --tint:#1e2d2a; --bad:#44211f; --warn:#3d3215; --good:#173a2a; --track:#2a3936; --okink:#6fd39b; --warnink:#f2c14b; --red:#e8655b; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:Bahnschrift,"DIN Alternate","Segoe UI",Arial,sans-serif; color:var(--ink); background:transparent; font-size:14px; overflow-x:hidden; }
+  #app { height:100vh; padding:2px; display:grid; gap:10px; grid-template-columns:minmax(250px,1fr) auto minmax(250px,1fr); grid-template-rows:auto minmax(0,1fr) auto auto;
+         grid-template-areas:"top top top" "vans map log" "vans bar log" "time time time"; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+  #top { grid-area:top; display:flex; align-items:center; gap:22px; padding:8px 16px; flex-wrap:wrap; }
+  #clock { min-width:178px; } #clock b { font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; } #clock span { display:block; color:var(--soft); font-size:12.5px; }
+  .kpi b { display:block; font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.15; } .kpi span { color:var(--soft); font-size:12.5px; }
+  #news { flex:1 1 240px; padding:8px 12px; border-radius:8px; background:var(--tint); line-height:1.3; min-height:36px; }
+  .bad { background:var(--bad) !important; } .warn { background:var(--warn) !important; } .good { background:var(--good) !important; }
+  #vans, #log { min-height:0; overflow-y:auto; padding:12px; } #vans { grid-area:vans; display:flex; flex-direction:column; gap:10px; } #log { grid-area:log; }
+  #mapbox { grid-area:map; position:relative; height:100%; aspect-ratio:1; max-width:100%; overflow:hidden; justify-self:center; }
+  canvas#map { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  canvas#map.drag { cursor:grabbing; }
+  #tip { position:absolute; pointer-events:none; background:rgba(23,38,43,.95); color:#fff; padding:5px 9px; border-radius:6px; font-size:12.5px; white-space:nowrap; display:none; }
+  button { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:5px 10px; cursor:pointer; }
+  button:hover { border-color:var(--sign); } button:focus-visible, input:focus-visible { outline:3px solid var(--amber); outline-offset:1px; }
+  button.on, button.main { background:var(--sign); border-color:var(--sign); color:#fff; } button.main { min-width:78px; }
+  #bar { grid-area:bar; display:flex; align-items:center; justify-content:center; gap:7px; padding:7px 9px; flex-wrap:wrap; }
+  .group { display:flex; } .group button { border-radius:0; border-left-width:0; } .group button:first-child { border-radius:7px 0 0 7px; border-left-width:1px; } .group button:last-child { border-radius:0 7px 7px 0; }
+  #bar label, #bar .cap { color:var(--soft); font-size:12.5px; }
+  h3 { font-size:13px; font-weight:600; color:var(--soft); margin-bottom:6px; } h2 { font-size:17px; font-weight:600; }
+  .van { border:1px solid var(--line); border-left:6px solid var(--c); border-radius:8px; padding:8px 10px; text-align:left; width:100%; cursor:pointer; background:var(--panel); }
+  .van.on { background:var(--tint); color:var(--ink); } .van .r { display:flex; align-items:center; gap:7px; } .van .r b { font-size:16px; } .van .r em { margin-left:auto; font-style:normal; font-size:12px; color:var(--soft); }
+  .van p { margin:4px 0 5px; line-height:1.3; min-height:36px; } .van.down { opacity:.75; }
+  .tank { height:8px; border-radius:4px; background:var(--track); overflow:hidden; } .tank i { display:block; height:100%; }
+  .van small { color:var(--soft); font-size:12px; }
+  .ids { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; min-height:22px; } .ids i { font-style:normal; font-size:12px; color:#fff; border-radius:10px; padding:2px 8px; }
+  #list button { display:flex; gap:9px; width:100%; text-align:left; border:0; border-radius:6px; padding:5px 7px; margin-bottom:3px; line-height:1.3; }
+  #list button b { flex:0 0 32px; font-weight:600; color:var(--soft); font-variant-numeric:tabular-nums; }
+  #time { grid-area:time; padding:8px 12px 6px; } #time canvas.lane { width:100%; height:118px; display:block; cursor:pointer; touch-action:none; }
+  .keys { display:flex; flex-wrap:wrap; gap:4px 13px; font-size:12px; color:var(--soft); } .keys span { display:flex; align-items:center; gap:5px; } .keys canvas { width:18px; height:18px; border-radius:4px; } .keys i { width:16px; height:10px; border-radius:3px; display:inline-block; }
+  #stamp { font-size:11px; color:var(--soft); text-align:center; padding-top:4px; }
+  .line { border:1px solid var(--line); border-left:6px solid var(--c); border-radius:8px; padding:9px 11px; margin-bottom:8px; width:100%; text-align:left; display:block; background:var(--panel); }
+  .line small { display:block; color:var(--soft); margin-top:3px; line-height:1.35; font-size:12.5px; } .line.on { background:var(--tint); color:var(--ink); } .line.off { opacity:.45; }
+  body.lines #app { grid-template-columns:auto minmax(260px,1fr); grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"map log" "time log"; justify-content:start; }
+  body.lines #top, body.lines #vans, body.lines #bar, body.lines #time canvas.lane { display:none; }
+  @media (max-width:1120px) { body:not(.lines) #app { grid-template-columns:auto minmax(230px,1fr); grid-template-rows:auto minmax(0,1.25fr) minmax(0,1fr) auto auto; grid-template-areas:"top top" "map vans" "map log" "bar bar" "time time"; } }
+  @media (max-width:760px) { #app, body:not(.lines) #app, body.lines #app { height:auto; grid-template-columns:minmax(0,1fr); grid-template-rows:none; } #app { display:flex !important; flex-direction:column; } #mapbox { height:auto; width:100%; } #bar { order:0; } #log { max-height:300px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top" class="card">
+    <div id="clock"><b></b><span></span></div>
+    <div class="kpi"><b id="kDone"></b><span>delivered</span></div>
+    <div class="kpi"><b id="kOk"></b><span>on time</span></div>
+    <div class="kpi"><b id="kLate"></b><span>late</span></div>
+    <div class="kpi"><b id="kHit"></b><span>blocked by rival</span></div>
+    <div class="kpi"><b id="kSlip"></b><span>slips</span></div>
+    <div class="kpi"><b id="kCost"></b><span>route cost</span></div>
+    <div id="news" aria-live="polite"></div>
+  </div>
+  <div id="vans" class="card"></div>
+  <div id="mapbox" class="card"><canvas id="map" aria-label="City map with the delivery vans"></canvas><div id="tip"></div></div>
+  <div id="bar" class="card">
+    <button id="play" class="main">Play</button>
+    <button id="event" title="Jump to the next road closure, breakdown, new schedule or late parcel">Next event</button>
+    <span class="cap">Speed</span><div class="group" id="speeds"></div>
+    <span class="cap">View</span><div class="group" id="views"></div>
+    <button id="risk" title="Chance of delay per zone in this slot">Risk zones</button>
+  </div>
+  <div id="log" class="card"><div id="list"></div></div>
+  <div id="time" class="card"><canvas class="lane" aria-label="Timeline of the day"></canvas><div class="keys" id="keys"></div><div id="stamp"></div></div>
+</div>
+<script>
+"use strict";
+const D = /*CITY_DATA*/null/*END*/;
+const N = D.grid.length, S = 48;                 // S = pixels per cell in the pre-drawn city picture
+const ROAD = 0, GRASS = 1, MUD = 2, FORD = 3, BLOCKED = -1;
+const $ = id => document.getElementById(id), DAY = D.mode === "day";
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const at = (r, c) => (r < 0 || c < 0 || r >= N || c >= N) ? BLOCKED : D.grid[r][c];
+const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+const cellOf = i => [Math.floor(i / N), i % N];
+document.body.className = (D.dark ? "dark" : "") + (DAY ? "" : " lines");
+const css = name => getComputedStyle(document.body).getPropertyValue(name).trim();
+/*OEL_PAINTERS*/
+const PIN = { standard: "#3a464b", fragile: "#c8352b", cold_chain: "#0a8fb0", hazmat: "#8a6d00" };
+
+// ------------------------------------------------------------------ where is everything at clock `now`
+let now = 0, playing = false, speed = 2, follow = -1, showRisk = !DAY, only = -1;
+const SPEEDS = [["slow", 25], ["1x", 60], ["2x", 120], ["5x", 300]];                       // clock units per second (a road cell takes 5)
+// index of the last entry of a sorted list that has started by time t (-1 = none); when(x) gives the start time of an entry
+function lastOf(list, t, when) { let a = 0, b = list.length; while (a < b) { const m = (a + b) >> 1; if (when(list[m]) <= t) a = m + 1; else b = m; } return a - 1; }
+const first = x => x[0];
+const depot = D.start[0] * N + D.start[1];
+if (DAY) D.vans.forEach(v => { let hits = 0, slips = 0, from = depot, dir = 0;            // running totals and headings, prepared once
+  v.steps.forEach(s => { const a = cellOf(from), b = cellOf(s[2]); hits += s[6]; slips += s[4] === 1; s.hits = hits; s.slips = slips; s.from = from; s.dir0 = dir;
+    if (from !== s[2]) dir = Math.atan2(b[0] - a[0], b[1] - a[1]); s.dir = dir; from = s[2]; }); });
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+function turnTo(a, b, t) { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + d * t; }
+function vanNow(i) {
+  const v = D.vans[i], k = lastOf(v.steps, now, first), ph = v.phases[lastOf(v.phases, now, first)] || v.phases[0], s = v.steps[k];
+  const out = { i, v, k, s, phase: ph[1], since: ph[0], load: ph[2], p: D.start, angle: 0, fuel: D.tank, moving: false };
+  if (s) { const t = Math.min(1, (now - s[0]) / Math.max(.1, s[1] - s[0])); out.p = mix(cellOf(s.from), cellOf(s[2]), t); out.angle = turnTo(s.dir0, s.dir, Math.min(1, t * 2.5)); out.fuel = s[3]; out.moving = t < 1; }
+  const home = same(out.p, D.start);
+  if (home && !out.moving) { out.p = [D.start[0] - .15, D.start[1] + (i - (D.vans.length - 1) / 2) * .95]; out.angle = 0; }      // parked side by side at the depot
+  const q = lastOf(v.plans, now, first); out.plan = q >= 0 && out.phase === "driving" ? v.plans[q][1] : null;
+  return out;
+}
+function rivalNow() {
+  const R = D.rival; if (!R) return null;
+  const k = lastOf(R.moves, now, first), m = R.moves[k]; let p = cellOf(R.start), angle = 0;
+  if (m) { const a = cellOf(m[2]), b = cellOf(m[3]); p = mix(a, b, Math.min(1, (now - m[0]) / Math.max(.1, m[1] - m[0]))); angle = Math.atan2(b[0] - a[0], b[1] - a[1]); }
+  return { p, angle, awake: R.awake[lastOf(R.awake, now, first)][1] };
+}
+const slotNow = () => Math.min(D.slots - 1, Math.floor(now / D.slot));
+
+// ------------------------------------------------------------------ camera (as in the OEL map)
+const map = $("map"), g = map.getContext("2d");
+let W = 0, H = 0, cam = null, zoomBy = 1, pan = [0, 0], gliding = true;
+new ResizeObserver(() => { const k = devicePixelRatio || 1; W = $("mapbox").clientWidth; H = $("mapbox").clientHeight; map.width = W * k; map.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); cam = null; gliding = true; if (DAY) timeline(); }).observe($("mapbox"));
+function camera(target) {
+  const fit = Math.min(W, H) / (N + 3), z = (target ? Math.min(W, H) / 12 : fit) * zoomBy;
+  let x = (target ? target[1] + .5 : N / 2) + pan[1], y = (target ? target[0] + .5 : N / 2) + pan[0];
+  const hw = W / z / 2, hh = H / z / 2;
+  x = hw * 2 >= N ? N / 2 : Math.max(hw, Math.min(N - hw, x)); y = hh * 2 >= N ? N / 2 : Math.max(hh, Math.min(N - hh, y));
+  if (!cam) cam = { x, y, z };
+  const k = calm ? 1 : .16; cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k; cam.z += (z - cam.z) * k;
+  gliding = Math.abs(x - cam.x) + Math.abs(y - cam.y) > .004 || Math.abs(z - cam.z) > .02; if (!gliding) cam = { x, y, z };
+}
+const sx = c => (c + .5 - cam.x) * cam.z + W / 2, sy = r => (r + .5 - cam.y) * cam.z + H / 2;
+const still = document.createElement("canvas"); let stillKey = "";                          // the scaled city, kept until the view moves
+function background() {
+  const key = [cam.x, cam.y, cam.z, map.width, map.height].join();
+  if (key !== stillKey) {
+    stillKey = key; still.width = map.width; still.height = map.height;
+    const b = still.getContext("2d"), k = map.width / W; b.scale(k, k); b.fillStyle = css("--panel"); b.fillRect(0, 0, W, H);
+    const c0 = Math.max(0, cam.x - W / cam.z / 2), r0 = Math.max(0, cam.y - H / cam.z / 2), c1 = Math.min(N, cam.x + W / cam.z / 2), r1 = Math.min(N, cam.y + H / cam.z / 2);
+    b.imageSmoothingQuality = "high"; b.drawImage(city, c0 * S, r0 * S, (c1 - c0) * S, (r1 - r0) * S, sx(c0 - .5), sy(r0 - .5), (c1 - c0) * cam.z, (r1 - r0) * cam.z);
+    if (D.dark) { b.fillStyle = "rgba(6,16,20,.34)"; b.fillRect(sx(-.5), sy(-.5), N * cam.z, N * cam.z); }                      // night light
+    const x0 = sx(-.5), y0 = sy(-.5), x1 = sx(N - .5), y1 = sy(N - .5); b.strokeStyle = css("--soft"); b.lineWidth = 1.5; b.strokeRect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2);
+    b.fillStyle = css("--soft"); b.font = "11px Bahnschrift,Arial"; b.textAlign = "center"; b.textBaseline = "middle";
+    for (let i = 0; i < N; i += 3) { b.fillText(i, sx(i), y0 - 11); b.fillText(i, sx(i), y1 + 11); b.fillText(i, x0 - 12, sy(i)); b.fillText(i, x1 + 12, sy(i)); }
+  }
+  g.drawImage(still, 0, 0, W, H);
+}
+
+// ------------------------------------------------------------------ drawing
+function line(points, colour, width, dash, shift, off = 0) {
+  if (points.length < 2) return;
+  g.beginPath(); points.forEach((p, i) => i ? g.lineTo(sx(p[1] + off), sy(p[0] + off)) : g.moveTo(sx(p[1] + off), sy(p[0] + off)));
+  g.lineJoin = g.lineCap = "round"; g.setLineDash(dash || []); g.lineDashOffset = shift || 0; g.strokeStyle = colour; g.lineWidth = width; g.stroke(); g.setLineDash([]);
+}
+function zones(slot) {
+  const Z = D.zones, q = Z && Z.p[slot]; if (!q) return;
+  const small = cam.z * Z.size < 60; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `bold ${small ? 11 : 13}px Bahnschrift,Arial`;
+  Z.at.forEach(([r, c], i) => { const x = sx(c * Z.size - .5), y = sy(r * Z.size - .5), w = Math.min(Z.size, N - c * Z.size) * cam.z, h = Math.min(Z.size, N - r * Z.size) * cam.z;
+    g.fillStyle = `rgba(214,30,20,${.06 + .6 * q[i]})`; g.fillRect(x, y, w, h); g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.5; g.strokeRect(x, y, w, h); });
+  Z.at.forEach(([r, c], i) => { const x = sx(c * Z.size - .5) + 22, y = sy(r * Z.size - .5) + 13; g.fillStyle = "rgba(23,38,43,.88)"; box(g, x - 19, y - 9, 38, 18, 5); g.fill(); g.fillStyle = "#fff"; g.fillText(Math.round(100 * q[i]) + "%", x, y + 1); });
+}
+function truck(p, u, angle, colour, name, broken, time) {                                    // the OEL van with a cargo box in the van's own colour
+  g.save(); g.translate(sx(p[1]), sy(p[0])); vehicle(g, u, angle, false, false, time);
+  g.save(); g.rotate(angle); g.scale(u / 100, u / 100); g.fillStyle = broken ? "#7c868a" : colour; box(g, -48, -23, 62, 46, 8); g.fill(); g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 3; g.stroke(); g.restore();
+  const cx = -.17 * u * Math.cos(angle), cy = -.17 * u * Math.sin(angle); g.fillStyle = "#fff"; g.font = `bold ${Math.round(u * .34)}px Bahnschrift,Arial`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(name, cx, cy + 1);
+  if (broken) { g.fillStyle = "#c8352b"; g.beginPath(); g.moveTo(0, -u * 1.05); g.lineTo(u * .36, -u * .42); g.lineTo(-u * .36, -u * .42); g.closePath(); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); g.fillStyle = "#fff"; g.font = `bold ${Math.round(u * .38)}px Arial`; g.fillText("!", 0, -u * .6); }
+  g.restore();
+}
+function bubble(p, u, text, colour) {
+  const x = sx(p[1]), y = sy(p[0]) - u * .85; g.font = "bold 13px Bahnschrift,Arial"; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(text).width + 14;
+  g.fillStyle = colour; box(g, x - w / 2, y - 10, w, 20, 6); g.fill(); g.fillStyle = "#fff"; g.fillText(text, x, y + 1);
+}
+function tick_(p, u, late) {                                                                // a delivered parcel: small round tick (green on time, amber late)
+  const x = sx(p[1]), y = sy(p[0]); g.beginPath(); g.arc(x, y, u, 0, 7); g.fillStyle = late ? "#c77700" : "#1c8a4c"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke();
+  g.beginPath(); g.moveTo(x - u * .45, y); g.lineTo(x - u * .1, y + u * .4); g.lineTo(x + u * .5, y - u * .4); g.lineWidth = Math.max(1.5, u * .24); g.stroke();
+}
+const lostNow = () => DAY && D.lost.t !== null && now >= D.lost.t ? D.lost.ids : [];
+function draw(time) {
+  if (!W || !H) return;
+  const vans = DAY ? D.vans.map((_, i) => vanNow(i)) : [], rival = DAY ? rivalNow() : null;
+  camera(follow >= 0 ? vans[follow].p : null); background();
+  if (showRisk && D.zones) zones(DAY ? slotNow() : D.zone_slot);
+  const u = Math.max(25, .82 * cam.z), pinSize = Math.max(25, cam.z * 1.05);
+  if (DAY && D.closure && now >= D.closure.t) D.closure.cells.forEach(([r, c]) => {          // closed road: red and white barriers
+    const x = sx(c - .5), y = sy(r - .5), z = cam.z; g.fillStyle = "rgba(200,53,43,.45)"; g.fillRect(x, y, z, z); g.save(); g.beginPath(); g.rect(x, y + z * .32, z, z * .36); g.clip(); g.fillStyle = "#fff"; g.fillRect(x, y, z, z);
+    g.strokeStyle = "#c8352b"; g.lineWidth = z * .16; for (let k = -1; k < 5; k++) { g.beginPath(); g.moveTo(x + k * z * .32, y + z); g.lineTo(x + (k + 1.4) * z * .32, y); g.stroke(); } g.restore(); });
+  if (!DAY) D.lines.forEach((l, i) => { if (only >= 0 && only !== i) return; const w = Math.max(3, cam.z * .17), pts = l.pts || (l.pts = l.cells.map(cellOf));
+    line(pts, "rgba(255,255,255,.92)", w + 3, null, 0, l.shift); line(pts, l.colour, w, null, 0, l.shift); line(pts, "rgba(255,255,255,.75)", w * .3, [w, w * 2.2], calm ? 0 : -time / 40, l.shift); });
+  vans.forEach(v => { if (!v.plan || (follow >= 0 && follow !== v.i)) return;                 // the way ahead: planned cells from here to the next customer
+    const here = v.s ? v.s[2] : depot, k = v.plan.lastIndexOf(here), rest = (k >= 0 ? v.plan.slice(k) : v.plan).map(cellOf); rest.unshift(v.p);
+    line(rest, "rgba(255,255,255,.75)", 5); line(rest, v.v.colour, 3, [7, 6], calm ? 0 : -time / 60); });
+  const gone = lostNow(), carrier = {}; vans.forEach(v => v.load.forEach(id => carrier[id] = v));
+  const dim = !DAY && only >= 0 && D.lines[only].ids ? D.lines[only].ids : null;
+  D.parcels.forEach(q => { const done = DAY && q.t !== null && now >= q.t;
+    if (done) { tick_(q.p, Math.max(6, cam.z * .3), q.late); const age = now - q.t; if (age < 130 && !calm) { g.beginPath(); g.arc(sx(q.p[1]), sy(q.p[0]), 8 + age / 5, 0, 7); g.strokeStyle = `rgba(255,255,255,${1 - age / 130})`; g.lineWidth = 3; g.stroke(); } } });
+  D.parcels.forEach(q => { if (DAY && q.t !== null && now >= q.t) return; if (dim && !dim.includes(q.id)) return;
+    const c = carrier[q.id], next = c && c.load[0] === q.id; g.save(); g.translate(sx(q.p[1]), sy(q.p[0]) - (next && !calm ? Math.abs(Math.sin(time / 380)) * 5 : 0));
+    if (c) { g.beginPath(); g.arc(0, -pinSize * .63, pinSize * .47, 0, 7); g.fillStyle = c.v.colour; g.fill(); }                                      // ring in the colour of the van that carries it
+    pin(g, pinSize, String(q.id), gone.includes(q.id) ? "#8a9498" : PIN[q.cls], false); g.restore(); });
+  vans.forEach(v => { if (v.phase !== "down") return; truck(v.p, u, v.angle, v.v.colour, v.v.name, true, time); });
+  if (rival) { g.save(); g.globalAlpha = rival.awake ? 1 : .55; g.translate(sx(rival.p[1]), sy(rival.p[0])); vehicle(g, u, rival.angle, true, false, playing ? time : 0); g.restore(); }
+  vans.forEach(v => { if (v.phase === "down") return;
+    const slip = v.s && v.s[4] === 1 && now - v.s[0] < Math.max(40, speeds() * .5), skid = slip && v.moving ? Math.sin((now - v.s[0]) / (v.s[1] - v.s[0]) * Math.PI) * 1.4 : 0;
+    truck(v.p, u, v.angle + skid, v.v.colour, v.v.name, false, time);
+    if (slip) bubble(v.p, u, "SLIP", "#c8352b"); else if (v.s && v.s[6] && now - v.s[0] < Math.max(40, speeds() * .5)) bubble(v.p, u, "BLOCKED", "#7a1610");
+    else if (v.phase === "help") bubble(v.p, u, "NEEDS FUEL", "#a87400"); else if (v.phase === "door") bubble(v.p, u, "WAITS", "#17262b"); });
+}
+const speeds = () => SPEEDS[speed][1];
+
+// ------------------------------------------------------------------ panels
+const chip = q => `<i style="background:${lostNow().includes(q.id) ? "#8a9498" : PIN[q.cls]}">${q.id}</i>`;
+const byId = Object.fromEntries(D.parcels.map(q => [q.id, q]));
+function doing(v) {                                                                         // one sentence about a van
+  const next = v.load[0], late = v.s && v.s[7] && v.moving;
+  if (v.phase === "down") return "Broken down. Out of service for the rest of the day.";
+  if (v.phase === "queue") return "Waits for the free depot bay.";
+  if (v.phase === "loading") return `Loads ${v.load.length} parcels and charges at the depot.`;
+  if (v.phase === "door") return `At parcel ${next}, too early. Waits for slot ${byId[next].first}.`;
+  if (v.phase === "help") return "Cannot reach a station. A service car brings fuel.";
+  if (v.phase === "depot") return now < 1 ? "Loaded and ready to leave." : "At the depot, nothing to do.";
+  if (next === undefined) return "Drives back to the depot." + (late ? " Slow traffic here." : "");
+  return `Drives to parcel ${next}, due by the end of slot ${byId[next].last}.` + (late ? " Slow traffic here." : "");
+}
+const kindOf = Object.fromEntries((D.events || []).map((e, i) => [i, e[2]]));
+let shown = -2, stateKey = "";
+function panel(force) {
+  if (!DAY) return;
+  const done = D.parcels.filter(q => q.t !== null && q.t <= now), late = done.filter(q => q.late).length, vans = D.vans.map((_, i) => vanNow(i));
+  const s = Math.min(now / D.slot, D.end / D.slot), over = now >= D.slots * D.slot;
+  $("clock").firstChild.textContent = now >= D.end ? "Day finished" : over ? "After hours" : `Slot ${Math.floor(s)} of ${D.slots - 1}`; $("clock").lastChild.textContent = D.sky ? `${D.title}, ${D.sky[slotNow()]}` : D.title;
+  $("kDone").textContent = `${done.length}/${D.parcels.length}`; $("kOk").textContent = done.length - late; $("kLate").textContent = late;
+  let hits = 0, slips = 0, cost = 0; vans.forEach(v => { if (v.s) { hits += v.s.hits; slips += v.s.slips; cost += v.s[5]; } });
+  $("kHit").textContent = hits; $("kSlip").textContent = slips; $("kCost").textContent = cost.toLocaleString("en");
+  const last = lastOf(D.events, now, first);
+  if (last !== shown || force) {
+    shown = last; const big = D.events.slice(0, last + 1).reverse().find(e => e[2] !== "plain" && now - e[0] < D.slot * .6), n = $("news");
+    if (now >= D.end) { const ok = done.length - late; n.textContent = `The day is over: ${ok} of ${D.parcels.length} parcels on time (${Math.round(100 * ok / D.parcels.length)} %), ${late} late, ${D.parcels.length - done.length} not delivered.`; n.className = ok >= .9 * D.parcels.length ? "good" : "warn"; }
+    else { n.textContent = big ? big[1] : now < 1 ? "Press Play to start the day. Click a van to follow it, or a line in the log to jump there." : "All vans are on their way."; n.className = big && big[2] !== "info" ? big[2] : ""; }
+    const L = $("list"); L.replaceChildren(Object.assign(document.createElement("h3"), { textContent: "What happened (newest first)" }), ...D.events.slice(0, last + 1).reverse().slice(0, 80).map(e => { const b = document.createElement("button"), t = document.createElement("b"); b.className = e[2]; t.textContent = (e[0] / D.slot).toFixed(1); b.append(t, e[1]); b.onclick = () => go(e[0] + .2); return b; }));
+  }
+  const key = vans.map(v => v.phase + v.load.join() + (v.s && v.s[7] && v.moving)).join("|") + follow;
+  if (key !== stateKey || force) { stateKey = key; $("vans").replaceChildren(Object.assign(document.createElement("h3"), { textContent: "Our vans (click to follow)" }), ...vans.map(v => { const d = document.createElement("button"); d.className = "van" + (follow === v.i ? " on" : "") + (v.phase === "down" ? " down" : ""); d.style.setProperty("--c", v.v.colour);
+      d.innerHTML = `<div class="r"><b>${v.v.name}</b><em>${v.v.carries.join(", ")}</em></div><p>${doing(v)}</p>` + (D.tank === null ? "" : `<div class="tank"><i></i></div><small></small>`) + `<div class="ids">${v.load.map(id => chip(byId[id])).join("")}</div>`; d.onclick = () => view(follow === v.i ? -1 : v.i); return d; })); }
+  if (D.tank !== null) document.querySelectorAll(".van").forEach((d, i) => { const f = vans[i].fuel, q = Math.max(0, Math.min(1, f / D.tank)), b = d.querySelector(".tank i"); b.style.width = 100 * q + "%"; b.style.background = q < .15 ? css("--red") : q < .35 ? "#f2a900" : css("--sign"); d.querySelector("small").textContent = `Tank ${Math.min(f, D.tank)} of ${D.tank}` + (f > D.tank ? ` + ${f - D.tank} reserve` : ""); });
+  $("play").textContent = playing ? "Pause" : now >= D.end ? "Replay" : "Play"; timeline();
+}
+
+// ------------------------------------------------------------------ timeline: one lane per van
+const lane = document.querySelector("canvas.lane"), tl = lane.getContext("2d"), LEFT = 34; let TW = 0;
+const tx = t => LEFT + (TW - LEFT - 8) * t / D.end;
+const lanes = document.createElement("canvas"); let laneKey = "";
+function timeline() {
+  const k = devicePixelRatio || 1; TW = lane.clientWidth; if (!TW) return; const h = 118, rows = D.vans.length, rh = (h - 38) / rows;
+  if (laneKey !== TW + "/" + k) { laneKey = TW + "/" + k; lane.width = lanes.width = TW * k; lane.height = lanes.height = h * k; const b = lanes.getContext("2d"); b.setTransform(k, 0, 0, k, 0, 0); b.font = "12px Bahnschrift,Arial"; b.textBaseline = "middle";
+    for (let s = 0; s <= D.slots; s++) { const x = tx(s * D.slot); b.strokeStyle = css("--line"); b.beginPath(); b.moveTo(x, 18); b.lineTo(x, h - 18); b.stroke(); if (s < D.slots) { b.fillStyle = css("--soft"); b.textAlign = "center"; b.fillText(s, (x + tx((s + 1) * D.slot)) / 2, h - 9); } }
+    D.vans.forEach((v, i) => { const y = 21 + i * rh, H2 = rh - 6; b.fillStyle = css("--ink"); b.textAlign = "left"; b.fillText(v.name, 4, y + H2 / 2);
+      v.phases.forEach((p, j) => { const x0 = tx(p[0]), x1 = tx(j + 1 < v.phases.length ? v.phases[j + 1][0] : D.end), look = { driving: [v.colour, 1], help: ["#f2a900", 1], loading: [css("--soft"), .75], queue: [css("--soft"), .35], door: [v.colour, .38], down: ["#c8352b", .55] }[p[1]]; if (!look || x1 - x0 < .2) return;
+        b.globalAlpha = look[1]; b.fillStyle = look[0]; b.fillRect(x0, y + 1, x1 - x0 + .3, H2 - 2); b.globalAlpha = 1; if (p[1] === "down") { b.fillStyle = css("--ink"); b.textAlign = "left"; b.fillText("out of service", x0 + 8, y + H2 / 2); } });
+      D.parcels.filter(q => q.van === i && q.t !== null).forEach(q => { b.beginPath(); b.arc(tx(q.t), y + H2 / 2, 4.2, 0, 7); b.fillStyle = q.late ? "#ffb300" : "#fff"; b.fill(); b.strokeStyle = "#17262b"; b.lineWidth = 1.4; b.stroke(); }); });
+    D.marks.forEach(([t, name]) => { const x = tx(t); b.strokeStyle = css("--red"); b.lineWidth = 2; b.setLineDash([4, 3]); b.beginPath(); b.moveTo(x, 14); b.lineTo(x, h - 18); b.stroke(); b.setLineDash([]); b.fillStyle = css("--red"); b.textAlign = "left"; b.fillText(name, x + 3, 8); }); }
+  tl.setTransform(1, 0, 0, 1, 0, 0); tl.clearRect(0, 0, lane.width, lane.height); tl.drawImage(lanes, 0, 0); tl.setTransform(k, 0, 0, k, 0, 0);
+  const x = tx(now); tl.fillStyle = css("--ink"); tl.fillRect(x - 1.2, 14, 2.4, h - 32); tl.beginPath(); tl.moveTo(x - 6, 12); tl.lineTo(x + 6, 12); tl.lineTo(x, 20); tl.fill();
+}
+
+// ------------------------------------------------------------------ controls
+function save() { try { sessionStorage.setItem("tower:" + D.key, now); } catch (e) { /* private window */ } }
+function go(t) { now = Math.max(0, Math.min(D.end, t)); if (now >= D.end) playing = false; panel(); save(); }
+function setPlay(on) { if (on && now >= D.end) now = 0; playing = on; panel(true); save(); }
+function view(i) { follow = i; zoomBy = 1; pan = [0, 0]; [...$("views").children].forEach((b, k) => b.className = k - 1 === i ? "on" : ""); panel(true); }
+function pick(i) { speed = i; [...$("speeds").children].forEach((b, k) => b.className = k === i ? "on" : ""); }
+function add(parent, text, f) { const b = document.createElement("button"); b.textContent = text; b.onclick = f; $(parent).append(b); }
+if (DAY) {
+  SPEEDS.forEach(([name], i) => add("speeds", name, () => pick(i))); pick(speed);
+  add("views", "City", () => view(-1)); D.vans.forEach((v, i) => add("views", v.name, () => view(i)));
+  $("play").onclick = () => setPlay(!playing); $("risk").hidden = !D.zones; $("risk").onclick = () => { showRisk = !showRisk; $("risk").className = showRisk ? "on" : ""; };
+  $("event").onclick = () => { const e = D.events.find(e => e[0] > now + 1 && (e[2] === "bad" || e[2] === "warn")); go(e ? e[0] + .2 : D.end); };
+  const seek = e => go((e.offsetX - LEFT) / (TW - LEFT - 8) * D.end); let held = false;
+  lane.onpointerdown = e => { held = true; lane.setPointerCapture(e.pointerId); seek(e); }; lane.onpointermove = e => held && seek(e); lane.onpointerup = lane.onpointercancel = () => held = false;
+  document.addEventListener("keydown", e => { if (e.target.tagName === "BUTTON" && e.key === " ") return; if (e.key === " ") { e.preventDefault(); setPlay(!playing); } if (e.key === "ArrowRight") go(now + D.slot / 4); if (e.key === "ArrowLeft") go(now - D.slot / 4); });
+}
+let grab = null;                                    // drag to move, Ctrl + wheel to zoom, double click to zoom, hover for details
+map.onpointerdown = e => { grab = [e.offsetX, e.offsetY, pan[0], pan[1]]; map.setPointerCapture(e.pointerId); map.className = "drag"; };
+map.onpointerup = map.onpointercancel = () => { grab = null; map.className = ""; };
+map.onpointermove = e => {
+  if (!cam) return;
+  if (grab) { pan = [grab[2] - (e.offsetY - grab[1]) / cam.z, grab[3] - (e.offsetX - grab[0]) / cam.z]; $("tip").style.display = "none"; return; }
+  const c = Math.floor((e.offsetX - W / 2) / cam.z + cam.x), r = Math.floor((e.offsetY - H / 2) / cam.z + cam.y), tip = $("tip");
+  if (r < 0 || c < 0 || r >= N || c >= N) { tip.style.display = "none"; return; }
+  const t = at(r, c), here = D.parcels.filter(q => same(q.p, [r, c])), what = here.map(q => `parcel ${q.id} (${D.classes[q.cls]}, slots ${q.first} to ${q.last}${DAY && q.t !== null && now >= q.t ? q.late ? ", delivered late" : ", delivered" : ""})`);
+  if (D.stations.some(s => same(s, [r, c]))) what.push("charging station"); if (same(D.start, [r, c])) what.push("depot");
+  tip.textContent = `Row ${r}, column ${c}: ` + [t === BLOCKED ? "building" : `${D.names[t]}, cost ${D.costs[t]}`, ...what].join(", ");
+  tip.style.display = "block"; tip.style.left = Math.max(4, Math.min(e.offsetX + 14, W - tip.offsetWidth - 6)) + "px"; tip.style.top = Math.max(6, e.offsetY - 32) + "px";
+};
+map.onpointerleave = () => { $("tip").style.display = "none"; };
+map.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); zoomBy = Math.max(1, Math.min(6, zoomBy * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); }, { passive: false });
+map.ondblclick = () => { zoomBy = zoomBy > 1 ? 1 : 2; };
+
+// ------------------------------------------------------------------ list of routes ("lines" mode) and the key below the map
+function routes() {
+  const L = $("list"); L.innerHTML = ""; L.append(Object.assign(document.createElement("h2"), { textContent: D.title }), Object.assign(document.createElement("p"), { textContent: D.note, style: "margin:6px 0 12px;line-height:1.35;color:var(--soft)" }));
+  D.lines.forEach((l, i) => { const b = document.createElement("div"); b.className = "line" + (only === i ? " on" : only >= 0 ? " off" : ""); b.style.setProperty("--c", l.colour); b.style.cursor = "pointer"; b.tabIndex = 0; b.setAttribute("role", "button");
+    const s = document.createElement("small"); s.textContent = l.text; b.append(l.name, s); b.onclick = () => { only = only === i ? -1 : i; routes(); }; b.onkeydown = e => { if (e.key === "Enter") b.onclick(); }; L.append(b); });
+}
+function key(name, f) { const d = document.createElement("span"), c = document.createElement("canvas"); c.width = c.height = S; f(c.getContext("2d")); d.append(c, name); $("keys").append(d); }
+function swatch(name, colour, alpha) { const d = document.createElement("span"), i = document.createElement("i"); i.style.background = colour; i.style.opacity = alpha; d.append(i, name); $("keys").append(d); }
+[ROAD, GRASS, MUD, FORD].forEach(t => key(`${D.names[t]} ${D.costs[t]}`, q => PAINT[t](q, -9, -9, rng(3, t + 5))));
+key("building", q => paintBlocked(q, 0, 0, (i => () => [.5, .1, .5][i++] ?? .5)(0))); key("one-way", q => { paintRoad(q, -9, -9, rng(1, 1)); q.translate(-S / 2, 0); paintArrow(q, [0, 0], [0, 1]); });
+if (D.stations.length) key("charging", paintStation); key("depot", paintDepot);
+if (D.rival) key("rival (faded: resting)", q => { q.fillStyle = "#5b6066"; q.fillRect(0, 0, S, S); q.translate(S / 2, S / 2); vehicle(q, 42, 0, true, false, 0); });
+[...new Set(D.parcels.map(q => q.cls))].sort().forEach(c => key(`${D.classes[c]} parcel`, q => { q.fillStyle = D.dark ? "#1e2d2a" : "#eef3f3"; q.fillRect(0, 0, S, S); q.translate(S / 2, S - 4); pin(q, 40, "", PIN[c], false); }));
+if (DAY) { swatch("loading", css("--soft"), .75); swatch("too early, waits", D.vans[0].colour, .38); if (D.tank !== null) swatch("waits for fuel", "#f2a900", 1); key("delivered late", q => { q.fillStyle = css("--panel"); q.fillRect(0, 0, S, S); q.beginPath(); q.arc(24, 24, 13, 0, 7); q.fillStyle = "#ffb300"; q.fill(); q.lineWidth = 4; q.strokeStyle = "#17262b"; q.stroke(); }); }
+$("stamp").textContent = D.stamp;
+
+let before = 0, drawn = 0, told = 0;
+function tick(time) {
+  const dt = Math.min(100, time - before); before = time;
+  if (playing) { now += dt / 1000 * speeds(); if (now >= D.end) { now = D.end; playing = false; panel(true); save(); } }
+  if (playing || grab || gliding || time - drawn > 90) { draw(time); drawn = time; }        // paused: about 11 pictures per second are enough
+  if (playing && time - told > 120) { panel(); told = time; if (Math.floor(time / 1500) !== Math.floor((time - 120) / 1500)) save(); }
+  requestAnimationFrame(tick);
+}
+if (DAY) { let t = D.at * D.slot; try { t = t || +sessionStorage.getItem("tower:" + D.key) || 0; } catch (e) { /* private window */ } now = Math.min(D.end, t); view(-1); } else routes();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
