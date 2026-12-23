@@ -50,6 +50,8 @@ A drawing page in plain HTML + JavaScript with no library. **It calculates no ro
 * Route planning tab: runs the chosen algorithm automatically on every change; city map + metrics + fuel chart; the runtime of the rerun is printed.
 * Play vs rival tab: `run_episode(..., trace=True)` plays one whole seeded episode (slips and rival are seeded by the game number); the buttons under the map only move
   an index through that trace, which is why stepping is instant. The rival is drawn where it stands after its reply to the agent's move.
+  Under the map, two closed sections open on a click: `agents_explained()` (naive follower and game agent side by side, plus the saved 30-game result read from
+  `C_paired_outcomes.csv`) and the final result with the win / draw / loss rule.
 * Algorithm comparison tab: runs the selected algorithms under the same caps (button, because DLS and IDS can each use the whole time cap).
 * LLM tab: replay from `src/llm/cache` (no key). The live checkbox exists only if `KeyPool.from_env()` finds keys (only the COUNT is shown).
   Every step is shown as Thought / Action / Validator / Observation, then the route on the map.

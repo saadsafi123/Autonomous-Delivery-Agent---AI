@@ -201,6 +201,33 @@ def tab_plan(cfg, ctx, p):
 REASONS = {"delivered": "all parcels delivered", "over_budget": "the cost went over the budget", "stranded": "out of fuel, no station in reach", "timeout": "out of turns"}
 
 
+AGENT_NOTES = pd.DataFrame([
+    ("Which way it wants to go", "follows the A* route cell by cell", "aims at the next target of the A* route"),
+    ("How it picks a move", "the next cell of the route", "Alpha-Beta search in a 7 x 7 window around the van"),
+    ("Thinks about the rival's next move?", "no", "yes"),
+    ("When the rival blocks the next cell", "waits until it is free", "compares waiting with going another way"),
+    ("After a slip", "A* makes a new plan", "A* makes a new plan"),
+], columns=["", "naive plan follower (simple)", "game agent (ours)"])
+
+
+def agents_explained(cfg):
+    """Closed section: the two agents side by side, and the saved 30-game result (read from the table, not typed)."""
+    with st.expander("The two agents: what is the difference?"):
+        st.markdown("**Naive plan follower:** \"The rival is on my next cell, so I wait.\"  \n"
+                    "**Game agent:** \"If I go here, the rival may go there. Which move is best for me?\"")
+        stamped_table(AGENT_NOTES.replace("7 x 7", f"{cfg.window_size} x {cfg.window_size}", regex=True))
+        saved = ROOT / "report" / "tables" / "C_paired_outcomes.csv"
+        if saved.exists():
+            df = pd.read_csv(saved, comment="#")
+            df = df[df["rival_max_stay"] == C.DEFAULT.rival_max_stay]
+            df["result"] = df["p_win"].astype(str) + " / " + df["p_draw"].astype(str) + " / " + df["p_loss"].astype(str)
+            table = df.pivot(index="slip", columns="agent", values="result")[["naive follower", "game agent"]].reset_index()
+            st.markdown(f"**Which one is better?** Win / draw / loss in {int(df['n'].iloc[0])} games for each slip probability")
+            stamped_table(table, "Saved result for the assigned instance (it does not follow the sidebar). Here each game is compared with the same game without the rival, "
+                                 "so bad luck with slips is not blamed on the rival.")
+            st.caption("Looking ahead did not help on this map: our game agent wins about as often as the simple one, but it loses more games. In narrow one-way streets there is often no way around the rival. At high slip most losses are an empty tank, for both agents.")
+
+
 def tab_play(cfg, ctx, p):
     """One recorded game. Python plays the whole episode once; the map page steps through the recorded turns."""
     c0, c1, c2 = st.columns([2, 1, 3], vertical_alignment="bottom")
@@ -211,6 +238,7 @@ def tab_play(cfg, ctx, p):
     kind = res.outcome
     outcome = (kind, f"{kind.upper()}: {REASONS[res.reason]}. Cost {res.cost:g} (best possible without slips: {ctx.optimal_cost:g}).")
     show_city(U.city_html(U.city_payload(cfg, ctx.problem, U.episode_frames(cfg, res.trace, rival0), f"Game {p['seed']}: {agent_name}", game=True, outcome=outcome)))
+    agents_explained(cfg)
     with st.expander("Final result and how it is decided"):
         for col, (label, value) in zip(st.columns(6), [("Result", kind.upper()), ("Cost", f"{res.cost:g}"), ("Turns", res.turns), ("Slips", res.slips),
                                                       ("Replans", res.replans), ("Waits", res.waits)]):

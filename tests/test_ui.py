@@ -182,6 +182,10 @@ def test_play_tab_shows_one_map_and_explains_the_outcome(at):
     play = at.tabs[1]
     assert len(play.get("iframe")) == 1 and len(at.tabs[0].get("iframe")) == 1
     assert any("How the result is decided" in c.value for c in play.caption)
+    box = next(e for e in play.expander if "two agents" in e.label)               # the agents explained, closed until clicked
+    assert not box.proto.expanded and len(box.dataframe) == 2
+    saved = box.dataframe[1].value.set_index("slip")
+    assert saved.loc[0.0, "game agent"] == "12 / 5 / 13" and saved.loc[0.0, "naive follower"] == "12 / 18 / 0"
     first = {m.label: m.value for m in play.metric}
     assert first["Result"] in ("WIN", "DRAW", "LOSS")
     at.tabs[1].toggle(key="with_rival").set_value(False).run()                   # without the rival it is another game

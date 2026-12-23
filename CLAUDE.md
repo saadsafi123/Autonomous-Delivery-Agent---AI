@@ -92,7 +92,7 @@ Review (latest, wins over older lines below)
   Data comes from ui_backend.route_frames / episode_frames / city_payload / city_html. Theme in .streamlit/config.toml. The stamp is in the green sign above the tabs and under the map. White map sheet with row/column numbers, trip log; the scaled background is cached (`background()`).
   The old Next step / Last turn / autoplay loop in the app is gone; draw_grid (matplotlib) is still used by `--viva`.
 - New UI tab "How it works" (tab_how): own h taken apart per turn of the A* route (ui_backend.heuristic_steps / draw_heuristic), live with the sidebar; chart, saved results table and
-  algorithm one-liners sit in closed expanders (user asked; no viva questions in the UI). heuristics.mst_edges returns the tree links (mst_weight = their sum, same values). After editing src/, restart the app (Streamlit keeps old modules).
+  algorithm one-liners sit in closed expanders; Play tab has a closed 'two agents' section (agents_explained) (user asked; no viva questions in the UI). heuristics.mst_edges returns the tree links (mst_weight = their sum, same values). After editing src/, restart the app (Streamlit keeps old modules).
 - All 282 tests pass (slow ones included), viva rerun with a new start took 91 s.
 - New: docs/START_HERE.md (simple overview, read first), .streamlit/config.toml, tests for the scoring, `--viva --start` and partial run logs. report/figures is committed now.
 - Report renamed: report/report/AI_OEL_report.{docx,pdf} (9 pages). `run_all.py --only ...` writes report/run_log_partial.txt, never the full-run log that the report reads.
