@@ -119,3 +119,28 @@ def test_trip_map_has_the_cost_the_dispatcher_reports():
         fr = M.trip_frames(s.pcfg, s.by_pid, obs["delivery_order"], layer)
         assert fr[-1]["cost"] == pytest.approx(obs["cost"], abs=0.6) and fr[-1]["p"] == s.pcfg.depot and min(f["fuel"] for f in fr) >= 0
         assert len(_data(M.trip_html(s.pcfg, s.by_pid, obs["delivery_order"], "Trip", layer))["frames"]) == len(fr)
+
+
+def test_a_rival_that_gives_up_stays_on_the_map():
+    """After HUNT tries the rival gives up (D-24). It used to vanish and the van drove over the empty spot; now it is parked where it stopped."""
+    from src.project.rival.drive import TUNED, play_drive
+    from src.project.rival.experiments import make_game
+    a, b, rival, model = make_game("ui", 0)
+    log = []
+    play_drive(C.DEFAULT.with_(**TUNED), a, b, rival, C.derived_rng("project:ui:0"), model=model, log=log)
+    d = _data(M.game_html(C.DEFAULT, a, b, rival, log, ("win", "ok"), "Game 0"))
+    fr = d["frames"]
+    k = next(i for i, f in enumerate(fr) if f.get("parked"))
+    assert all(f["rival"] for f in fr) and all(f.get("parked") and f["rival"] == fr[k - 1]["rival"] for f in fr[k:]) and "gives up" in d["gave_up"]
+    assert all(f["p"] != f["rival"] for f in fr[:k])                                # while it hunts, the two never share a cell
+
+
+def test_the_log_of_the_day_says_when_the_rival_rests(day):
+    d = M.day_payload(day, PROJECT)
+    awake, moves = d["rival"]["awake"], d["rival"]["moves"]
+    assert [t for t, _ in awake] == sorted(t for t, _ in awake) and [on for _, on in awake] == [1 - i % 2 for i in range(len(awake))]
+    for (a, on), (b, _) in zip(awake, awake[1:]):                                    # it never moves while it rests
+        assert on or not any(a + 0.11 < m[0] < b - 0.11 for m in moves)
+    rests = [t for t, on in awake if not on]
+    assert rests and [t for t, text, _ in d["events"] if "The rival gives up" in text] == rests
+    assert [t for t, *_ in d["events"]] == sorted(t for t, *_ in d["events"])

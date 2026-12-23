@@ -199,7 +199,9 @@ function draw(time) {
     if (c) { g.beginPath(); g.arc(0, -pinSize * .63, pinSize * .47, 0, 7); g.fillStyle = c.v.colour; g.fill(); }                                      // ring in the colour of the van that carries it
     pin(g, pinSize, String(q.id), gone.includes(q.id) ? "#8a9498" : PIN[q.cls], false); g.restore(); });
   vans.forEach(v => { if (v.phase !== "down") return; truck(v.p, u, v.angle, v.v.colour, v.v.name, true, time); });
-  if (rival) { g.save(); g.globalAlpha = rival.awake ? 1 : .55; g.translate(sx(rival.p[1]), sy(rival.p[0])); vehicle(g, u, rival.angle, true, false, playing ? time : 0); g.restore(); }
+  if (rival) { const rest = !rival.awake, off = rest ? u * .42 : 0, x = sx(rival.p[1]) + off, y = sy(rival.p[0]) + off;                    // a resting rival is parked at the roadside, so vans can pass
+    g.save(); g.globalAlpha = rest ? .65 : 1; g.translate(x, y); vehicle(g, rest ? u * .72 : u, rival.angle, true, false, playing && !rest ? time : 0); g.restore();
+    if (rest) { g.font = "bold 10px Bahnschrift,Arial"; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText("RESTS").width + 10; g.fillStyle = "#7a1610"; box(g, x - w / 2, y + u * .5, w, 15, 5); g.fill(); g.fillStyle = "#fff"; g.fillText("RESTS", x, y + u * .5 + 8); } }
   vans.forEach(v => { if (v.phase === "down") return;
     const slip = v.s && v.s[4] === 1 && now - v.s[0] < Math.max(40, speeds() * .5), skid = slip && v.moving ? Math.sin((now - v.s[0]) / (v.s[1] - v.s[0]) * Math.PI) * 1.4 : 0;
     truck(v.p, u, v.angle + skid, v.v.colour, v.v.name, false, time);
@@ -307,7 +309,7 @@ function swatch(name, colour, alpha) { const d = document.createElement("span"),
 [ROAD, GRASS, MUD, FORD].forEach(t => key(`${D.names[t]} ${D.costs[t]}`, q => PAINT[t](q, -9, -9, rng(3, t + 5))));
 key("building", q => paintBlocked(q, 0, 0, (i => () => [.5, .1, .5][i++] ?? .5)(0))); key("one-way", q => { paintRoad(q, -9, -9, rng(1, 1)); q.translate(-S / 2, 0); paintArrow(q, [0, 0], [0, 1]); });
 if (D.stations.length) key("charging", paintStation); key("depot", paintDepot);
-if (D.rival) key("rival (faded: resting)", q => { q.fillStyle = "#5b6066"; q.fillRect(0, 0, S, S); q.translate(S / 2, S / 2); vehicle(q, 42, 0, true, false, 0); });
+if (D.rival) key("rival (small, faded: rests)", q => { q.fillStyle = "#5b6066"; q.fillRect(0, 0, S, S); q.translate(S / 2, S / 2); vehicle(q, 42, 0, true, false, 0); });
 [...new Set(D.parcels.map(q => q.cls))].sort().forEach(c => key(`${D.classes[c]} parcel`, q => { q.fillStyle = D.dark ? "#1e2d2a" : "#eef3f3"; q.fillRect(0, 0, S, S); q.translate(S / 2, S - 4); pin(q, 40, "", PIN[c], false); }));
 if (DAY) { swatch("loading", css("--soft"), .75); swatch("too early, waits", D.vans[0].colour, .38); if (D.tank !== null) swatch("waits for fuel", "#f2a900", 1); key("delivered late", q => { q.fillStyle = css("--panel"); q.fillRect(0, 0, S, S); q.beginPath(); q.arc(24, 24, 13, 0, 7); q.fillStyle = "#ffb300"; q.fill(); q.lineWidth = 4; q.strokeStyle = "#17262b"; q.stroke(); }); }
 $("stamp").textContent = D.stamp;

@@ -352,7 +352,7 @@ class DaySim:
         s = self.slot_of(vs.van.clock)
         if s > self.rival_slot:                                                 # a new slot: new strength, new prey
             if self.tape and not r.active:
-                self.tape.rival.append((vs.van.clock, "hunt"))
+                self.tape.rival.append((self.now, "hunt"))                      # now, not this van's clock: a van that waits at a door is ahead of the others
             self.rival_slot, r.left, self.prey = s, HUNT, None
         if not r.active:
             return

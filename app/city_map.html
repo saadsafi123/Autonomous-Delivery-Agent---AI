@@ -295,12 +295,16 @@ function draw(time) {
   D.stops.forEach((s, i) => { const done = turn >= firstVisit[i], up = calm || done ? 0 : Math.abs(Math.sin(time / 480 + i)) * 4;
     g.save(); g.translate(sx(s.p[1]), sy(s.p[0]) - up); pin(g, px([34, 1.15]), s.label ?? String(i + 1), s.fragile ? "#c8352b" : "#6a3fa0", done); g.restore(); });
   const size = px([27, .8]), nf = F[Math.min(turn + 1, LAST)];
-  if (rival) { g.save(); g.translate(sx(rival.p[1]), sy(rival.p[0])); vehicle(g, size, rival.angle, true, playing, time); g.restore(); }
+  if (rival) { const rest = f.parked ? 1 : nf.parked ? frac : 0, x = sx(rival.p[1]) + rest * cam.z * .34, y = sy(rival.p[0]) + rest * cam.z * .34;        // parked: it pulls over to the roadside, so the van can pass
+    g.save(); g.globalAlpha = 1 - .35 * rest; g.translate(x, y); vehicle(g, size * (1 - .3 * rest), rival.angle, true, playing && !rest, time); g.restore(); if (rest) label("GAVE UP", x, y + size * .62, "#7a1610", 12); }
   const skid = nf.ev === "slip" && frac > 0 ? Math.sin(frac * Math.PI) * 1.4 : 0;                      // the van spins while it slips
   g.save(); g.translate(sx(van.p[1]), sy(van.p[0])); vehicle(g, size, van.angle + skid, false, playing, time); g.restore();
   const shown = frac > .25 ? nf : f, word = shown.hit ? "BLOCKED" : { slip: "SLIP!", wait: "WAIT" }[shown.ev];
-  if (word) { const x = sx(van.p[1]), y = sy(van.p[0]) - size * .85; g.font = "bold 15px Bahnschrift,Arial"; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(word).width + 16;
-    g.fillStyle = shown.ev === "slip" ? "#c8352b" : "#17262b"; box(g, x - w / 2, y - 12, w, 24, 6); g.fill(); g.fillStyle = "#fff"; g.fillText(word, x, y + 1); }
+  if (word) label(word, sx(van.p[1]), sy(van.p[0]) - size * .85, shown.ev === "slip" ? "#c8352b" : "#17262b", 15);
+}
+function label(word, x, y, colour, px) {
+  g.font = `bold ${px}px Bahnschrift,Arial`; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(word).width + 16, h = px + 9;
+  g.fillStyle = colour; box(g, x - w / 2, y - h / 2, w, h, 6); g.fill(); g.fillStyle = "#fff"; g.fillText(word, x, y + 1);
 }
 
 // ------------------------------------------------------------------ side panel
@@ -323,9 +327,11 @@ for (let i = 1; i <= LAST; i++) {
   if (F[i].ev === "wait" && i < LAST) { let k = i; while (k + 1 < LAST && F[k + 1].ev === "wait") k++; events.push({ i, text: `Waited ${k - i + 1} turn${k > i ? "s" : ""}.`, cls: "warn" }); i = k; continue; }
   const [text, cls] = describe(i); if (cls) events.push({ i, text, cls });
 }
+const gaveUp = F.findIndex(f => f.parked);           // the turn in which the rival gave up (-1 = it never did)
+if (gaveUp > 0) { events.push({ i: gaveUp, text: D.gave_up, cls: "warn" }); events.sort((a, b) => a.i - b.i); }
 function panel() {
   const f = F[turn], n = ev => F.slice(1, turn + 1).filter(x => x.ev === ev).length;
-  const [text, cls] = describe(turn); $("event").textContent = text; $("event").className = cls;
+  const [text, cls] = gaveUp > 0 && turn >= gaveUp && turn < gaveUp + 4 && turn < LAST ? [D.gave_up, "warn"] : describe(turn); $("event").textContent = text; $("event").className = cls;
   const done = firstVisit.filter(k => k <= turn).length;
   const rows = [["Turn", `${turn}/${LAST}`], ["Cost", f.cost], ["Delivered", `${done}/${D.stops.length}`]];
   if (D.game) rows.push(["Slips", n("slip")], ["Replans", f.replans], ["Waits", n("wait")]);

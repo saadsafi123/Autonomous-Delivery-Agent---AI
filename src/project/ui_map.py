@@ -98,8 +98,8 @@ def _rival_moves(tape, start, slide=5.0):
     so it is always finished before the van's next move ends). Returns [(start, end, from, to)] and [(clock, hunting?)]."""
     moves, awake, pos, free = [], [(0.0, 1)], start, 0.0
     for t, what in tape.rival:
-        if isinstance(what, str):
-            awake.append((round(t, 1), int(what == "hunt")))
+        if isinstance(what, str):                                                   # it finishes its last move before it rests
+            awake.append((round(max(t, free, awake[-1][0]), 1), int(what == "hunt")))
             continue
         t = max(t, free)
         for k, cell in enumerate(what):
@@ -115,6 +115,7 @@ def day_payload(res, pcfg, cond=None, dark=False, at=0.0) -> dict:
     """Everything fleet_map.html needs to play a recorded day. `at` = slot at which the page opens."""
     if res.tape is None:
         raise ValueError("run_day(..., trace=True) is needed for the animated map")
+    from src.project.rival.drive import HUNT
     tape, code = res.tape, {"ok": 0, "slip": 1, "wait": 2}
     vans = _vans(pcfg)
     for v, van in enumerate(vans):
@@ -125,7 +126,9 @@ def day_payload(res, pcfg, cond=None, dark=False, at=0.0) -> dict:
     for p, q in zip(res.parcels, parcels):
         q |= {"t": round(res.delivered[p.pid], 1), "van": res.by_van[p.pid], "late": not res.on_time(p.pid)} if p.pid in res.delivered else {"t": None}
     lost = next((t for t, e in res.events if e.startswith("no available van")), None)
-    events = [(round(t, 1), *event_text(e)) for t, e in res.events]
+    moves, awake = _rival_moves(tape, res.rival_start) if res.rival_start is not None else ([], [])
+    rests = [(t, f"The rival gives up after {HUNT} tries. It parks and rests for a while.", "plain") for t, hunts in awake if not hunts]
+    events = sorted([(round(t, 1), *event_text(e)) for t, e in res.events] + rests, key=lambda e: e[0])
     end = max([b for _, b, *_ in tape.steps] + [t for t, *_ in tape.phases] + [t for t, _ in res.events] + [pcfg.horizon_slots * res.slot])
     out = _city(_key(pcfg), dark) | {
         "mode": "day", "key": f"{res.setup}{res.day}{hash(pcfg)}", "title": f"Day {res.day}", "setup": SETUP_NAMES.get(res.setup.name, res.setup.name), "slot": res.slot,
@@ -139,7 +142,6 @@ def day_payload(res, pcfg, cond=None, dark=False, at=0.0) -> dict:
             if d.kind == "road_closure":
                 out["closure"] = {"t": round(d.slot * res.slot, 1), "cells": sorted(city.segment_cells(d.target, _key(pcfg)))}
     if res.rival_start is not None:
-        moves, awake = _rival_moves(tape, res.rival_start)
         out["rival"] = {"start": _idx(res.rival_start), "moves": moves, "awake": awake}
     if cond is not None:
         out["zones"] = _zones(cond, range(pcfg.horizon_slots))
@@ -230,15 +232,17 @@ def _oel_payload(oel_cfg, dark, stops, frames, title, **more):
 
 def game_html(oel_cfg, start, goal, rival, log, outcome, title, dark=False) -> str:
     """One rival game (the log of play_drive) turn by turn."""
-    from src.project.rival.drive import CANISTER
+    from src.project.rival.drive import CANISTER, HUNT
     full = api.city(oel_cfg).capacity
     full = None if full is None else full + CANISTER
-    frames = [{"p": start, "rival": rival, "ev": "", "cost": 0, "fuel": full, "replans": 0, "wp": goal}]
-    for p, r, ev, cost, fuel, hit, replans, wp in log:
-        frames.append({"p": p, "rival": r, "ev": ev, "cost": cost, "fuel": fuel, "hit": bool(hit), "replans": replans, "wp": wp})
+    frames, last = [{"p": start, "rival": rival, "ev": "", "cost": 0, "fuel": full, "replans": 0, "wp": goal}], rival
+    for p, r, ev, cost, fuel, hit, replans, wp in log:                              # r = None: the rival has given up (D-24). It stays on the map, parked where it stopped
+        frames.append({"p": p, "rival": r or last, "ev": ev, "cost": cost, "fuel": fuel, "hit": bool(hit), "replans": replans, "wp": wp} | ({} if r else {"parked": True}))
+        last = r or last
     return U.city_html(_oel_payload(oel_cfg, dark, [{"p": goal, "fragile": False, "label": "G", "name": "Goal", "done": "The van reached its goal"}], frames, title, game=True, follow=True,
                                     outcome=outcome and {"kind": outcome[0], "text": outcome[1]}, window=C.DEFAULT.window_size, capacity=full,
-                                    intro="The van is ready. The rival wants to block it. Press Play to start."))
+                                    intro="The van is ready. The rival wants to block it. Press Play to start.",
+                                    gave_up=f"The rival gives up after {HUNT} tries and parks at the roadside. The van can pass now."))
 
 
 def trip_frames(pcfg, by_pid, order, risk=None) -> list:
