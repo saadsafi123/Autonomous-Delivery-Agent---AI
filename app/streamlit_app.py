@@ -112,7 +112,7 @@ def banner():
 </div></div>""", unsafe_allow_html=True)
 
 
-def show_city(html, height=720):
+def show_city(html, height=815):
     st.iframe(html, height=height)
 
 

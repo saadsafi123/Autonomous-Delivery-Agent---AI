@@ -364,7 +364,7 @@ def crop_screenshot() -> Path:
     src = ROOT / "report" / "screenshots" / "ui_plan.png"
     dst = OUT_DIR / "ui_plan_cropped.png"
     im = Image.open(src)
-    im.crop((372, 304, 1418, 1146)).save(dst)
+    im.crop((372, 304, 1418, 1242)).save(dst)
     return dst
 
 

@@ -89,7 +89,7 @@ Last updated: after the full review against the PDF ("Review: ..." commit). Ever
 
 Review (latest, wins over older lines below)
 - UI redesign: app/city_map.html (plain HTML + canvas, no library) draws the city (road, grass, mud, ford, buildings, van, rival) and plays routes and games client-side; it computes nothing.
-  Data comes from ui_backend.route_frames / episode_frames / city_payload / city_html. Theme in .streamlit/config.toml. The stamp is in the green sign above the tabs and under the map.
+  Data comes from ui_backend.route_frames / episode_frames / city_payload / city_html. Theme in .streamlit/config.toml. The stamp is in the green sign above the tabs and under the map. White map sheet with row/column numbers, trip log; the scaled background is cached (`background()`).
   The old Next step / Last turn / autoplay loop in the app is gone; draw_grid (matplotlib) is still used by `--viva`.
 - All 278 tests pass (slow ones included), viva rerun with a new start took 91 s.
 - New: docs/START_HERE.md (simple overview, read first), .streamlit/config.toml, tests for the scoring, `--viva --start` and partial run logs. report/figures is committed now.

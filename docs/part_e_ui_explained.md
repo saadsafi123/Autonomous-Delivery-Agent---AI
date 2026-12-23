@@ -33,10 +33,12 @@ The UI contains no algorithm: it calls the same code that produced the report (`
 ### app/city_map.html (the animated city map)
 A drawing page in plain HTML + JavaScript with no library. **It calculates no route, cost or outcome: Python sends every number, the page only draws them.**
 * One `paint...` function per terrain (`paintRoad`, `paintGrass`, `paintMud`, `paintFord`, `paintBlocked`). The city is painted once into a hidden picture;
-  each animation frame copies that picture and draws the route, pins and vehicles on top, which keeps it smooth.
+  `background` scales it for the current view and keeps the result until the view moves; each frame copies that and draws the route, pins and vehicles on top,
+  which keeps it smooth (about 60 pictures per second while playing, about 11 while paused).
 * `rng(r, c)` is a small random generator that depends only on the cell, so houses and flowers look the same every time. It is decoration only.
 * `turn` and `frac` say where the van is: `frac` runs from 0 to 1 between two recorded turns, and the van is drawn in between.
-* `camera` moves the view (whole city or follow the van); `panel` fills the box on the right; `describe` writes the sentence for the current turn.
+* `camera` moves the view (whole city or follow the van); `panel` fills the box on the right; `describe` writes the sentence for the current turn;
+  the trip log lists the turns where something happened (delivery, refuel, slip, wait), and a click jumps to that turn.
 
 ### app/streamlit_app.py
 * `sidebar_params()` creates every widget with a `key`; the values live in `st.session_state`. "Reset to instance" is a button callback that writes the

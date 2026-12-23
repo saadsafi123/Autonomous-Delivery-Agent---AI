@@ -83,7 +83,7 @@ Open the URL Streamlit prints (default http://localhost:8501). The full stamp is
 baseline 1, baseline 2), weight, DLS limit, node and time caps, slip probability, one-way / fuel / fragile switches, fuel capacity, return to depot, delivery stops (any free cell),
 fragile stop, rival type, rival depth, rival max stay, seed / game number.
 
-**City map:** roads, grass, mud, fords, buildings, one-way arrows, charging stations, the van and the rival, drawn by `app/city_map.html`. Play / -1 / +1 / End and the slider move through the turns; *Follow van* zooms in, dragging moves the view, Ctrl + wheel zooms, and hovering shows the terrain and cost of a cell.
+**City map:** roads, grass, mud, fords, buildings, one-way arrows, charging stations, the van and the rival, drawn by `app/city_map.html`. Play / -1 / +1 / End and the slider move through the turns; *Follow van* zooms in, dragging moves the view, Ctrl + wheel zooms, hovering shows the terrain and cost of a cell, and a click on a line of the trip log jumps to that turn.
 
 **Tabs:** *Route planning* (the city map with the planned route, which the van can drive; metrics; fuel-over-route chart; "did not finish within cap" for a capped run),
 *Play vs rival* (one seeded game with slips and the rival, played on the city map), *Algorithm comparison* (all algorithms side by side), *LLM dispatcher* (replay of the cached runs; a live run only if keys exist),
