@@ -49,6 +49,7 @@
   #log button:hover { background:var(--tint); } #log b { flex:0 0 26px; font-weight:600; color:var(--soft); }
   #log .good b { color:#1c8a4c; } #log .bad b { color:var(--red); } #log .warn b { color:#a87400; }
   #stamp { font-size:11px; color:var(--soft); line-height:1.4; text-align:center; }
+  body.wide #views { position:absolute; top:8px; right:8px; } body.wide #controls { padding:7px 9px; }
   @media (min-width:1000px) { body.wide #side { display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:max-content; gap:10px 20px; } body.wide #side > * { grid-column:1; } body.wide #logbox { grid-column:2; grid-row:1 / span 9; height:calc(100vh - 34px); } }
   @media (max-width:700px) { #left { flex:none; } #app { flex-direction:column; height:auto; } #mapbox { flex:none; height:92vw; } #side { flex:none; } #controls { flex-wrap:wrap; } }
 </style>
@@ -87,7 +88,7 @@ const D = /*CITY_DATA*/null/*END*/;
 const N = D.grid.length, S = 48;                 // S = pixels per cell in the pre-drawn city picture
 const ROAD = 0, GRASS = 1, MUD = 2, FORD = 3, BLOCKED = -1;
 const $ = id => document.getElementById(id);
-if (D.wide) document.body.classList.add("wide");
+if (D.wide) { document.body.classList.add("wide"); $("mapbox").append($("views")); }      // the view buttons sit on the map
 if (D.dark) document.body.classList.add("dark");  // optional extras for the project dashboard: wide (log beside the numbers), dark, intro, window, and label / name / done of a stop
 const css = name => getComputedStyle(document.body).getPropertyValue(name).trim();
 const F = D.frames, LAST = F.length - 1;          // frame = {p:[row,col], rival, ev, cost, fuel, replans, wp, aim}

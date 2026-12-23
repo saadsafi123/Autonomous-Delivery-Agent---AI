@@ -34,6 +34,9 @@ Read this file fully at the start of every session. Two specs, the PDF wins if a
   app/fleet_map.html (several vans, "day" and "lines" modes) and the OEL's app/city_map.html (rival game, dispatcher trip); painters are copied from city_map.html at run time by painters(),
   which needs the two section comments "small drawing helpers" and "playback state and camera" there. control_tower.py: 7 pages, only the open one runs, settings in S + the link (?page=..),
   light / dark button writes Streamlit's own localStorage key (stActiveTheme-<path>-v2, checked with streamlit 1.67) and reloads. Explained in docs/project/dashboard_explained.md.
+  UI 6-9 (compact layout): the `default` of st.tabs must never change during a visit (else a click is lost, test_a_click_on_a_tab_is_never_lost); show_map() = loading note + map; settings in the popover what_if(), no sidebar;
+  root font size and map height come from the CSS block (rem, --map), checked at 1280x590 and 1920x950; ui_map.plan_payload plays the schedule exactly as model.simulate_trip times it; a rival that gave up is drawn parked.
+  Known quirk (not changed, it would change the T4 tables): the rival's hunt budget is renewed when the FIRST van's own clock reaches a new slot, which can be earlier than the other vans' clocks.
   Git: commit AND push every small step to `project`; never touch `main` (user rule, 2026-12-23).
   Open: the group fills in Team Contributions in the report.
 - Keys: `.env` accepts `GEMINI_API_KEYS=k1,k2` and/or `GEMINI_API_KEY_1=..` .. `GEMINI_API_KEY_7=..` (merged by KeyPool.from_env).

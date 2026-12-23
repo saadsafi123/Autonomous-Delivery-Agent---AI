@@ -59,9 +59,9 @@ def mean(s):
 def crop() -> Path:
     """The main part of the dashboard screenshot, so that it stays readable in a 3.5 inch column."""
     from PIL import Image
-    im = Image.open(SHOTS / "dashboard_day.png")
+    im = Image.open(SHOTS / "dashboard_day_report.png")                       # a narrower window at double resolution, for print
     OUT.mkdir(parents=True, exist_ok=True)
-    im.crop((80, 343, 1100, 1248)).save(OUT / "dashboard_day_cropped.png")
+    im.crop((40, 212, 2160, 1456)).save(OUT / "dashboard_day_cropped.png")
     return OUT / "dashboard_day_cropped.png"
 
 

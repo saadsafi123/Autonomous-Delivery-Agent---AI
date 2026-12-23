@@ -30,7 +30,7 @@
   .group { display:flex; } .group button { border-radius:0; border-left-width:0; } .group button:first-child { border-radius:7px 0 0 7px; border-left-width:1px; } .group button:last-child { border-radius:0 7px 7px 0; }
   #bar label, #bar .cap { color:var(--soft); font-size:12.5px; }
   h3 { font-size:13px; font-weight:600; color:var(--soft); margin-bottom:6px; } h2 { font-size:17px; font-weight:600; }
-  .van { border:1px solid var(--line); border-left:6px solid var(--c); border-radius:8px; padding:6px 9px; text-align:left; flex:1 1 0; min-width:0; cursor:pointer; background:var(--panel); }
+  .van { border:1px solid var(--line); border-left:6px solid var(--c); border-radius:8px; padding:6px 9px; text-align:left; flex:1 1 0; min-width:0; display:flex; flex-direction:column; cursor:pointer; background:var(--panel); }
   .van.on { background:var(--tint); color:var(--ink); } .van .r { display:flex; align-items:center; gap:7px; } .van .r b { font-size:15px; } .van .r em { margin-left:auto; font-style:normal; font-size:11.5px; color:var(--soft); }
   .van p { margin:2px 0 4px; line-height:1.25; min-height:33px; } .van.down { opacity:.75; }
   .tank { height:7px; border-radius:4px; background:var(--track); overflow:hidden; } .tank i { display:block; height:100%; }
@@ -46,6 +46,7 @@
   body.lines #app { grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"map log" "map foot"; } body.lines #log { padding:12px; }
   .facts { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; color:var(--soft); } .facts div { border:1px solid var(--line); border-radius:8px; padding:6px 10px; } .facts b { display:block; font-size:19px; font-weight:600; color:var(--ink); }
   body.lines #top, body.lines #vans, body.lines #bar, body.lines #time { display:none; }
+  @media (max-width:1300px) { #bar .cap { display:none; } #bar { gap:5px; } #bar button { padding:4px 6px; } #bar button.main { min-width:62px; } }
   @media (max-height:699px) and (min-width:861px) { body:not(.lines) .keys { display:none; } body.symbols #log { display:none; } body.symbols:not(.lines) .keys { display:flex; } body.symbols:not(.lines) #foot { grid-row:5 / 7; } #foot { padding:3px 10px; } #stamp { padding:0; }
     canvas.lane { height:90px; } #top { padding:5px 12px; } #bar { padding:5px 8px; } #log { padding:6px 10px; } }
   @media (min-height:700px), (max-width:860px) { #symbols { display:none; } }
@@ -70,8 +71,8 @@
   <div id="bar" class="card">
     <button id="play" class="main">Play</button>
     <button id="event" title="Jump to the next road closure, breakdown, new schedule or late parcel">Next event</button>
-    <span class="cap">Speed</span><div class="group" id="speeds"></div>
-    <span class="cap">View</span><div class="group" id="views"></div>
+    <span class="cap">Speed</span><div class="group" id="speeds" role="group" aria-label="Speed" title="Speed"></div>
+    <span class="cap">View</span><div class="group" id="views" role="group" aria-label="View" title="Show the whole city or follow one van"></div>
     <button id="risk" title="Chance of delay per zone in this slot">Risk zones</button>
     <button id="symbols" title="What the symbols and colours mean">Symbols</button>
   </div>

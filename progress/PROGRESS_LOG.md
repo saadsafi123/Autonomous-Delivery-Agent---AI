@@ -2,6 +2,16 @@
 
 Newest entries at the top. Each entry says what was done, where, and what comes next.
 
+## 2026-12-23: Dashboard after the first user test (UI 6 to 9)
+
+Done (each step tested, committed and pushed)
+- **UI 6** A tab opens with one click. Cause: the page name in the link was also the `default` of the tab bar, so Streamlit rebuilt the bar and lost every second click. A loading note shows what is being computed; before, the first start was an empty page.
+- **UI 7** A rival that gives up (after 20 tries, D-24) parks at the roadside instead of vanishing. It vanished in 67 of 80 recorded games and in 54 of them the van then drove over its last cell. Also found: the rest times on the live map were out of order (now tested).
+- **UI 8** Compact layout: at 1280 x 590 (a laptop with 150 % Windows scaling) map, buttons, vans, timeline and log are visible together. "What if?" button instead of the sidebar. The Risk page explains the price of both routes. Schedule page: the plan is played as an animation, the table is in words.
+- **UI 9** Documents and screenshots.
+
+Known quirk, not changed: the rival's hunt budget is renewed when the first van's own clock reaches a new slot. A van that waits for a time window is ahead of the others, so this can happen early. A change would alter the T4 tables and the dispatcher's saved answers.
+
 ## 2026-12-23: New dashboard with an animated live day (UI 1 to 5)
 
 Done (each step committed and pushed on its own)
