@@ -40,12 +40,10 @@ def facts_table(pcfg=PROJECT) -> pd.DataFrame:
 
 def city_figure(pcfg=PROJECT):
     from matplotlib.lines import Line2D
-    from matplotlib.patches import Patch
     fig, ax = plt().subplots(figsize=(5.6, 6.1))
-    base_map(ax, pcfg.oel, show_service=True)
+    base_map(ax, pcfg.oel)
     draw_parcels(ax, parcels.generate("daily", 0, pcfg=pcfg))
-    legend_below(ax, [*parcel_handles(), Line2D([], [], color=CLOSED, lw=4, label="road segments S0 to S3"), Line2D([], [], color="#5a6b70", ls="--", label="district border"),
-                      Patch(fc="#eef0ec", ec="#9aa5a8", label="cannot be served (fuel)")])
+    legend_below(ax, [*parcel_handles(), Line2D([], [], color=CLOSED, lw=4, label="road segments S0 to S3"), Line2D([], [], color="#5a6b70", ls="--", label="district border")])
     ax.set_title(f"City {C.INSTANCE.instance_id} with the parcels of day 0", fontsize=10)
     return fig
 

@@ -123,7 +123,7 @@ def build() -> Report:
         f"are drawn from that area. The median depot-parcel-depot trip costs {f('plain round trip').split(' / ')[1]} without a tank but {f('fuel-aware round trip').split(' / ')[1]} with the detours to charging stations. "
         f"That real median, rounded up, defines the length of a time slot: L = {float(f('slot length L')):.0f} cost units.")
 
-    R.figure(FIG / "T0_city_map.png", "Our city with the depot, charging stations, one-way arrows, road segments, districts and the parcels of day 0. Pale cells cannot be served, because every station is too far away.", width=3.4)
+    R.figure(FIG / "T0_city_map.png", "Our city with the depot, charging stations, one-way arrows, road segments, districts and the parcels of day 0.", width=3.4)
     R.p("<b>Route planning (reused from the OEL).</b> A search state is (cell, set of delivered parcels, fuel). A move enters a neighbouring free cell, respects one-way streets, costs the terrain cost of that cell (twice for mud and ford while a fragile parcel is on board) and burns the same amount of fuel. "
         "Our heuristic is h = max(distance to the nearest open stop + minimum spanning tree over the open stops, distance to the farthest open stop), with exact distances on the one-way map but without tank and surcharge. Each part is a lower bound on the remaining cost, so h is admissible, and A* returns optimal routes.")
     R.p("<b>Fast drives.</b> The scheduler asks for thousands of travel times, so exact A* over fuel states is too slow there. A drive from a to b therefore uses a fixed policy: go directly if the tank allows it, otherwise through the cheapest chain of charging stations, and always arrive with enough fuel to reach a station. "

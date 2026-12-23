@@ -33,15 +33,10 @@ def outline(width=1.5, colour="white"):
     return [patheffects.withStroke(linewidth=width, foreground=colour)]
 
 
-def base_map(ax, oel_cfg: C.Config = C.DEFAULT, show_segments=True, show_service=False, show_districts=True):
-    """The city with arrows, stations and depot; optionally road segments, districts, and the cells outside the fuel network paled."""
+def base_map(ax, oel_cfg: C.Config = C.DEFAULT, show_segments=True, show_districts=True):
+    """The city with arrows, stations and depot; optionally the road segments and districts."""
     n, ct = C.INSTANCE.n, api.city(oel_cfg)
     ax.imshow(picture(f"city_{C.INSTANCE.instance_id}.jpg"), extent=(-.5, n - .5, n - .5, -.5), interpolation="antialiased", zorder=0)
-    if show_service:
-        pale, ok = np.zeros((n, n, 4)), api.serviceable_cells(api.PLAIN, oel_cfg)
-        for c in ct.cells:
-            pale[c] = (1, 1, 1, 0 if c in ok else .62)
-        ax.imshow(pale, extent=(-.5, n - .5, n - .5, -.5), interpolation="nearest", zorder=1)
     if ct.one_way:
         ban = ct.one_way.forbidden
         way = np.array([(b, a) for a, b in ban if (b, a) not in ban], float)              # driving b -> a is allowed, a -> b is not

@@ -72,5 +72,5 @@ def save_fig(fig, out, name):
     (out / "figures").mkdir(parents=True, exist_ok=True)
     fig.text(0.5, 0.005, C.stamp(), ha="center", fontsize=6)
     fig.tight_layout(rect=(0, 0.03, 1, 1))
-    fig.savefig(out / "figures" / name, dpi=150)
+    fig.savefig(out / "figures" / name, dpi=220)
     plt().close(fig)
