@@ -205,7 +205,7 @@ def test_s6_deliverables_are_there():
         assert (ROOT / f).exists(), f
     assert [n for n in run_all.NAMES if n[0] == "t"] == ["t0_city", "t1_rival", "t2_csp", "t3_risk", "t4_days", "t4_dispatcher", "t5_report"]
     ui = (ROOT / "app" / "control_tower.py").read_text(encoding="utf-8")
-    assert all(f'"{t}"' in ui for t in ("Map & routes", "Schedule", "Risk", "Rival", "Dispatcher"))
+    assert all(f'"{t}"' in ui for t in ("Live day", "Schedule & routes", "Risk", "Rival game", "Dispatcher"))      # map, routes, schedule, risk values, rival, dispatcher
 
 
 def test_s6_report_has_8_to_10_pages_and_the_required_parts():

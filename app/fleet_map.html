@@ -10,8 +10,8 @@
   body.dark { --ink:#e8efed; --soft:#9fb2ae; --line:#2c3b38; --sign:#1f9d78; --panel:#16211f; --tint:#1e2d2a; --bad:#44211f; --warn:#3d3215; --good:#173a2a; --track:#2a3936; --okink:#6fd39b; --warnink:#f2c14b; --red:#e8655b; }
   * { box-sizing:border-box; margin:0; }
   body { font-family:Bahnschrift,"DIN Alternate","Segoe UI",Arial,sans-serif; color:var(--ink); background:transparent; font-size:14px; overflow-x:hidden; }
-  #app { height:100vh; padding:2px; display:grid; gap:10px; grid-template-columns:minmax(250px,1fr) auto minmax(250px,1fr); grid-template-rows:auto minmax(0,1fr) auto auto;
-         grid-template-areas:"top top top" "vans map log" "vans bar log" "time time time"; }
+  #app { height:100vh; padding:2px; display:grid; gap:10px; grid-template-columns:minmax(250px,1fr) auto minmax(250px,1fr); grid-template-rows:auto auto minmax(0,1fr) auto;
+         grid-template-areas:"top top top" "bar bar bar" "vans map log" "time time time"; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; }
   #top { grid-area:top; display:flex; align-items:center; gap:22px; padding:8px 16px; flex-wrap:wrap; }
   #clock { min-width:178px; } #clock b { font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; } #clock span { display:block; color:var(--soft); font-size:12.5px; }
@@ -45,8 +45,8 @@
   .line small { display:block; color:var(--soft); margin-top:3px; line-height:1.35; font-size:12.5px; } .line.on { background:var(--tint); color:var(--ink); } .line.off { opacity:.45; }
   body.lines #app { grid-template-columns:auto minmax(260px,1fr); grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"map log" "time log"; justify-content:start; }
   body.lines #top, body.lines #vans, body.lines #bar, body.lines #time canvas.lane { display:none; }
-  @media (max-width:1120px) { body:not(.lines) #app { grid-template-columns:auto minmax(230px,1fr); grid-template-rows:auto minmax(0,1.25fr) minmax(0,1fr) auto auto; grid-template-areas:"top top" "map vans" "map log" "bar bar" "time time"; } }
-  @media (max-width:760px) { #app, body:not(.lines) #app, body.lines #app { height:auto; grid-template-columns:minmax(0,1fr); grid-template-rows:none; } #app { display:flex !important; flex-direction:column; } #mapbox { height:auto; width:100%; } #bar { order:0; } #log { max-height:300px; } }
+  @media (max-width:1120px) { body:not(.lines) #app { grid-template-columns:auto minmax(230px,1fr); grid-template-rows:auto auto minmax(0,1.25fr) minmax(0,1fr) auto; grid-template-areas:"top top" "bar bar" "map vans" "map log" "time time"; } }
+  @media (max-width:760px) { #app, body:not(.lines) #app, body.lines #app { height:auto; grid-template-columns:minmax(0,1fr); grid-template-rows:none; } #app { display:flex !important; flex-direction:column; } #mapbox { height:auto; width:100%; } #log { max-height:300px; } }
 </style>
 </head>
 <body>
@@ -230,7 +230,7 @@ function panel(force) {
   const s = Math.min(now / D.slot, D.end / D.slot), over = now >= D.slots * D.slot;
   $("clock").firstChild.textContent = now >= D.end ? "Day finished" : over ? "After hours" : `Slot ${Math.floor(s)} of ${D.slots - 1}`; $("clock").lastChild.textContent = D.sky ? `${D.title}, ${D.sky[slotNow()]}` : D.title;
   $("kDone").textContent = `${done.length}/${D.parcels.length}`; $("kOk").textContent = done.length - late; $("kLate").textContent = late;
-  let hits = 0, slips = 0, cost = 0; vans.forEach(v => { if (v.s) { hits += v.s.hits; slips += v.s.slips; cost += v.s[5]; } });
+  let hits = 0, slips = 0, cost = 0; vans.forEach(v => { if (v.s) { hits += v.s.hits; slips += v.s.slips; const end = v.moving ? v.v.steps[v.k - 1] : v.s; cost += end ? end[5] : 0; } });
   $("kHit").textContent = hits; $("kSlip").textContent = slips; $("kCost").textContent = cost.toLocaleString("en");
   const last = lastOf(D.events, now, first);
   if (last !== shown || force) {

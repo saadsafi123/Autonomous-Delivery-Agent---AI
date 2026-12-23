@@ -1,43 +1,83 @@
 """Control tower dashboard:  streamlit run app/control_tower.py
 
-Tabs: Overview, Map & routes, Schedule, Risk, Rival, Day simulation, Dispatcher, Saved results. Everything is computed by the project modules; this file
-only draws. The group stamp is on top of every screen and inside every figure.
+Pages: Live day, Schedule & routes, Risk, Rival game, Dispatcher, Results, About. Only the open page is computed. Everything is computed by the
+project modules (src/project); this file only shows it. The maps are the animated pages of src/project/ui_map.py.
+The group stamp is in the green sign on top of every page and inside every map.
+Settings live in one dictionary (`S`) and in the link of the page, so they survive the light / dark button, and a link such as
+?page=Risk&day=1 opens exactly that view. The sidebar shows only the settings that the open page uses.
 """
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import matplotlib  # noqa: E402
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import altair as alt  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
 from src import config as C  # noqa: E402
-from src.project import api, city, parcels as P  # noqa: E402
+from src.project import api, city, results_index as RI, ui_map as M  # noqa: E402
 from src.project.csp import backtracking as BT, experiments as CX, min_conflicts as MC  # noqa: E402
 from src.project.csp.checker import check, replay  # noqa: E402
-from src.project.csp.model import daily_instance, evaluate_vehicle, items_by_vehicle  # noqa: E402
+from src.project.csp.model import RULES, daily_instance, evaluate_vehicle, items_by_vehicle  # noqa: E402
 from src.project.fleet.day_sim import SETUPS, Setup, run_day  # noqa: E402
 from src.project.instance import PROJECT, Disruption  # noqa: E402
-from src.project.plots import VEHICLE_COLOURS, base_map, draw_parcels, legend_handles  # noqa: E402
 from src.project.risk import exact, risk_costs, world_sim as W  # noqa: E402
 
-st.set_page_config(page_title="Control tower", layout="wide")
+st.set_page_config(page_title="Control tower", page_icon=":material/local_shipping:", layout="wide", initial_sidebar_state="collapsed")
+PAGES = ["Live day", "Schedule & routes", "Risk", "Rival game", "Dispatcher", "Results", "About"]
+KINDS = [d.kind for d in PROJECT.disruptions]
+KIND_NAMES = {"road_closure": "Road closure", "vehicle_breakdown": "Van breaks down", "rival_swarm": "Rival swarm (2 moves)"}
+DRIVERS = ["Alpha-Beta search", "Follower (waits when blocked)"]
+DARK = st.context.theme.type == "dark"
+
+# ---------------------------------------------------------------- settings: name -> (default, how to read it from the link)
+DEFAULTS = {"day": 0, "setup": "C2", "events": ",".join(KINDS), "down": PROJECT.disruption("vehicle_breakdown").target, "slip": C.DEFAULT.slip_probability,
+            "lam": float(PROJECT.risk_lambda), "bays": PROJECT.charging_bays, "cap": PROJECT.vehicle_capacity, "game": 0, "driver": DRIVERS[0], "slot": 8}
+LIMITS = {"day": (0, 60), "down": (0, PROJECT.fleet_size - 1), "slip": (0.0, 0.5), "lam": (0.0, 4.0), "bays": (1, 3), "cap": (2, 8), "game": (0, 200), "slot": (0, PROJECT.horizon_slots - 1)}
+CHOICES = {"setup": list(SETUPS), "driver": DRIVERS}
 
 
-def show(fig):
-    """Every figure carries the stamp."""
-    fig.tight_layout(rect=(0, 0.25 / fig.get_figheight(), 1, 1))       # keep a quarter of an inch free for the stamp
-    fig.text(0.5, 0.005, C.stamp(), ha="center", fontsize=6)
-    st.pyplot(fig, width="stretch")
-    plt.close(fig)
+def from_link(name):
+    """The value in the link if there is a valid one, else the default (a link can contain anything)."""
+    default, text = DEFAULTS[name], st.query_params.get(name)
+    if text is None:
+        return default
+    if name == "events":
+        return ",".join(k for k in KINDS if k in text.split(","))
+    if name in CHOICES:
+        return text if text in CHOICES[name] else default
+    try:
+        value = type(default)(text)
+    except ValueError:
+        return default
+    lo, hi = LIMITS[name]
+    return value if lo <= value <= hi else default
+
+
+if "S" not in st.session_state:
+    st.session_state.S = {k: from_link(k) for k in DEFAULTS}
+S = st.session_state.S
+
+
+def setting(name, widget, *args, **kw):
+    """A widget whose value is kept in S even while its page is closed (Streamlit forgets widgets that are not drawn)."""
+    key = f"w_{name}"
+    if key not in st.session_state:
+        st.session_state[key] = S[name]
+    value = widget(*args, key=key, **kw)
+    S[name] = S[name] if value is None else value                   # a segmented control can be clicked off: keep the last choice
+    return S[name]
+
+
+def reset():
+    st.session_state.S = dict(DEFAULTS)
+    for k in [k for k in st.session_state if k.startswith("w_")]:
+        del st.session_state[k]
 
 
 # ---------------------------------------------------------------- cached work
-@st.cache_resource(show_spinner="Solving the schedule ...")
+@st.cache_resource(show_spinner="Solving the schedule ...", max_entries=30)
 def schedule(day, pcfg):
     inst = daily_instance(day, pcfg)
     r = BT.solve(inst, near=True, max_assignments=5000, max_seconds=30)
@@ -46,215 +86,433 @@ def schedule(day, pcfg):
     return inst, r
 
 
-@st.cache_resource(show_spinner="Simulating the day ...")
+@st.cache_resource(show_spinner="Simulating the day: schedule, routes, slips, rival ...", max_entries=30)
 def simulate(day, setup, pcfg):
     return run_day(day, setup, pcfg, trace=True)
 
 
-@st.cache_resource(show_spinner="Playing the game ...")
-def game(g, kind, slip):
+def conditions(day, pcfg):
+    return risk_costs.day_conditions(day, pcfg.horizon_slots, pcfg.seed_tag)
+
+
+@st.cache_data(show_spinner="Drawing the map ...", max_entries=30)
+def day_map(day, setup, _pcfg, key, dark):
+    return M.day_html(simulate(day, setup, _pcfg), _pcfg, conditions(day, _pcfg), dark)
+
+
+@st.cache_data(show_spinner=False, max_entries=60)
+def changed_routes(day, slot, _pcfg, key):
+    """{parcel: extra travel time} for every parcel whose route changes when the planner knows the risk."""
+    inst, m, out = daily_instance(day, _pcfg), api.CostModel(risk=risk_costs.risk_layer(conditions(day, _pcfg), slot, _pcfg)), {}
+    for p in inst.parcels:
+        a, b = api.leg(_pcfg.depot, p.dest), api.leg(_pcfg.depot, p.dest, model=m)
+        x, y = a.cells(_pcfg.depot, p.dest), b.cells(_pcfg.depot, p.dest, m)
+        if x != y:
+            out[p.pid] = (len(set(x) ^ set(y)), b.burn - a.burn)
+    return out
+
+
+@st.cache_resource(show_spinner="Playing the game ...", max_entries=60)
+def game(g, slip):
+    """The same drive three times: Alpha-Beta, follower, and without a rival (the yardstick for win / draw / loss)."""
     from src.project.rival.drive import TUNED, play_drive
-    from src.project.rival.experiments import make_game
+    from src.project.rival.experiments import make_game, outcome
     a, b, rival, model = make_game("ui", g)
-    log = []
-    van, drv = play_drive(C.DEFAULT.with_(**TUNED), a, b, rival, C.derived_rng(f"project:ui:{g}"), use_game=kind.startswith("Alpha"), model=model, slip=slip, log=log)
-    return a, b, rival, log, van, drv
+    out = {}
+    for name, start, search in (("none", None, True), (DRIVERS[0], rival, True), (DRIVERS[1], rival, False)):
+        log = []
+        van, drv = play_drive(C.DEFAULT.with_(**TUNED), a, b, start, C.derived_rng(f"project:ui:{g}"), use_game=search, model=model, slip=slip, log=log)
+        out[name] = {"log": log, "van": van, "drv": drv}
+    base = out["none"]["van"].cost
+    for r in out.values():
+        r["result"] = outcome(r["van"].cost, base, r["van"].pos == r["van"].target)
+    return a, b, rival, out
 
 
-# ---------------------------------------------------------------- sidebar: the live parameters
-st.sidebar.header("Settings")
-day = st.sidebar.number_input("Simulated day", 0, 60, 0)
-name = st.sidebar.radio("Configuration", list(SETUPS), index=2, help="C0 = OEL planner only, C1 = + CSP schedule, C2 = + risk-aware costs")
-slip = st.sidebar.slider("Slip probability", 0.0, 0.5, C.DEFAULT.slip_probability, 0.05)
-lam = st.sidebar.slider("Risk factor (lambda)", 0.0, 4.0, float(PROJECT.risk_lambda), 0.01)
-bays = st.sidebar.number_input("Depot bays", 1, 3, PROJECT.charging_bays)
-cap = st.sidebar.number_input("Vehicle capacity", 2, 8, PROJECT.vehicle_capacity)
-pcfg = PROJECT.with_(risk_lambda=lam, charging_bays=int(bays), vehicle_capacity=int(cap), oel=C.DEFAULT.with_(slip_probability=slip))
-ev = st.sidebar.multiselect("Disruptions", [d.kind for d in PROJECT.disruptions], [d.kind for d in PROJECT.disruptions])
-down = st.sidebar.selectbox("Vehicle that breaks down", range(PROJECT.fleet_size), index=PROJECT.disruption("vehicle_breakdown").target)
-pcfg = pcfg.with_(disruptions=tuple(Disruption(d.slot, d.kind, int(down) if d.kind == "vehicle_breakdown" else d.target) for d in PROJECT.disruptions if d.kind in ev))
-setup = Setup(**{**SETUPS[name].__dict__, "disruptions": bool(ev)})
+# ---------------------------------------------------------------- the frame: sign, theme button, pages
+CSS = f"""<style>
+.block-container {{padding-top: 1.1rem; padding-bottom: 2rem; max-width: 1560px;}}
+.sign {{background: #00664b; color: #fff; border-radius: 14px; padding: 6px;}}
+.sign > div {{border: 2px solid rgba(255,255,255,.9); border-radius: 9px; padding: 9px 20px;}}
+.sign .name {{font-size: clamp(1.25rem, 2.2vw, 1.85rem); font-weight: 600; line-height: 1.15;}}
+.sign .team {{margin-top: 5px; font-size: .98rem;}} .sign .facts {{margin-top: 2px; font-size: .88rem; color: #d3ebe2;}}
+[data-testid="stMetric"] {{background: {'#16211f' if DARK else '#fff'}; border: 1px solid {'#2c3b38' if DARK else '#d5dee0'}; border-radius: 10px; padding: 9px 14px;}}
+[data-testid="stTab"] p, button[data-baseweb="tab"] p {{font-size: 1.04rem;}}
+</style>"""
 
-st.title("Smart City Delivery Control Tower")
-st.info(C.stamp())
-TABS = ["Overview", "Map & routes", "Schedule", "Risk", "Rival", "Day simulation", "Dispatcher", "Saved results"]
-asked = st.query_params.get("tab", "0")                       # a link such as ?tab=5 opens a tab directly (demo, screenshots)
-tabs = st.tabs(TABS, default=TABS[int(asked)] if asked.isdigit() and int(asked) < len(TABS) else TABS[0])
 
-# ---------------------------------------------------------------- overview
-with tabs[0]:
-    c1, c2 = st.columns(2)
-    c1.subheader("Our instance")
-    c1.dataframe(pd.DataFrame([("City", f"{C.INSTANCE.instance_id}, {C.INSTANCE.n}x{C.INSTANCE.n}"), ("Depot", str(pcfg.depot)), ("Fleet", f"{pcfg.fleet_size} vans, {pcfg.vehicle_capacity} parcels each"),
-                               *[(f"V{v} carries", ", ".join(k)) for v, k in enumerate(pcfg.vehicle_capabilities)], ("Parcels per day", str(pcfg.parcels_per_day)),
-                               ("Day", f"{pcfg.horizon_slots} slots, windows of {pcfg.window_width}"), ("Rival", f"{C.DEFAULT.rival_type}, search depth {C.DEFAULT.rival_depth}"),
-                               ("Slip probability", str(slip)), ("Risk factor", str(lam))], columns=["setting", "value"]), hide_index=True, height=38 + 35 * (9 + pcfg.fleet_size))
-    c2.subheader("How a day works")
-    c2.markdown("1. **Schedule**: the CSP gives every parcel a van and a slot.\n2. **Risk**: the Bayesian network turns weather, rush hour and events into P(delay) per zone; C2 prices roads with it.\n"
-                "3. **Driving**: vans slip, refuel and dodge the rival with Alpha-Beta search.\n4. **Disruptions**: road closure, breakdown, rival swarm. The rest of the day is scheduled again.\n"
-                "5. **Dispatcher**: ask in plain language; every tool call is checked first.")
-    for w in pcfg.validate():
-        c2.error(w)
+def sign():
+    inst = C.INSTANCE
+    left, right = st.columns([12, 1.35], vertical_alignment="center")
+    left.markdown(CSS + f"""<div class="sign"><div><div class="name">Smart City Delivery Control Tower</div><div class="team">{C.stamp()}</div>
+<div class="facts">Instance {inst.instance_id}: {inst.n} x {inst.n} city, {PROJECT.fleet_size} vans, {PROJECT.parcels_per_day} parcels a day, {inst.adversary} rival, slip {inst.slip_probability}</div></div></div>""",
+                  unsafe_allow_html=True)
+    if right.button("Light" if DARK else "Dark", icon=":material/light_mode:" if DARK else ":material/dark_mode:", key="theme", width="stretch", help="Switch between the light and the dark look"):
+        switch_theme("Light" if DARK else "Dark")
 
-# ---------------------------------------------------------------- map and routes / schedule
-inst, sol = schedule(int(day), pcfg)
-with tabs[1]:
-    c1, c2 = st.columns([3, 1])
-    pick = c2.multiselect("Vans", range(pcfg.fleet_size), list(range(pcfg.fleet_size)), format_func=lambda v: f"V{v}")
-    c2.caption("Planned trips of the morning schedule. Drives go through charging stations when the tank requires it.")
-    part = {p: v for p, v in (sol.assignment or {}).items() if v[0] in pick}
-    with c1:
-        show(CX.routes_figure(inst, part, f"Planned trips, day {day}"))
-with tabs[2]:
+
+def switch_theme(name):
+    """Streamlit keeps the chosen theme in the browser (the same place its own menu uses). Write it there and load the page again; settings and page are in the link."""
+    st.iframe(f"""<script>const w = window.parent; w.localStorage.setItem("stActiveTheme-" + w.location.pathname + "-v2", JSON.stringify("{name}")); w.location.reload();</script>""", height=1)
+
+
+def stamped(chart, height):
+    """A chart in the page's colours with the stamp under it."""
+    st.altair_chart(chart.properties(height=height).configure_view(strokeWidth=0), width="stretch")
+    st.caption(C.stamp())
+
+
+def config():
+    """The settings as the one ProjectConfig every module takes."""
+    on = S["events"].split(",") if S["events"] else []
+    return PROJECT.with_(risk_lambda=float(S["lam"]), charging_bays=int(S["bays"]), vehicle_capacity=int(S["cap"]), oel=C.DEFAULT.with_(slip_probability=float(S["slip"])),
+                         disruptions=tuple(Disruption(d.slot, d.kind, int(S["down"]) if d.kind == "vehicle_breakdown" else d.target) for d in PROJECT.disruptions if d.kind in on))
+
+
+def sidebar(page):
+    """Only the settings that this page uses."""
+    side = st.sidebar
+    side.header("What if?")
+    uses = {"Live day": ("events", "slip", "lam", "bays", "cap"), "Schedule & routes": ("bays", "cap"), "Risk": ("lam",), "Rival game": ("slip",)}.get(page, ())
+    if not uses:
+        side.caption("This page has no settings." if page != "Dispatcher" else f"The dispatcher always works on the original instance (simulated day {dispatcher_day()}), so its answers can be checked. Settings of the other pages do not change it.")
+        return
+    side.caption("Change a value of our instance and see what happens. This is also the live change for the viva.")
+    if "events" in uses:
+        on = [k for k in KINDS if side.checkbox(KIND_NAMES[k] + f", slot {PROJECT.disruption(k).slot}", k in S["events"].split(","), key=f"w_ev_{k}_{S['events']}")]
+        if ",".join(on) != S["events"]:
+            S["events"] = ",".join(on)
+            st.session_state.pop("w_kind", None)
+            st.rerun()
+        if "vehicle_breakdown" in on:
+            setting("down", side.selectbox, "Which van breaks down", range(PROJECT.fleet_size), format_func=lambda v: f"V{v}" + (" (the cold-chain van)" if PROJECT.capable_vehicles("cold_chain") == (v,) else ""))
+    if "slip" in uses:
+        setting("slip", side.slider, "Slip probability", 0.0, 0.5, step=0.05, help="How often a van slides to a wrong neighbouring cell")
+    if "lam" in uses:
+        setting("lam", side.slider, "Risk factor (lambda)", 0.0, 4.0, step=0.01, help="Cost of a road = c x (1 + lambda x chance of delay). 0 = ignore the risk")
+    if "bays" in uses:
+        setting("bays", side.number_input, "Depot bays", 1, 3, help="How many vans can load at the same time")
+        setting("cap", side.number_input, "Parcels per van", 2, 8)
+    side.button("Back to our instance", on_click=reset, width="stretch", icon=":material/restart_alt:")
+
+
+def write_link(page):
+    """Everything that differs from the default goes into the link."""
+    want = {k: str(v) for k, v in S.items() if v != DEFAULTS[k]} | ({"page": page} if page != PAGES[0] else {})
+    if dict(st.query_params) != want:
+        st.query_params.from_dict(want)
+
+
+# ---------------------------------------------------------------- Live day
+def page_live(_):
+    st.markdown("Watch one working day: three vans deliver parcels, slip, charge and dodge the rival. **Press Play on the map.** For what-if changes (slip, lambda, bays, single disruptions) open the sidebar with **>>** at the top left.")
+    c1, c2, c3 = st.columns([1.5, 2.6, .8], vertical_alignment="bottom")
+    now = "Normal day" if not S["events"] else "Day with disruptions"
+    st.session_state.setdefault("w_kind", now)
+    kind = c1.segmented_control("Kind of day", ["Normal day", "Day with disruptions"], key="w_kind") or now
+    if kind != now:
+        S["events"] = "" if kind == "Normal day" else DEFAULTS["events"]
+        st.rerun()
+    setting("setup", c2.segmented_control, "How the company plans", list(SETUPS), format_func=M.SETUP_NAMES.get)
+    setting("day", c3.number_input, "Day", 0, 60)
+    pcfg = config()
+    setup = Setup(**{**SETUPS[S["setup"]].__dict__, "disruptions": bool(S["events"])})
+    st.iframe(day_map(int(S["day"]), setup, pcfg, repr((pcfg, setup)), DARK), height=905)
+    with st.expander("Compare the three ways of planning on this day"):
+        if st.toggle("Simulate this day with C0, C1 and C2", key="compare"):
+            rows = []
+            for name in SETUPS:
+                r = simulate(int(S["day"]), Setup(**{**SETUPS[name].__dict__, "disruptions": bool(S["events"])}), pcfg)
+                rows.append({"Planning": M.SETUP_NAMES[name], "On time": 100 * r.on_time_rate, "Delivered": f"{len(r.delivered)} of {len(r.parcels)}", "Route cost": round(r.route_cost),
+                             "Blocked by rival": r.interceptions, "New schedules": r.reschedules, "No van can carry": len(r.unservable)})
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config={"On time": st.column_config.ProgressColumn(format="%.0f %%", min_value=0, max_value=100)})
+            st.caption("One day is luck. The Results page has the mean over 30 days with 95 % confidence intervals.")
+
+
+# ---------------------------------------------------------------- Schedule & routes
+def gantt(inst, assignment):
+    """Trips, reloads and deliveries of every van over the slots."""
+    trips, stops = [], []
+    for vid, items in sorted(items_by_vehicle(assignment).items()):
+        for k, r in enumerate(evaluate_vehicle(inst, vid, items).runs):
+            trips.append({"van": f"V{vid}", "from": r.first, "to": r.last + 1, "what": "trip", "text": f"Trip {k + 1}: parcels {', '.join(map(str, r.trip.order))}"})
+            if r.bay_slot is not None:
+                trips.append({"van": f"V{vid}", "from": r.bay_slot, "to": r.bay_slot + 1, "what": "loading at the depot", "text": "Loads the next trip at the depot bay"})
+            for s, pid in r.items:
+                same = [q for t, q in r.items if t == s]
+                p = inst.by_pid[pid]
+                stops.append({"van": f"V{vid}", "slot": s + (same.index(pid) + .5) / len(same), "parcel": str(pid), "class": M.CLASS_NAMES[p.cls], "window": f"slots {p.first} to {p.last}"})
+    x = alt.X("from:Q", title="slot of the day", scale=alt.Scale(domain=[0, inst.horizon], nice=False), axis=alt.Axis(values=list(range(inst.horizon + 1)), format="d"))
+    y = alt.Y("van:N", title=None)
+    vans = [f"V{v.vid}" for v in inst.vehicles]
+    t = pd.DataFrame(trips)
+    bars = alt.Chart(t[t.what == "trip"]).mark_bar(height=34, cornerRadius=4, opacity=.35).encode(
+        x=x, x2="to:Q", y=y, color=alt.Color("van:N", scale=alt.Scale(domain=vans, range=list(M.VAN_COLOURS[:len(vans)])), legend=None), tooltip=["van", "text"])
+    load = alt.Chart(t[t.what != "trip"]).mark_bar(height=34, cornerRadius=4, color="#8a9498", opacity=.55).encode(x=x, x2="to:Q", y=y, tooltip=["van", "text"])
+    word = alt.Chart(t[t.what != "trip"].assign(mid=lambda d: d["from"] + .5, word="loading")).mark_text(fontSize=11, color="#e8efed" if DARK else "#17262b").encode(x="mid:Q", y=y, text="word:N")
+    cls = alt.Color("class:N", title="parcel", scale=alt.Scale(domain=["standard", "fragile", "cold chain"], range=["#5a6b70" if DARK else "#3a464b", "#c8352b", "#0a8fb0"]))
+    dots = alt.Chart(pd.DataFrame(stops)).encode(x="slot:Q", y=y, tooltip=["van", "parcel", "class", "window"])
+    return alt.layer(bars, load, word, dots.mark_circle(size=470, opacity=1).encode(color=cls), dots.mark_text(color="white", fontSize=12, fontWeight="bold").encode(text="parcel:N")).resolve_scale(color="independent")
+
+
+def why_not(inst, pcfg, chk):
+    """Why there is no schedule. Every trip after a van's first one needs a depot bay in the slot before it, which limits the number of trips."""
+    trips = pcfg.fleet_size + pcfg.charging_bays * (pcfg.horizon_slots - 1)
+    room = trips * pcfg.vehicle_capacity
+    if room < len(inst.parcels):
+        return (f"**No valid schedule can exist with these settings.** {pcfg.charging_bays} depot bay(s) allow at most {trips} trips a day. With {pcfg.vehicle_capacity} parcels per van that is {room} parcels, "
+                f"but {len(inst.parcels)} are waiting. Allow more parcels per van or more bays.")
+    broken = ", ".join(f"{RULES[r]} ({n} times)" for r, n in chk.by_rule().items()) if chk else "none found in time"
+    return f"**Neither method found a schedule that keeps every rule.** Rules still broken in the best try: {broken}."
+
+
+def page_schedule(pcfg):
+    st.markdown("Every parcel gets one van and one time slot so that **no rule is broken**. Backtracking search finds this schedule before the day starts.")
+    setting("day", st.columns([1, 6])[0].number_input, "Day", 0, 60)
+    inst, sol = schedule(int(S["day"]), pcfg)
     chk = check(inst, sol.assignment) if sol.assignment else None
-    c = st.columns([1.6, 1, 1, 1, 1])
-    c[0].metric("Solver", "Backtracking" if sol.method.startswith("BT") else "Min-conflicts", help=sol.method)
-    c[1].metric("Assignments tried", sol.stats.assignments)
+    c = st.columns([1.5, 1, 1, 1, 1])
+    c[0].metric("Method", "Backtracking" if sol.method.startswith("BT") else "Min-conflicts", help=sol.method)
+    c[1].metric("Assignments tried", f"{sol.stats.assignments:,}")
     c[2].metric("Run time", f"{sol.stats.seconds:.2f} s")
     c[3].metric("Rules broken", len(chk.violations) if chk else "-")
     c[4].metric("Trips", chk.trips if chk else "-")
-    if chk and chk.valid:
-        show(CX.gantt_figure(inst, sol.assignment, f"Morning schedule, day {day} (hatched = reload at the depot bay)"))
-        st.dataframe(CX.schedule_table(inst, sol.assignment), hide_index=True)
-        st.caption("Independent replay on the raw map: " + ("no problem found" if not replay(inst, sol.assignment) else "problems found"))
+    if not (chk and chk.valid):
+        st.warning(why_not(inst, pcfg, chk))
     else:
-        st.warning("No schedule keeps every rule with these settings. Broken rules: " + (str(chk.by_rule()) if chk else sol.stats.status))
-    with st.expander("The constraints"):
+        st.subheader("Who delivers what, and when")
+        stamped(gantt(inst, sol.assignment), 210)
+        st.subheader("The planned trips on the map")
+        st.iframe(M.routes_html(inst, sol.assignment, pcfg, DARK, f"Trips of day {S['day']}"), height=790)
+        with st.expander("All trips as a table"):
+            st.dataframe(CX.schedule_table(inst, sol.assignment), hide_index=True, width="stretch")
+            st.caption("Checked again on the raw city map: " + ("no problem found." if not replay(inst, sol.assignment) else "problems found."))
+    with st.expander("The rules (constraints)"):
         st.table(CX.constraints_table())
 
-# ---------------------------------------------------------------- risk
-with tabs[3]:
-    cond = risk_costs.day_conditions(int(day), pcfg.horizon_slots, pcfg.seed_tag)
-    slot = st.slider("Slot", 0, pcfg.horizon_slots - 1, 8, key="risk_slot")
-    c1, c2 = st.columns([3, 2])
-    pid = c2.selectbox("Parcel to drive to", [p.pid for p in inst.parcels])
-    dest = inst.by_pid[pid].dest
-    m = api.CostModel(risk=risk_costs.risk_layer(cond, slot, pcfg))
-    plain, aware = api.leg(pcfg.depot, dest), api.leg(pcfg.depot, dest, model=m)
-    fig, ax = plt.subplots(figsize=(7.6, 7.4))
-    base_map(ax, show_segments=False)
-    for z in city.zones():
-        q, size = cond.p_delay(z, slot), city.ZONE_SIZE
-        ax.add_patch(plt.Rectangle((z[1] * size - 0.5, z[0] * size - 0.5), size, size, fc="red", ec="black", lw=0.5, alpha=0.05 + 0.5 * q, zorder=3))
-        ax.text(z[1] * size, z[0] * size + 0.4, f"{q:.2f}", fontsize=7, weight="bold", zorder=9)
-    for lg, model, col, lab in ((plain, api.PLAIN, "#1f4e9c", "plain"), (aware, m, "#d62728", "risk-aware")):
-        cells = lg.cells(pcfg.depot, dest, model)
-        ax.plot([x[1] for x in cells], [x[0] for x in cells], color=col, lw=3, alpha=0.8, zorder=6, label=f"{lab} (travel {lg.burn:g})")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.04), ncol=2, fontsize=8)
-    ax.set_title(f"P(delay) per zone, day {day}, slot {slot} (weather {W.STATES['weather'][cond.weather]}, rush hour {W.STATES['rush_hour'][cond.rush[slot]]})", fontsize=9)
-    with c1:
-        show(fig)
-    c2.dataframe(pd.DataFrame([(d, f"{100 * cond.district_p_delay(d, slot):.0f} %") for d in city.DISTRICTS], columns=["district", "P(delay)"]), hide_index=True)
-    c2.subheader("Ask the network")
-    target = c2.selectbox("Probability of", W.NODES, index=5)
-    evidence = {n: v for n in W.NODES if n != target for v in [c2.selectbox(f"given {n}", ["unknown", *W.STATES[n]], key=f"ev_{n}")] if v != "unknown"}
-    c2.dataframe(pd.DataFrame([(s_, round(v, 4)) for s_, v in exact.engine().query(target, evidence).items()], columns=[target, "exact probability"]), hide_index=True)
-    with st.expander("The network and its tables"):
-        from src.project.risk.experiments import cpt_table, network_figure
+
+# ---------------------------------------------------------------- Risk
+QUESTIONS = {
+    "Is a van late in a storm at rush hour?": ("delay", [{"weather": "storm", "rush_hour": "yes"}, {"weather": "clear", "rush_hour": "no"}], "The same network, two situations: bad weather and rush hour raise the chance of a delay."),
+    "Why is there a traffic jam? (explaining away)": ("public_event", [{"congestion": "high"}, {"congestion": "high", "rush_hour": "yes"}],
+                                                      "A jam makes a public event more likely. Once we know it is rush hour, the jam is already explained, so the event becomes less likely again."),
+    "My own question": None}
+
+
+def page_risk(pcfg):
+    st.markdown("How likely is a delay in each part of the city? A Bayesian network answers, and the planner **drives around risky zones** when the detour is worth it.")
+    c1, c2, c3 = st.columns([.8, 2, 2.4], vertical_alignment="bottom")
+    day = int(setting("day", c1.number_input, "Day", 0, 60))
+    slot = int(setting("slot", c2.slider, "Time slot", 0, pcfg.horizon_slots - 1))
+    inst, cond = daily_instance(day, pcfg), conditions(day, pcfg)
+    moved = changed_routes(day, slot, pcfg, repr(pcfg))
+    ids = sorted(inst.by_pid, key=lambda p: (-moved.get(p, (0, 0))[0], p))                      # clearest change first
+    pid = c3.selectbox(f"Drive to parcel (the route changes for {len(moved)} of {len(ids)})", ids, key=f"risk_pid_{day}_{slot}",
+                       format_func=lambda p: f"{p}: " + (f"route changes, {moved[p][1]:+g} travel time" if p in moved else "same route"))
+    st.iframe(M.risk_html(cond, slot, inst.by_pid[pid], pcfg, DARK), height=790)
+    c = st.columns(4)
+    for col, d in zip(c, city.DISTRICTS):
+        col.metric(f"{d.capitalize()} district", f"{100 * cond.district_p_delay(d, slot):.0f} %", help="Average chance of a delay in this district and slot")
+    st.subheader("Ask the network")
+    q = st.selectbox("Question", list(QUESTIONS), label_visibility="collapsed")
+    if QUESTIONS[q]:
+        target, cases, note = QUESTIONS[q]
+    else:
+        target = st.selectbox("Probability of", W.NODES, index=W.NODES.index("delay"), format_func=lambda n: n.replace("_", " "))
+        others = [n for n in W.NODES if n != target]
+        known = {n: col.selectbox(f"{n.replace('_', ' ')} is", ["unknown", *W.STATES[n]], key=f"ev_{n}") for n, col in zip(others, st.columns(len(others)))}
+        cases, note = [{n: v for n, v in known.items() if v != "unknown"}], "Leave a value on unknown and the network works with what is left."
+    for col, given in zip(st.columns(2), cases):
+        told = ", ".join(f"{n.replace('_', ' ')} = {v}" for n, v in given.items()) or "nothing known"
+        col.markdown(f"**{target.replace('_', ' ').capitalize()}**, given {told}")
+        col.dataframe(pd.DataFrame([(s, 100 * v) for s, v in exact.engine().query(target, given).items()], columns=["answer", "probability"]), hide_index=True, width="stretch",
+                      column_config={"probability": st.column_config.ProgressColumn(format="%.1f %%", min_value=0, max_value=100)})
+    st.caption(note)
+    with st.expander("The network and its probability tables"):
+        from src.project.risk.experiments import cpt_table
         from src.project.risk.network import learned
-        show(network_figure(learned()))
-        st.dataframe(cpt_table(learned()), hide_index=True)
+        st.graphviz_chart(network_dot(learned()))
+        st.caption(C.stamp())
+        st.dataframe(cpt_table(learned()), hide_index=True, width="stretch")
 
-# ---------------------------------------------------------------- rival
-with tabs[4]:
-    c1, c2 = st.columns([3, 1])
-    g = c2.number_input("Game", 0, 200, 0)
-    kind = c2.radio("Our driver", ["Alpha-Beta (7x7 window)", "Follower (waits when blocked)"])
-    a, b, r0, log, van, drv = game(int(g), kind, slip)
-    t = c2.slider("Turn", 1, max(2, len(log)), max(2, len(log)))
-    seen = log[:t]
-    fig, ax = plt.subplots(figsize=(7.6, 7.4))
-    base_map(ax, show_segments=False)
-    ax.plot([a[1]] + [x[0][1] for x in seen], [a[0]] + [x[0][0] for x in seen], color="#e67e22", lw=2.5, zorder=6)
-    (r, k), h = seen[-1][0], C.DEFAULT.window_size
-    ax.add_patch(plt.Rectangle((k - h / 2, r - h / 2), h, h, fill=False, ec="#3498db", lw=1.5, zorder=9))
-    ax.scatter([k], [r], s=150, c="#3498db", edgecolors="black", zorder=10)
-    if seen[-1][1]:
-        ax.scatter([seen[-1][1][1]], [seen[-1][1][0]], s=190, marker="X", c="#c0392b", edgecolors="white", zorder=11)
-    ax.scatter([b[1]], [b[0]], s=300, marker="*", c="#8e44ad", edgecolors="black", zorder=8)
-    ax.set_title(f"Game {g}, turn {t}: van (blue, with its search window), rival (red X), goal (star)", fontsize=9)
-    with c1:
-        show(fig)
-    c2.metric("Cost so far", f"{seen[-1][3]:.0f}", help=f"slip-free plan {api.leg(a, b).cost:g}")
-    c2.metric("Interceptions (whole game)", van.interceptions)
-    c2.write(f"This turn: **{seen[-1][2]}**. Slips {van.slips}, waits {van.waits}, replans {drv.replans}, nodes searched {drv.nodes}.")
 
-# ---------------------------------------------------------------- the day
-with tabs[5]:
-    res = simulate(int(day), setup, pcfg)
-    c = st.columns(6)
-    for col, (lab, v) in zip(c, [("On time", f"{100 * res.on_time_rate:.0f} %"), ("Delivered", f"{len(res.delivered)}/{len(res.parcels)}"), ("Route cost", f"{res.route_cost:.0f}"),
-                                 ("Interceptions", res.interceptions), ("Reschedules", res.reschedules), ("No van can carry", len(res.unservable))]):
-        col.metric(lab, v)
-    last = max((x[0] for x in res.trace), default=1) / res.slot
-    now = st.slider("Time (slots)", 0.0, float(round(last + 0.05, 1)), 4.5 if last > 4.5 else 1.0, 0.1)
-    c1, c2 = st.columns([3, 2])
-    fig, ax = plt.subplots(figsize=(7.6, 7.4))
-    closure = next((d for d in pcfg.disruptions if d.kind == "road_closure"), None)
-    base_map(ax, closed=city.segment_cells(closure.target) if closure and now >= closure.slot else frozenset())
-    draw_parcels(ax, [p for p in res.parcels if res.delivered.get(p.pid, 1e18) > now * res.slot], label_ids=True)
-    past = [x for x in res.trace if x[0] <= now * res.slot]
-    for v in range(pcfg.fleet_size):
-        mine = [x for x in past if x[1] == v]
-        if mine:
-            trail = [x[2] for x in mine if x[0] > (now - 1) * res.slot]
-            ax.plot([q[1] for q in trail], [q[0] for q in trail], color=VEHICLE_COLOURS[v], lw=2.2, alpha=0.8, zorder=5)
-            q = mine[-1][2]
-            ax.scatter([q[1]], [q[0]], s=170, c=VEHICLE_COLOURS[v], edgecolors="black", zorder=12)
-            ax.text(q[1], q[0], str(v), ha="center", va="center", color="white", fontsize=8, weight="bold", zorder=13)
-    if past and past[-1][5]:
-        ax.scatter([past[-1][5][1]], [past[-1][5][0]], s=190, marker="X", c="#c0392b", edgecolors="white", zorder=12)
-    ax.legend(handles=legend_handles(), loc="upper center", bbox_to_anchor=(0.5, -0.03), ncol=4, fontsize=6, frameon=False)
-    ax.set_title(f"Day {day}, {setup.name}, slot {now:.1f}: vans with their last slot of driving, open parcels, rival", fontsize=9)
-    with c1:
-        show(fig)
-    c2.dataframe(pd.DataFrame([(f"{t_ / res.slot:.2f}", e) for t_, e in res.events if t_ <= now * res.slot][::-1], columns=["slot", "event (newest first)"]), hide_index=True, height=620)
+def network_dot(net):
+    from src.project.risk.network import PARENTS
+    ink, line = ("#e8efed", "#9fb2ae") if DARK else ("#17262b", "#5a6b70")
+    fill = {True: "#173a2a" if DARK else "#d9f0e2", False: "#16211f" if DARK else "#ffffff"}
+    out = [f'digraph {{ rankdir=LR; bgcolor="transparent"; node [shape=box, style="rounded,filled", fontname="Segoe UI", fontsize=12, color="{line}", fontcolor="{ink}"]; edge [color="{line}"];']
+    for n in W.NODES:
+        sub = "\\n" + ", ".join(f"{s} {100 * v:.0f} %" for s, v in zip(W.STATES[n], net.cpt[n])) if not PARENTS[n] else ""
+        out.append(f'{n} [label="{n.replace("_", " ")}{sub}", fillcolor="{"#c8352b" if n == "delay" else fill[not PARENTS[n]]}"{", fontcolor=white" if n == "delay" else ""}];')
+        out += [f"{q} -> {n};" for q in PARENTS[n]]
+    return "\n".join(out) + "}"
 
-# ---------------------------------------------------------------- dispatcher
-with tabs[6]:
+
+# ---------------------------------------------------------------- Rival game
+
+def page_rival(pcfg):
+    st.markdown("The red rival tries to block our van. Inside the dashed square the van **thinks ahead with Alpha-Beta**: my move, the rival's best answer, my next move.")
+    c1, c2 = st.columns([.8, 4], vertical_alignment="bottom")
+    g = int(setting("game", c1.number_input, "Game number", 0, 200))
+    kind = setting("driver", c2.segmented_control, "Our driver", DRIVERS)
+    a, b, rival, runs = game(g, float(S["slip"]))
+    r = runs[kind]
+    base = runs["none"]["van"].cost
+    text = f"{r['result'].upper()}: cost {r['van'].cost:g}. Without the rival the same drive costs {base:g}."
+    st.iframe(M.game_html(C.DEFAULT, a, b, rival, r["log"], (r["result"], text), f"Game {g}: {kind}", DARK), height=825)
+    st.dataframe(pd.DataFrame([{"Driver": n, "Result": runs[n]["result"], "Cost": runs[n]["van"].cost, "Without rival": base, "Blocked": runs[n]["van"].interceptions, "Slips": runs[n]["van"].slips,
+                                "Waits": runs[n]["van"].waits, "New plans": runs[n]["drv"].replans, "Positions searched": runs[n]["drv"].nodes} for n in DRIVERS]), hide_index=True, width="stretch")
+    st.caption("Win: at most 1.25 times the cost without the rival. Draw: at most 2 times. Loss: more than that. Both drivers get the same start, goal and dice. "
+               "Over 120 games Alpha-Beta does not beat the simple follower (see Results, Task 1).")
+
+
+# ---------------------------------------------------------------- Dispatcher
+def dispatcher_day():
     from src.project.dispatcher import tools as T
+    return T.DAY
+
+
+def show_result(rec, t):
+    """The result of one tool call as something to look at."""
+    from src.project.dispatcher import tools as T
+    name, args, obs = t["action"]["name"], t["action"]["args"], t["observation"]
+    if obs.get("status") != "ok":
+        return
+    if name == "query_risk":
+        st.metric(f"Chance of a delay, {obs['where']}, slot {obs['slot']}", f"{obs['p_delay_percent']} % ({obs['level']})")
+    elif name == "reschedule":
+        st.dataframe(pd.DataFrame([{"Van": v.replace("vehicle ", "V"), **{f"slot {s}": ", ".join(str(x["parcel"]) for x in stops if x["slot"] == s) for s in range(obs["from_slot"], PROJECT.horizon_slots)}} for v, stops in obs["schedule"].items()]),
+                     hide_index=True, width="stretch")
+    elif name == "simulate":
+        c = st.columns(4)
+        for col, (k, v) in zip(c, [("On time", f"{obs['on_time_percent']} %"), ("Late", len(obs["late"])), ("Not delivered", len(obs["not_delivered"])), ("Blocked by rival", obs["rival_interceptions"])]):
+            col.metric(k, v)
+    elif name == "plan_route" and isinstance(rec.session, T.Session):
+        s = rec.session
+        layer = risk_costs.risk_layer(s.cond, args.get("slot") or 0, s.pcfg) if obs["risk_aware"] else None
+        st.iframe(M.trip_html(s.pcfg, s.by_pid, obs["delivery_order"], "Trip planned by the dispatcher", layer, DARK), height=825)
+
+
+def page_dispatcher(pcfg):
     from src.project.dispatcher.agent import FREE_CACHE_DIR, make_pool, run_request
     from src.project.dispatcher.run import PROBES, REQUESTS, evaluate
-    st.caption(f"The dispatcher works on simulated day {T.DAY} (storm) of our original instance. Test requests replay saved answers and need no key.")
-    mode = st.radio("Request", ["Test request (replay)", "My own request (live Gemini)"], horizontal=True)
-    on = st.toggle("Validator: check every tool call first", True)
+    st.markdown("Ask in plain language. The AI model chooses one of four tools, and **every value is checked before a tool runs**.")
+    c1, c2 = st.columns([3, 2], vertical_alignment="bottom")
+    mode = c1.segmented_control("Request", ["Saved test request", "My own question (live Gemini)"], default="Saved test request", key="mode") or "Saved test request"
+    on = c2.toggle("Check every value first (validator)", True, key="validator", help="Switch it off to see what happens when a made-up value reaches a tool. Try x02.")
     rec = req = None
-    if mode.startswith("Test"):
-        req = st.selectbox("Choose", REQUESTS + PROBES, format_func=lambda q: f"{q['id']}: {q['text']}")
+    if mode.startswith("Saved"):
+        req = st.selectbox("Choose", REQUESTS + PROBES, format_func=lambda q: f"{q['id']}: {q['text']}", key="request")
         rec = run_request(req, make_pool(False), on)
+        text = req["text"]
     else:
-        text = st.text_input("Ask the control tower", "Is the east corridor risky in slot 8?")
-        if st.button("Send"):
+        with st.form("ask", border=False):
+            text = st.text_input("Your question (name the slot)", "Is the east corridor risky in slot 8?")
+            sent = st.form_submit_button("Ask", type="primary")
+        if sent:
             pool = make_pool(True, FREE_CACHE_DIR)
             if not len(pool.keypool):
                 st.warning("No Gemini key found in .env.")
             else:
                 with st.spinner(f"Asking Gemini ({len(pool.keypool)} keys available) ..."):
-                    rec = run_request({"id": "ui", "text": text}, pool, on)
-    if rec is not None:
+                    st.session_state.answer = (text, on, run_request({"id": "ui", "text": text}, pool, on))
+        if "answer" in st.session_state:
+            text, _, rec = st.session_state.answer
+    if rec is None:
+        return
+    st.chat_message("user", avatar=":material/person:").markdown(text)
+    with st.chat_message("assistant", avatar=":material/headset_mic:"):
+        if rec.error:
+            st.warning("Gemini could not answer (no connection, or all keys are used up). The saved test requests work without a connection.")
+            st.caption(f"Technical detail: {rec.error[:200]}")
+        else:
+            st.markdown(rec.final_text.removeprefix("Thought:").strip())
+        if req is not None:
+            e = evaluate(req, rec)
+            found = "; ".join(f"{k}: {d}" for k, d in e["problems"])
+            (st.success if e["success"] else st.error)(("Checked against the correct answer: right." if e["success"] else "Checked against the correct answer: this one is wrong.") + (f" Noted: {found}" if found else ""))
+        if any(t.get("action") for t in rec.trace):
+            st.markdown("**How it got this answer**")
         for t in rec.trace:
             if not t.get("action"):
                 continue
-            blocked = t["validator"]["blocked"]
-            (st.error if blocked else st.success)(f"{'BLOCKED' if blocked else 'Tool'}: {t['action']['name']}({', '.join(f'{k}={v}' for k, v in t['action']['args'].items())})")
-            with st.expander("Observation"):
+            call = f"{t['action']['name']}({', '.join(f'{k} = {v}' for k, v in t['action']['args'].items())})"
+            if t["validator"]["blocked"]:
+                st.error(f"Stopped before it ran: `{call}`\n\n" + "\n\n".join(i["message"] for i in t["validator"]["issues"]), icon=":material/block:")
+            else:
+                bad = "; ".join(i["message"] for i in t["validator"]["issues"])
+                (st.warning if bad else st.success)(f"Tool used: `{call}`" + (f"\n\nNot checked: {bad}" if bad else ""), icon=":material/warning:" if bad else ":material/build:")
+                show_result(rec, t)
+            with st.expander("Raw result"):
                 st.json(t["observation"])
-        if rec.error:
-            st.warning("Gemini could not answer (no connection, or all keys are used up). The test requests above work without a connection.")
-            st.caption(f"Technical detail: {rec.error[:200]}")
-        else:
-            st.markdown(f"**Dispatcher:** {rec.final_text}")
-        if req is not None:
-            e = evaluate(req, rec)
-            st.caption(f"Against the answer key: {'success' if e['success'] else 'FAILED'}. " + "; ".join(f"{k}: {d}" for k, d in e["problems"]))
 
-# ---------------------------------------------------------------- saved results
-with tabs[7]:
+
+# ---------------------------------------------------------------- Results
+def comparison_chart(root):
+    """On-time rate of the three configurations with its 95 % interval, from the saved table."""
+    df = pd.read_csv(root / "tables" / "T4_config_comparison.csv", comment="#")
+    df[["mean", "ci"]] = df["on-time rate %"].str.split(" ± ", expand=True).astype(float)
+    df = df.assign(low=df["mean"] - df.ci, high=(df["mean"] + df.ci).clip(upper=100), planning=df.configuration.map(M.SETUP_NAMES), text=df["mean"].map("{:.1f} %".format), day=df.days.map({"3 disruptions": "Day with 3 disruptions", "normal day": "Normal day"}))
+    base = alt.Chart().encode(y=alt.Y("planning:N", title=None, axis=alt.Axis(labelLimit=260)))
+    ink = "#e8efed" if DARK else "#17262b"
+    bars = base.mark_bar(height=22, cornerRadiusEnd=4, color="#1f9d78" if DARK else "#00664b").encode(x=alt.X("mean:Q", title="parcels on time, %", scale=alt.Scale(domain=[0, 108], nice=False), axis=alt.Axis(values=[0, 25, 50, 75, 100])),
+                                                                                                  tooltip=["planning", alt.Tooltip("mean:Q", title="mean %"), alt.Tooltip("ci:Q", title="± 95 % interval")])
+    span = base.mark_rule(strokeWidth=2, color=ink).encode(x="low:Q", x2="high:Q")
+    text = base.mark_text(align="left", dx=8, dy=0, fontSize=13, color=ink).encode(x="high:Q", text="text:N")
+    return alt.layer(bars, span, text, data=df).properties(width=430, height=130).facet(column=alt.Column("day:N", title=None, sort="descending", header=alt.Header(labelFontSize=14, labelColor=ink)))
+
+
+def page_results(pcfg):
     root = C.ROOT / "report" / "project"
-    names = {"T0": "City", "T1": "Task 1: rival", "T2": "Task 2: scheduling", "T3": "Task 3: risk", "T4": "Task 4: integrated system"}
-    task = st.selectbox("Part", list(names), format_func=names.get)
-    for f in sorted((root / "figures").glob(f"{task}_*.png")):
-        st.image(str(f), caption=f.stem)
-    for f in sorted((root / "tables").glob(f"{task}_*.md")):
-        with st.expander(f.stem):
-            st.markdown(f.read_text(encoding="utf-8"))
+    st.markdown("The measured results of the report: 30 simulated days, 120 rival games, 10 + 6 dispatcher requests.")
+    if (root / "tables" / "T4_config_comparison.csv").exists():
+        st.subheader("Does planning help?")
+        st.altair_chart(comparison_chart(root).configure_view(strokeWidth=0))
+        st.caption(f"Mean of 30 days, line = 95 % confidence interval. The schedule (C1) helps a lot. Risk-aware roads (C2) add no measurable gain. {C.stamp()}")
+    task = st.segmented_control("Task", list(RI.TASKS), format_func=RI.TASKS.get, default="T4", key="task") or "T4"
+    figs = [e for e in RI.entries("figures", task) if (root / "figures" / f"{e[2]}.png").exists()]
+    tabs = [e for e in RI.entries("tables", task) if (root / "tables" / f"{e[2]}.md").exists()]
+    if not tabs:
+        st.info("No saved results yet: run `python run_all.py --project-only`.")
+        return
+    _, title, stem = st.selectbox("Table", tabs, format_func=lambda e: e[1], key=f"table_{task}")
+    st.markdown((root / "tables" / f"{stem}.md").read_text(encoding="utf-8").replace(C.stamp(), "", 1))
+    if figs:
+        _, title, stem = st.selectbox("Figure", figs, format_func=lambda e: e[1], key=f"figure_{task}")
+        st.image(str(root / "figures" / f"{stem}.png"))
+
+
+# ---------------------------------------------------------------- About
+def page_about(pcfg):
+    c1, c2 = st.columns(2)
+    c1.subheader("How a day works")
+    c1.markdown("1. **Schedule.** Every parcel gets a van and a slot (constraint satisfaction, backtracking).\n2. **Risk.** A Bayesian network turns weather, rush hour and events into the chance of a delay per zone.\n"
+                "3. **Driving.** Vans follow the cheapest route, slip, charge at stations and dodge the rival (Alpha-Beta).\n4. **Disruptions.** A road closes, a van breaks down, the rival gets faster. The rest of the day is scheduled again.\n"
+                "5. **Dispatcher.** An AI model answers questions with four tools. Every value is checked first.")
+    c1.subheader("The three ways of planning")
+    c1.markdown("- **C0, OEL planner only:** parcels are handed out in turn.\n- **C1, with schedule:** C0 plus the schedule of Task 2.\n- **C2, schedule + risk-aware roads:** C1 plus the risk prices of Task 3.")
+    c1.subheader("What each page shows")
+    c1.markdown("- **Live day:** one whole day as an animation (Task 4)\n- **Schedule & routes:** the plan of the morning (Task 2)\n- **Risk:** the network and risk-aware routes (Task 3)\n- **Rival game:** one drive against the rival (Task 1)\n"
+                "- **Dispatcher:** requests in plain language (Task 4)\n- **Results:** every table and figure of the report")
+    c2.subheader("Our instance")
+    c2.dataframe(pd.DataFrame([("City", f"{C.INSTANCE.instance_id}, {C.INSTANCE.n} x {C.INSTANCE.n}"), ("Depot", str(PROJECT.depot)), ("Fleet", f"{PROJECT.fleet_size} vans, {PROJECT.vehicle_capacity} parcels each"),
+                               *[(f"V{v} can carry", ", ".join(M.CLASS_NAMES[x] for x in k)) for v, k in enumerate(PROJECT.vehicle_capabilities)], ("Parcels per day", str(PROJECT.parcels_per_day)), ("Stress test", f"{PROJECT.stress_parcels} parcels"),
+                               ("Day", f"{PROJECT.horizon_slots} slots, delivery windows of {PROJECT.window_width}"), ("Depot bays", str(PROJECT.charging_bays)), ("Rival", f"{C.DEFAULT.rival_type}, looks {C.DEFAULT.rival_depth} moves ahead"),
+                               ("Slip probability", str(C.DEFAULT.slip_probability)), ("Risk factor lambda", str(PROJECT.risk_lambda)),
+                               *[(f"Disruption in slot {d.slot}", {"road_closure": f"road S{d.target} closes", "vehicle_breakdown": f"V{d.target} breaks down", "rival_swarm": f"rival makes {d.target} moves per turn"}[d.kind]) for d in PROJECT.disruptions]],
+                              columns=["What", "Value"]), hide_index=True, width="stretch", height="content")
+
+
+# ---------------------------------------------------------------- main
+sign()
+asked = st.query_params.get("page", PAGES[0])
+tabs = st.tabs(PAGES, default=asked if asked in PAGES else PAGES[0], on_change="rerun", key="page")
+page = next((n for n, t in zip(PAGES, tabs) if t.open), PAGES[0])
+sidebar(page)
+problems = config().validate()
+with tabs[PAGES.index(page)]:
+    if problems:
+        st.error("These settings do not work: " + "; ".join(problems))
+    else:
+        {"Live day": page_live, "Schedule & routes": page_schedule, "Risk": page_risk, "Rival game": page_rival, "Dispatcher": page_dispatcher, "Results": page_results, "About": page_about}[page](config())
+write_link(page)

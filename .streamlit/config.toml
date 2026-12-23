@@ -4,17 +4,30 @@ toolbarMode = "minimal"
 [browser]
 gatherUsageStats = false
 
-# colours of a road sign; Bahnschrift is the road-sign font that comes with Windows (other systems use the next one)
+# colours of a road sign; Bahnschrift is the road-sign font that comes with Windows (other systems use the next one).
+# Two versions, light and dark: the dashboard has a button that switches between them.
 [theme]
-base = "light"
+font = "Bahnschrift, 'DIN Alternate', 'Segoe UI', sans-serif"
+baseRadius = "8px"
+
+[theme.light]
 primaryColor = "#00664b"
 backgroundColor = "#eef3f3"
 secondaryBackgroundColor = "#ffffff"
 textColor = "#17262b"
 borderColor = "#d5dee0"
-font = "Bahnschrift, 'DIN Alternate', 'Segoe UI', sans-serif"
-baseRadius = "8px"
 
-[theme.sidebar]
+[theme.light.sidebar]
 backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#eef3f3"
+
+[theme.dark]
+primaryColor = "#1f9d78"
+backgroundColor = "#0e1615"
+secondaryBackgroundColor = "#16211f"
+textColor = "#e8efed"
+borderColor = "#2c3b38"
+
+[theme.dark.sidebar]
+backgroundColor = "#16211f"
+secondaryBackgroundColor = "#0e1615"

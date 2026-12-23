@@ -71,11 +71,11 @@ def episode_cached(cfg, agent, seed, with_rival):
 
 
 @st.cache_data(show_spinner=False, max_entries=50)
-def route_city(cfg, route, title):
+def route_city(cfg, route, title, dark=False):
     """The city map with a planned route (route None = map only)."""
     ctx, _ = U.get_context_safe(cfg)
     frames = U.route_frames(ctx.problem, list(route) if route else [cfg.start])
-    return U.city_html(U.city_payload(cfg, ctx.problem, frames, title, route=route))
+    return U.city_html(U.city_payload(cfg, ctx.problem, frames, title, route=route) | {"dark": dark})
 
 
 @st.cache_data(show_spinner=False, max_entries=50)
@@ -90,6 +90,7 @@ def bars_png(rows_json):
 
 
 # ------------------------------------------------------------------ small helpers
+DARK = st.context.theme.type == "dark"               # the project branch has a light and a dark theme
 CSS = """<style>
 .block-container {padding-top: 1.6rem; max-width: 1500px;}
 .sign {background: #00664b; color: #fff; border-radius: 14px; padding: 7px; margin-bottom: 0.4rem;}
@@ -97,9 +98,9 @@ CSS = """<style>
 .sign .name {font-size: clamp(1.35rem, 2.5vw, 2.1rem); font-weight: 600; line-height: 1.15;}
 .sign .team {margin-top: 8px; font-size: 1rem;}
 .sign .facts {margin-top: 4px; font-size: .92rem; color: #d3ebe2;}
-[data-testid="stMetric"] {background: #fff; border: 1px solid #d5dee0; border-radius: 10px; padding: 10px 14px;}
+[data-testid="stMetric"] {background: PANEL; border: 1px solid LINE; border-radius: 10px; padding: 10px 14px;}
 button[data-baseweb="tab"] p {font-size: 1.02rem;}
-</style>"""
+</style>""".replace("PANEL", "#16211f" if DARK else "#fff").replace("LINE", "#2c3b38" if DARK else "#d5dee0")
 
 
 def banner():
@@ -183,7 +184,7 @@ def tab_plan(cfg, ctx, p):
         st.warning(f"{U.NOT_FINISHED}: {res.expanded:,} nodes expanded in {res.runtime:.1f} s. Raise the caps in the sidebar or pick another algorithm.")
     else:
         st.error(U.status_text(res))
-    show_city(route_city(U.structural(cfg), tuple(res.path) if res.solved else None, f"Route by {p['algorithm']}" if res.solved else "No route found"))
+    show_city(route_city(U.structural(cfg), tuple(res.path) if res.solved else None, f"Route by {p['algorithm']}" if res.solved else "No route found", DARK))
     dash = lambda v: "-" if v is None else f"{v:,g}"
     for col, (label, value) in zip(st.columns(5), [("Nodes expanded", f"{res.expanded:,}"), ("Search time", f"{res.runtime:.2f} s"), ("Fuel burned", dash(row["fuel burned"])),
                                                   ("Lowest fuel", dash(row["lowest fuel on route"])), ("Delivery order", row["delivery order"])]):
@@ -210,7 +211,7 @@ def tab_play(cfg, ctx, p):
     res, rival0, secs = episode_cached(cfg, AGENTS[agent_name], p["seed"], with_rival)
     kind = res.outcome
     outcome = (kind, f"{kind.upper()}: {REASONS[res.reason]}. Cost {res.cost:g} (best possible without slips: {ctx.optimal_cost:g}).")
-    show_city(U.city_html(U.city_payload(cfg, ctx.problem, U.episode_frames(cfg, res.trace, rival0), f"Game {p['seed']}: {agent_name}", game=True, outcome=outcome)))
+    show_city(U.city_html(U.city_payload(cfg, ctx.problem, U.episode_frames(cfg, res.trace, rival0), f"Game {p['seed']}: {agent_name}", game=True, outcome=outcome) | {"dark": DARK}))
     with st.expander("Final result and how it is decided"):
         for col, (label, value) in zip(st.columns(6), [("Result", kind.upper()), ("Cost", f"{res.cost:g}"), ("Turns", res.turns), ("Slips", res.slips),
                                                       ("Replans", res.replans), ("Waits", res.waits)]):
@@ -314,7 +315,7 @@ def tab_llm(cfg, ctx, p):
     if plans:
         obs = plans[-1]["observation"]
         route = rec.session.routes[obs["route_id"]]
-        show_city(route_city(U.structural(run_cfg), tuple(route), f"Route {obs['route_id']} chosen by the dispatcher"))
+        show_city(route_city(U.structural(run_cfg), tuple(route), f"Route {obs['route_id']} chosen by the dispatcher", DARK))
         with st.expander("Numbers of this route"):
             stamped_table(pd.DataFrame({"result": ["route", "algorithm", "cost", "fuel burned", "moves", "delivery order", "constraints applied"],
                                         "value": [obs["route_id"], obs["algorithm"], obs["cost"], obs["fuel_burn"], obs["moves"],
