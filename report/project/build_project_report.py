@@ -61,7 +61,7 @@ def crop() -> Path:
     from PIL import Image
     im = Image.open(SHOTS / "dashboard_day.png")
     OUT.mkdir(parents=True, exist_ok=True)
-    im.crop((370, 310, im.width - 70, 1160)).save(OUT / "dashboard_day_cropped.png")
+    im.crop((80, 343, 1100, 1248)).save(OUT / "dashboard_day_cropped.png")
     return OUT / "dashboard_day_cropped.png"
 
 
@@ -253,7 +253,7 @@ def build() -> Report:
         "The effect is small because most trips have few alternative streets, and delivery windows of three slots absorb it.")
     R.table("Risk-aware routes on their own (no slips, rival or disruptions)", ["", "plain", "risk-aware", "difference"], [[k, v["plain routes (C1)"], v["risk-aware routes (C2)"], v["paired difference"]] for k, v in iso.items()], "T4_risk_isolated", "30 days, mean ± 95 % CI. This check was added after we had seen the result for C2.", widths=[1.1, 1.1, 1.1, 1])
     R.p("<b>The breakdown of V0 is the most serious disruption.</b> No other van may carry cold-chain parcels. The scheduler does not bend this rule; it reports the affected parcels (about three per day) so that the customers can be told.")
-    R.figure(crop(), "The dashboard replays a day with disruptions: vans, open parcels, rival, closed road and event log.")
+    R.figure(crop(), "The dashboard plays a day with disruptions as an animation: vans, open parcels, rival, closed road, event log and timeline.")
 
     R.h1("Task 4: LLM Dispatcher")
     R.p("The dispatcher (Gemini) can call four tools: <c>plan_route</c>, <c>simulate</c>, <c>reschedule</c> and <c>query_risk</c>. Before a tool runs, a validator checks that the arguments have the right type, that each vehicle, parcel, segment, district and slot exists, and that every number appeared in the request or in an earlier tool result.")
@@ -285,7 +285,7 @@ def build() -> Report:
     R.listing([ln[i:i + 62] for ln in keep if ln for i in range(0, len(ln), 62)])
 
     R.h1("Dashboard and Reproducibility")
-    R.p("The Streamlit dashboard shows the map and routes, the schedule, the risk per zone, the rival game, the simulated day, the dispatcher and all saved results. The names and CMS IDs of the group appear on each screen, table and figure. One command, <c>python run_all.py</c>, reproduces all results; <c>--viva-project</c> reruns a short version of every task for one "
+    R.p("The Streamlit dashboard plays a simulated day on an animated map and shows the schedule and routes, the risk per zone, the rival game, the dispatcher and all saved results. The names and CMS IDs of the group appear on each screen, table and figure. One command, <c>python run_all.py</c>, reproduces all results; <c>--viva-project</c> reruns a short version of every task for one "
         "changed parameter in one to two minutes. All random choices are seeded with our CMS IDs. Language model answers are cached, so they can be replayed without a key.")
 
     R.h1("Limitations")

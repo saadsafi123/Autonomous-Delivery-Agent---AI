@@ -1,16 +1,18 @@
 # Viva guide: project
 
 ## Demo script (5-7 minutes)
-Start once before the demo so everything is cached: `streamlit run app/control_tower.py`. A link such as `http://localhost:8501/?tab=5` opens a tab directly.
+Start once before the demo so everything is cached: `streamlit run app/control_tower.py`. Open each page once. A link such as `http://localhost:8501/?page=Risk&day=1&slot=7` opens one view directly.
+How to read the maps: [dashboard_explained.md](dashboard_explained.md).
 
-| Time | Tab | Show and say |
+| Time | Page | Show and say |
 |---|---|---|
-| 0:30 | Overview | Our instance: 3 vans, 31 parcels, 1 depot bay, blocker, slip 0.20. Names and IDs are on every screen. |
-| 1:00 | Schedule | The CSP result: at most 4 parcels per trip, one reload per slot, cold chain only on V0. "Rules broken: 0", and the replay confirms it. |
-| 1:00 | Risk | Slot 8: P(delay) per zone. Change the evidence under "Ask the network". Blue = plain route, red = risk-aware. |
-| 1:30 | Day simulation, **normal day** | Remove all disruptions in the sidebar. Move the time slider: vans, open parcels, rival. |
-| 1:30 | Day simulation, **disruptions** | Put them back. Slot 3: road closed. Slot 4: V0 breaks down; cold-chain parcels are reported, not given to V1. Slot 8: swarm. |
-| 1:00 | Dispatcher | Request p09 (cold chain to V2: refused). Probe x02 with the validator on, then off: a question back against an invented slot. |
+| 0:30 | Live day | The sign: names, IDs, our instance. 3 vans, 31 parcels, one depot bay, a blocker, slip 0.20. |
+| 1:30 | Live day, **Normal day** | Press Play (2x). Three vans leave with their parcels, slip, charge, wait for time windows; the red rival gets in the way. Click a van to follow it. Click the timeline to jump. |
+| 1:30 | Live day, **Day with disruptions** | *Next event*: slot 3 a road closes, slot 4 V0 breaks down (its cold-chain parcels are reported, not given to V1), slot 8 rival swarm. After each one there is a new schedule in the log. |
+| 0:45 | Schedule & routes | At most 4 parcels per trip, one loading van per slot, cold chain only on V0. "Rules broken: 0". |
+| 0:45 | Risk (`?page=Risk&day=1&slot=7`) | Parcel 12: the blue route drives through two red zones, the orange one goes around them (+11 travel time, 41 % -> 25 % chance of delay). Question 2 = explaining away. |
+| 0:30 | Rival game | Press Play: the dashed square is what Alpha-Beta looks at. |
+| 1:00 | Dispatcher | p09: cold chain to V2 is refused. Then x02 with the check on and off: a question back against an invented slot. |
 
 ## Walkthrough of the code (3-5 minutes)
 `src/project/api.py` (plan, cost, leg) -> `csp/model.py` + `backtracking.py` -> `risk/network.py` + `rejection.py` -> `rival/drive.py` -> `fleet/day_sim.py` -> `dispatcher/validator.py`.
@@ -23,7 +25,7 @@ python run_all.py --viva-project --risk-lambda 3 --breakdown 1
 python run_all.py --viva-project --depot 10,19         a blocked cell gives a clear message with free cells nearby
 python run_all.py --viva-project --no-fuel --parcels 60
 ```
-All options: `python run_all.py --viva-project --help`. Slip, lambda, bays, capacity and disruptions can also be changed in the sidebar. For the OEL: `python run_all.py --viva ...`.
+All options: `python run_all.py --viva-project --help`. Slip, lambda, bays, capacity and disruptions can also be changed in the sidebar of the dashboard (`>>` at the top left). For the OEL: `python run_all.py --viva ...`.
 
 ## Numbers to know
 | | |

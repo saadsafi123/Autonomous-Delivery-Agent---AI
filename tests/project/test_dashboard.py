@@ -44,7 +44,7 @@ def test_every_page_opens_with_the_stamp_and_only_its_own_content(page):
     for name, tab in zip(PAGES, at.tabs):                                           # the closed pages were not computed
         assert (len(tab.children) > 0) == (name == page), name
     assert all(C.stamp() in h for h in maps(at))
-    assert len(maps(at)) == (0 if page in ("Results", "About") else 1)
+    assert len(maps(at)) == (0 if page in ("Dispatcher", "Results", "About") else 1)               # the dispatcher opens with p09: a new schedule, no trip
 
 
 def test_live_day_normal_and_with_disruptions():
@@ -113,6 +113,7 @@ def test_every_saved_dispatcher_request_can_be_shown(validator):
     for i in range(16):
         ok(next(s for s in at.selectbox if s.label == "Choose").select_index(i).run())
         assert len(at.chat_message) == 2 and not any("Gemini could not" in w.value for w in at.warning)
+        assert len(maps(at)) == sum(t in (at.selectbox[0].value["id"]) for t in ("p01", "p02", "p08", "x06")) or not validator        # planned trips are drawn
         right += any("answer: right" in s.value for s in at.success)
     assert right == (14 if validator else 10)                                       # 8/10 + 6/6 with the check, 8/10 + 2/6 without (report)
 

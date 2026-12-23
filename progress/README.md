@@ -23,4 +23,4 @@ OEL and Project/
 ```
 
 ## Current status
-All stages of PLAN.md are done (2026-12-23). Open for the group: team contributions in the report, rehearsal. See the top entry of PROGRESS_LOG.md.
+All stages of PLAN.md and the new animated dashboard are done (2026-12-23). Open for the group: team contributions in the report, rehearsal. See the top entry of PROGRESS_LOG.md.

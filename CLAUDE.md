@@ -24,12 +24,17 @@ Read this file fully at the start of every session. Two specs, the PDF wins if a
   Stage 2 done: src/project/csp/ (T2_*; daily solved with 31 assignments by BT+MRV+FC, stress bound 56 of 149, min-conflicts serves 47-51; prune (d)/(f) only on FINAL trips, D-6b).
   Stage 3 done: src/project/risk/ (T3_*; 6-node BN from 5,000 runs, pgmpy exact, own rejection sampling, risk per 7x7 zone and slot, D-22; DayConditions is shared with Task 4).
   Stages 4-10 done: src/project/rival/ (drive.py = OEL game on fleet drives), fleet/ (day_sim, baseline = C0, compare), dispatcher/ (tools, validator, agent, run; committed cache),
-  app/control_tower.py, src/project/viva.py, report/project/build_project_report.py, docs/project/viva_guide.md. Decisions D-23..D-30.
+  app/control_tower.py, src/project/viva.py, report/project/build_project_report.py, docs/project/viva_guide.md. Decisions D-23..D-32.
   Commands: `run_all.py --project-only` | `run_all.py --viva-project --slip 0.1` | `streamlit run app/control_tower.py` | `python report/project/build_project_report.py`.
   Pitfalls: cap solvers by COUNT, not seconds, inside the day simulation (reproducibility). Viva changes reach all modules only through the env variables TOWER_CITY / TOWER_PROJECT
   (read once in src/config.py and src/project/instance.py). Changing dispatcher prompts, tool specs or tool results invalidates the LLM cache (needs a --live run).
   Final check done: tests/project/test_requirements.py = one test per PDF instruction (run it after every change). D-31: evaluation weights rival 1, fuel 0.5, exits 3.
   Free dispatcher questions are cached in cache_free/ (gitignored); cache/ holds only the test requests.
+  UI redesign done (UI 1-5, D-32): newest OEL merged into `project`; day_sim.Tape records a day (trace=True only, results unchanged); src/project/ui_map.py (data, no streamlit) feeds
+  app/fleet_map.html (several vans, "day" and "lines" modes) and the OEL's app/city_map.html (rival game, dispatcher trip); painters are copied from city_map.html at run time by painters(),
+  which needs the two section comments "small drawing helpers" and "playback state and camera" there. control_tower.py: 7 pages, only the open one runs, settings in S + the link (?page=..),
+  light / dark button writes Streamlit's own localStorage key (stActiveTheme-<path>-v2, checked with streamlit 1.67) and reloads. Explained in docs/project/dashboard_explained.md.
+  Git: commit AND push every small step to `project`; never touch `main` (user rule, 2026-12-23).
   Open: the group fills in Team Contributions in the report.
 - Keys: `.env` accepts `GEMINI_API_KEYS=k1,k2` and/or `GEMINI_API_KEY_1=..` .. `GEMINI_API_KEY_7=..` (merged by KeyPool.from_env).
 

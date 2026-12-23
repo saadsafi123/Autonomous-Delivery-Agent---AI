@@ -13,6 +13,9 @@ A small delivery company in the city of our OEL: three vans, 31 parcels a day, o
 | 3 Risk | Bayesian network, exact inference, rejection sampling, risk-aware costs | `src/project/risk/` | [task 3](docs/project/task3_risk_explained.md) |
 | 4 System | day simulation, disruptions, C0/C1/C2 | `src/project/fleet/` | [system](docs/project/task4_system_explained.md) |
 | 4 Dispatcher | LLM agent with four tools and a validator | `src/project/dispatcher/` | [dispatcher](docs/project/task4_dispatcher_explained.md) |
+| Dashboard | animated live day, schedule, risk, rival game, dispatcher, results | `app/control_tower.py`, `app/fleet_map.html`, `src/project/ui_map.py` | [dashboard](docs/project/dashboard_explained.md) |
+
+![The live day in the dashboard](report/project/screenshots/dashboard_day.png)
 
 ## Run it
 ```
@@ -23,7 +26,7 @@ python run_all.py --project-only          every project table and figure (15 to 
 python run_all.py --project-only --quick  the same with fewer repetitions
 python run_all.py                         OEL + project (about 3 hours)
 python run_all.py --viva-project --slip 0.1       rerun everything for one changed parameter (1-2 min; --help lists all)
-streamlit run app/control_tower.py        the dashboard
+streamlit run app/control_tower.py        the dashboard (press Play on the map)
 python report/project/build_project_report.py     the report from the saved tables (PDF needs Word)
 python -m pytest tests/project -m "not slow"      the project tests
 python -m pytest tests/project/test_requirements.py -v      one check per instruction of the project PDF (about 20 s)

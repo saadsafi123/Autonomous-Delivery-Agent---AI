@@ -2,6 +2,21 @@
 
 Newest entries at the top. Each entry says what was done, where, and what comes next.
 
+## 2026-12-23: New dashboard with an animated live day (UI 1 to 5)
+
+Done (each step committed and pushed on its own)
+- **UI 1** Newest OEL code (3 commits of `main`) taken into branch `project`. Only documents conflicted. `run_all.py --project-only` keeps writing the complete log (the new OEL rule would have called it partial). `main` was not touched.
+- **UI 2** The day simulator records what every van and the rival do (`Tape`). 9 days (3 x C0, C1, C2): identical results before and after.
+- **UI 3** `app/fleet_map.html` + `src/project/ui_map.py`: animated map with the OEL icons, three vans, rival, closed road, breakdown, timeline, risk zones; rival game and dispatcher trips on the OEL map page.
+- **UI 4** `app/control_tower.py` rewritten: 7 pages, light / dark button, no Deploy button, settings in the link, only the open page is computed.
+- **UI 5** Documents, screenshots, report picture, demo script.
+
+Found on the way
+- 2 parcels per van with one depot bay has no valid schedule (at most 14 trips = 28 of 31 parcels). The page now explains this.
+- Not run again: the long experiments (`run_all.py`). No algorithm changed, so the saved tables stay valid.
+
+Next: the group fills in Team Contributions in the report and rehearses the demo script (`docs/project/viva_guide.md`).
+
 ## 2026-12-23: Final check against the project PDF
 
 Every instruction of the PDF was read again and tested. `tests/project/test_requirements.py` now has one check per instruction. Gaps found and closed:

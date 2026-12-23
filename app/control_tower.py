@@ -131,6 +131,7 @@ def game(g, slip):
 
 # ---------------------------------------------------------------- the frame: sign, theme button, pages
 CSS = f"""<style>
+[data-testid="stHeader"] {{background: transparent;}} [data-testid="stHeader"], [data-testid="stHeader"] * {{pointer-events: none;}} [data-testid="stHeader"] button, [data-testid="stHeader"] button * {{pointer-events: auto;}}
 .block-container {{padding-top: 1.1rem; padding-bottom: 2rem; max-width: 1560px;}}
 .sign {{background: #00664b; color: #fff; border-radius: 14px; padding: 6px;}}
 .sign > div {{border: 2px solid rgba(255,255,255,.9); border-radius: 9px; padding: 9px 20px;}}
@@ -206,7 +207,7 @@ def write_link(page):
 # ---------------------------------------------------------------- Live day
 def page_live(_):
     st.markdown("Watch one working day: three vans deliver parcels, slip, charge and dodge the rival. **Press Play on the map.** For what-if changes (slip, lambda, bays, single disruptions) open the sidebar with **>>** at the top left.")
-    c1, c2, c3 = st.columns([1.5, 2.6, .8], vertical_alignment="bottom")
+    c1, c2, c3 = st.columns([1.3, 2.9, .8], vertical_alignment="bottom")
     now = "Normal day" if not S["events"] else "Day with disruptions"
     st.session_state.setdefault("w_kind", now)
     kind = c1.segmented_control("Kind of day", ["Normal day", "Day with disruptions"], key="w_kind") or now
@@ -402,7 +403,7 @@ def page_dispatcher(pcfg):
     on = c2.toggle("Check every value first (validator)", True, key="validator", help="Switch it off to see what happens when a made-up value reaches a tool. Try x02.")
     rec = req = None
     if mode.startswith("Saved"):
-        req = st.selectbox("Choose", REQUESTS + PROBES, format_func=lambda q: f"{q['id']}: {q['text']}", key="request")
+        req = st.selectbox("Choose", REQUESTS + PROBES, index=8, format_func=lambda q: f"{q['id']}: {q['text']}", key="request")
         rec = run_request(req, make_pool(False), on)
         text = req["text"]
     else:

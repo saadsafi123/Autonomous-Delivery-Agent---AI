@@ -57,7 +57,7 @@ Status: ⬜ pending · 🟨 in progress · ✅ done (with evidence: file / table
 | # | Requirement | Stage | Status | Evidence |
 |---|---|---|---|---|
 | D1 | Repository with README, requirements file, one command reproducing all results | 0, 9 | ✅ | run_all.py (all) or --project-only |
-| D2 | Dashboard (Streamlit): map, routes, schedule, risk values, rival, dispatcher | 8 | ✅ | app/control_tower.py |
+| D2 | Dashboard (Streamlit): map, routes, schedule, risk values, rival, dispatcher | 8 | ✅ | app/control_tower.py: Live day (animated map), Schedule & routes, Risk, Rival game, Dispatcher, Results; tests/project/test_dashboard.py, test_ui_map.py |
 | D3 | Report 8-10 pages IEEE: formal models (PEAS, CSP, network), implementation, results, limitations | 10 | ✅ | report/project/report/Project_report.pdf |
 | D4 | Half-page ethics: who is affected by risk-delayed neighbourhoods / confidently wrong dispatcher; safeguards | 10 | ✅ | report, section Ethics |
 | D5 | Demo: a normal day, a day with a disruption, one dispatcher request (5-7 min) + walkthrough + questions | 8, 10 | ✅ | docs/project/viva_guide.md (demo script) |
