@@ -4,7 +4,8 @@ Pages: Live day, Schedule & routes, Risk, Rival game, Dispatcher, Results, About
 project modules (src/project); this file only shows it. The maps are the animated pages of src/project/ui_map.py.
 The group stamp is in the green sign on top of every page and inside every map.
 Settings live in one dictionary (`S`) and in the link of the page, so they survive the light / dark button, and a link such as
-?page=Risk&day=1 opens exactly that view. The sidebar shows only the settings that the open page uses.
+?page=Risk&day=1 opens exactly that view. "What if?" on a page holds only the settings that this page uses.
+Sizes: all text is in rem and the root size follows the window width (see CSS), so 100 % zoom fits a laptop as well as a projector.
 """
 import sys
 from pathlib import Path
@@ -15,21 +16,23 @@ import streamlit as st  # noqa: E402
 
 from src import config as C  # noqa: E402
 
-st.set_page_config(page_title="Control tower", page_icon=":material/local_shipping:", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Control tower", page_icon=":material/local_shipping:", layout="wide")
 PAGES = ["Live day", "Schedule & routes", "Risk", "Rival game", "Dispatcher", "Results", "About"]
 DARK = st.context.theme.type == "dark"
 
 # ---------------------------------------------------------------- the frame: sign, theme button, pages
 CSS = f"""<style>
 [data-testid="stHeader"] {{background: transparent;}} [data-testid="stHeader"], [data-testid="stHeader"] * {{pointer-events: none;}} [data-testid="stHeader"] button, [data-testid="stHeader"] button * {{pointer-events: auto;}}
-.block-container {{padding-top: 1.1rem; padding-bottom: 2rem; max-width: 1560px;}}
-.sign {{background: #00664b; color: #fff; border-radius: 14px; padding: 6px;}}
-.sign > div {{border: 2px solid rgba(255,255,255,.9); border-radius: 9px; padding: 9px 20px;}}
-.sign .name {{font-size: clamp(1.25rem, 2.2vw, 1.85rem); font-weight: 600; line-height: 1.15;}}
-.sign .team {{margin-top: 5px; font-size: .98rem;}} .sign .facts {{margin-top: 2px; font-size: .88rem; color: #d3ebe2;}}
-[data-testid="stMetric"] {{background: {'#16211f' if DARK else '#fff'}; border: 1px solid {'#2c3b38' if DARK else '#d5dee0'}; border-radius: 10px; padding: 9px 14px;}}
-[data-testid="stTab"] p, button[data-baseweb="tab"] p {{font-size: 1.04rem;}}
-.wait {{display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 420px; text-align: center; border: 1px solid {'#2c3b38' if DARK else '#d5dee0'}; border-radius: 10px; background: {'#16211f' if DARK else '#fff'};}}
+html {{font-size: clamp(13px, calc(5px + .625vw), 16px) !important;}}
+.block-container {{padding: .7rem 1.6rem 2rem; max-width: 1560px; --map: clamp(510px, calc(100vh - 13.4rem), 900px);}} .st-key-map_day {{--map: clamp(510px, calc(100vh - 10.8rem), 900px);}}
+[data-testid="stTabPanel"], [role="tabpanel"] {{padding-top: .4rem !important;}}
+.sign {{background: #00664b; color: #fff; border-radius: 10px; padding: 4px;}}
+.sign > div {{border: 1.5px solid rgba(255,255,255,.9); border-radius: 7px; padding: 5px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.6rem;}}
+.sign .name {{font-size: 1.4rem; font-weight: 600; line-height: 1.3;}} .sign .team {{font-size: .95rem;}} .sign .facts {{font-size: .9rem; color: #d3ebe2; margin-left: auto;}}
+[data-testid="stMetric"] {{background: {'#16211f' if DARK else '#fff'}; border: 1px solid {'#2c3b38' if DARK else '#d5dee0'}; border-radius: 8px; padding: .4rem .8rem;}} [data-testid="stMetricValue"] {{font-size: 1.45rem;}}
+[data-testid="stTab"] p, button[data-baseweb="tab"] p {{font-size: 1.04rem;}} h3 {{font-size: 1.3rem !important; padding: .4rem 0 .2rem !important;}}
+[class*="st-key-map"] iframe, [class*="st-key-map"] .stElementContainer:has(iframe) {{height: var(--map) !important; flex-basis: auto !important;}}
+.wait {{display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: var(--map, 420px); text-align: center; border: 1px solid {'#2c3b38' if DARK else '#d5dee0'}; border-radius: 10px; background: {'#16211f' if DARK else '#fff'};}}
 .wait i {{width: 46px; height: 46px; border-radius: 50%; border: 5px solid {'#2c3b38' if DARK else '#dfe8e6'}; border-top-color: {'#1f9d78' if DARK else '#00664b'}; animation: turn .9s linear infinite;}}
 .wait b {{font-size: 1.1rem; font-weight: 600;}} .wait span {{color: {'#9fb2ae' if DARK else '#5a6b70'};}} @keyframes turn {{to {{transform: rotate(360deg);}}}}
 </style>"""
@@ -37,9 +40,9 @@ CSS = f"""<style>
 
 def sign():
     inst = C.INSTANCE
-    left, right = st.columns([12, 1.35], vertical_alignment="center")
+    left, right = st.columns([12, 1.2], vertical_alignment="center")
     left.markdown(CSS + f"""<div class="sign"><div><div class="name">Smart City Delivery Control Tower</div><div class="team">{C.stamp()}</div>
-<div class="facts">Instance {inst.instance_id}: {inst.n} x {inst.n} city, {inst.adversary} rival, slip {inst.slip_probability}</div></div></div>""",
+<div class="facts">Instance {inst.instance_id}</div></div></div>""",
                   unsafe_allow_html=True)
     if right.button("Light" if DARK else "Dark", icon=":material/light_mode:" if DARK else ":material/dark_mode:", key="theme", width="stretch", help="Switch between the light and the dark look"):
         switch_theme("Light" if DARK else "Dark")
@@ -55,16 +58,17 @@ def loading(box, title, note=""):
     box.markdown(f'<div class="wait" role="status"><i></i><b>{title}</b><span>{note}</span></div>', unsafe_allow_html=True)
 
 
-def show_map(key, steps, height):
+def show_map(key, steps):
     """Run `steps` [(what we wait for, function), ...] and show the last result, a map page.
     The loading note appears only the first time: a map that is already known stays where it is, so its animation is not interrupted."""
     known = st.session_state.setdefault("known_maps", set())
-    box, out = None if key in known else st.empty(), None
+    place = st.container(key=f"map_{key[0]}")                                # the CSS gives every map the height of the window
+    box, out = None if key in known else place.empty(), None
     for i, (what, work) in enumerate(steps, 1):
         if box:
             loading(box, what, f"Step {i} of {len(steps)}")
         out = work()
-    (box or st).iframe(out, height=height)
+    (box or place).iframe(out, height=720)
     known.add(key)
 
 
@@ -77,7 +81,7 @@ if "src.project.ui_map" not in sys.modules:
 import altair as alt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from src.project import api, city, results_index as RI, ui_map as M  # noqa: E402
+from src.project import api, results_index as RI, ui_map as M  # noqa: E402
 from src.project.csp import backtracking as BT, experiments as CX, min_conflicts as MC  # noqa: E402
 from src.project.csp.checker import check, replay  # noqa: E402
 from src.project.csp.model import RULES, daily_instance, evaluate_vehicle, items_by_vehicle  # noqa: E402
@@ -201,31 +205,45 @@ def config():
                          disruptions=tuple(Disruption(d.slot, d.kind, int(S["down"]) if d.kind == "vehicle_breakdown" else d.target) for d in PROJECT.disruptions if d.kind in on))
 
 
-def sidebar(page):
-    """Only the settings that this page uses."""
-    side = st.sidebar
-    side.header("What if?")
-    uses = {"Live day": ("events", "slip", "lam", "bays", "cap"), "Schedule & routes": ("bays", "cap"), "Risk": ("lam",), "Rival game": ("slip",)}.get(page, ())
-    if not uses:
-        side.caption("This page has no settings." if page != "Dispatcher" else f"The dispatcher always works on the original instance (simulated day {dispatcher_day()}), so its answers can be checked. Settings of the other pages do not change it.")
-        return
-    side.caption("Change a value of our instance and see what happens. This is also the live change for the viva.")
+USES = {"Live day": ("events", "slip", "lam", "bays", "cap"), "Schedule & routes": ("bays", "cap"), "Risk": ("lam",), "Rival game": ("slip",)}
+SHORT = {"slip": "slip {}", "lam": "lambda {}", "bays": "{} depot bays", "cap": "{} parcels per van", "down": "V{} breaks down"}
+
+
+def what_if(place, page):
+    """The button "What if?": change a value of our instance. Only the settings that this page uses."""
+    uses = USES[page]
+    box = place.popover("What if?", icon=":material/tune:", width="stretch", help="Change a value of our instance and see what happens (also the live change for the viva)")
     if "events" in uses:
-        on = [k for k in KINDS if side.checkbox(KIND_NAMES[k] + f", slot {PROJECT.disruption(k).slot}", k in S["events"].split(","), key=f"w_ev_{k}_{S['events']}")]
+        on = [k for k in KINDS if box.checkbox(KIND_NAMES[k] + f", slot {PROJECT.disruption(k).slot}", k in S["events"].split(","), key=f"w_ev_{k}_{S['events']}")]
         if ",".join(on) != S["events"]:
             S["events"] = ",".join(on)
             st.session_state.pop("w_kind", None)
             st.rerun()
         if "vehicle_breakdown" in on:
-            setting("down", side.selectbox, "Which van breaks down", range(PROJECT.fleet_size), format_func=lambda v: f"V{v}" + (" (the cold-chain van)" if PROJECT.capable_vehicles("cold_chain") == (v,) else ""))
+            setting("down", box.selectbox, "Which van breaks down", range(PROJECT.fleet_size), format_func=lambda v: f"V{v}" + (" (the cold-chain van)" if PROJECT.capable_vehicles("cold_chain") == (v,) else ""))
     if "slip" in uses:
-        setting("slip", side.slider, "Slip probability", 0.0, 0.5, step=0.05, help="How often a van slides to a wrong neighbouring cell")
+        setting("slip", box.slider, "Slip probability", 0.0, 0.5, step=0.05, help="How often a van slides to a wrong neighbouring cell")
     if "lam" in uses:
-        setting("lam", side.slider, "Risk factor (lambda)", 0.0, 4.0, step=0.01, help="Cost of a road = c x (1 + lambda x chance of delay). 0 = ignore the risk")
+        setting("lam", box.slider, "Risk factor (lambda)", 0.0, 4.0, step=0.01, help="Cost of a road = c x (1 + lambda x chance of delay). 0 = ignore the risk")
     if "bays" in uses:
-        setting("bays", side.number_input, "Depot bays", 1, 3, help="How many vans can load at the same time")
-        setting("cap", side.number_input, "Parcels per van", 2, 8)
-    side.button("Back to our instance", on_click=reset, width="stretch", icon=":material/restart_alt:")
+        setting("bays", box.number_input, "Depot bays", 1, 3, help="How many vans can load at the same time")
+        setting("cap", box.number_input, "Parcels per van", 2, 8)
+    changed = [SHORT[k].format(S[k]) for k in SHORT if k in uses and S[k] != DEFAULTS[k]]
+    if changed:                                                             # always visible, so nobody takes a what-if result for our instance
+        a, b = st.columns([5, 1.2], vertical_alignment="center")
+        a.info("What if: " + ", ".join(changed) + ". These are not the values of our instance.", icon=":material/tune:")
+        b.button("Back to our instance", on_click=reset, width="stretch", icon=":material/restart_alt:")
+
+
+def checked_config(page):
+    """The settings as a config, or a clear message when they cannot work."""
+    pcfg = config()
+    problems = pcfg.validate()
+    if problems:
+        st.error("These settings do not work: " + "; ".join(problems))
+        write_link(page)
+        st.stop()
+    return pcfg
 
 
 def write_link(page):
@@ -236,9 +254,8 @@ def write_link(page):
 
 
 # ---------------------------------------------------------------- Live day
-def page_live(_):
-    st.markdown("Watch one working day: three vans deliver parcels, slip, charge and dodge the rival. **Press Play on the map.** For what-if changes (slip, lambda, bays, single disruptions) open the sidebar with **>>** at the top left.")
-    c1, c2, c3 = st.columns([1.3, 2.9, .8], vertical_alignment="bottom")
+def page_live():
+    c1, c2, c3, c4 = st.columns([2.2, 4.6, 1, 1.1], vertical_alignment="bottom")
     now = "Normal day" if not S["events"] else "Day with disruptions"
     st.session_state.setdefault("w_kind", now)
     kind = c1.segmented_control("Kind of day", ["Normal day", "Day with disruptions"], key="w_kind") or now
@@ -247,13 +264,14 @@ def page_live(_):
         st.rerun()
     setting("setup", c2.segmented_control, "How the company plans", list(SETUPS), format_func=M.SETUP_NAMES.get)
     setting("day", c3.number_input, "Day", 0, 60)
-    pcfg = config()
+    what_if(c4, "Live day")
+    pcfg = checked_config("Live day")
     setup = Setup(**{**SETUPS[S["setup"]].__dict__, "disruptions": bool(S["events"])})
     day = int(S["day"])
     show_map(("day", day, repr((pcfg, setup)), DARK), [
         ("Loading the risk model", lambda: exact.engine()),
         (f"Simulating day {day}: schedule, routes, slips and the rival", lambda: simulate(day, setup, pcfg)),
-        ("Drawing the city", lambda: day_map(day, setup, pcfg, repr((pcfg, setup)), DARK))], 905)
+        ("Drawing the city", lambda: day_map(day, setup, pcfg, repr((pcfg, setup)), DARK))])
     with st.expander("Compare the three ways of planning on this day"):
         if st.toggle("Simulate this day with C0, C1 and C2", key="compare"):
             rows = []
@@ -303,28 +321,52 @@ def why_not(inst, pcfg, chk):
     return f"**Neither method found a schedule that keeps every rule.** Rules still broken in the best try: {broken}."
 
 
-def page_schedule(pcfg):
-    st.markdown("Every parcel gets one van and one time slot so that **no rule is broken**. Backtracking search finds this schedule before the day starts.")
-    setting("day", st.columns([1, 6])[0].number_input, "Day", 0, 60)
+def trip_table(inst, assignment):
+    """Every planned trip in words. Times are in slots: 4.1 = shortly after slot 4 begins."""
+    rows, L = [], inst.slot_len
+    for vid, items in sorted(items_by_vehicle(assignment).items()):
+        for k, r in enumerate(evaluate_vehicle(inst, vid, items).runs, 1):
+            rows.append({"Van": f"V{vid}", "Trip": k, "Loads in slot": "before the day" if r.bay_slot is None else str(r.bay_slot), "Delivers in slots": f"{r.first} to {r.last}" if r.last > r.first else str(r.first),
+                         "Parcels in driving order": ", ".join(f"{p} ({M.CLASS_NAMES[inst.by_pid[p].cls]})" for p in r.trip.order), "Back at": r.trip.back / L, "Must be back by": r.deadline / L, "Route cost": r.trip.cost})
+    return pd.DataFrame(rows)
+
+
+TRIP_COLUMNS = {"Loads in slot": "The slot in which the van stands at the depot bay. Only one van can load at a time. The first trip is loaded before the day starts.",
+                "Delivers in slots": "Every parcel is handed over in one of these slots, inside the time window of its customer.", "Parcels in driving order": "Parcel number and class. A trip never has more parcels than fit into a van.",
+                "Back at": "When the van is home again, in slots. 4.1 = shortly after slot 4 begins.", "Must be back by": "Then the van has to load its next trip, or the day ends.", "Route cost": "OEL cost of the drive: terrain, one-way detours, stations, fragile parcels."}
+VIEWS = ["Play the plan", "Timetable", "All trips on the map"]
+
+
+def page_schedule():
+    st.markdown("**The plan of the morning.** 31 customers wait for a parcel, each in a time window. Before any van leaves, the computer decides **which van** brings **which parcel** in **which slot**, so that no rule is broken.")
+    c1, c2, c3 = st.columns([1, 6.8, 1.1], vertical_alignment="bottom")
+    setting("day", c1.number_input, "Day", 0, 60)
+    view = c2.segmented_control("Show", VIEWS, default=VIEWS[0], key="plan_view") or VIEWS[0]
+    what_if(c3, "Schedule & routes")
+    pcfg = checked_config("Schedule & routes")
+    day = int(S["day"])
     with st.spinner("Searching for a schedule that keeps every rule"):
-        inst, sol = schedule(int(S["day"]), pcfg)
+        inst, sol = schedule(day, pcfg)
     chk = check(inst, sol.assignment) if sol.assignment else None
-    c = st.columns([1.5, 1, 1, 1, 1])
-    c[0].metric("Method", "Backtracking" if sol.method.startswith("BT") else "Min-conflicts", help=sol.method)
-    c[1].metric("Assignments tried", f"{sol.stats.assignments:,}")
-    c[2].metric("Run time", f"{sol.stats.seconds:.2f} s")
-    c[3].metric("Rules broken", len(chk.violations) if chk else "-")
-    c[4].metric("Trips", chk.trips if chk else "-")
     if not (chk and chk.valid):
         st.warning(why_not(inst, pcfg, chk))
-    else:
-        st.subheader("Who delivers what, and when")
+    elif view == VIEWS[0]:
+        show_map(("plan", day, repr(pcfg), DARK), [("Driving the plan", lambda: M.plan_html(inst, sol.assignment, pcfg, DARK, f"Plan of day {day}", f"{day}{hash(pcfg)}"))])
+    elif view == VIEWS[1]:
+        st.caption("One row per van. A coloured bar is a trip, a number is a parcel handed over in that slot, grey means the van loads at the depot.")
         stamped(gantt(inst, sol.assignment), 210)
-        st.subheader("The planned trips on the map")
-        show_map(("trips", S["day"], repr(pcfg), DARK), [("Drawing the trips", lambda: M.routes_html(inst, sol.assignment, pcfg, DARK, f"Trips of day {S['day']}"))], 790)
-        with st.expander("All trips as a table"):
-            st.dataframe(CX.schedule_table(inst, sol.assignment), hide_index=True, width="stretch")
-            st.caption("Checked again on the raw city map: " + ("no problem found." if not replay(inst, sol.assignment) else "problems found."))
+        st.dataframe(trip_table(inst, sol.assignment), hide_index=True, width="stretch", height="content", column_config={
+            k: (st.column_config.NumberColumn(help=h, format="%.1f" if k != "Route cost" else "%d") if k in ("Back at", "Must be back by", "Route cost") else st.column_config.TextColumn(help=h)) for k, h in TRIP_COLUMNS.items()})
+        st.caption("Point at a column title to read what it means. " + ("Checked a second time on the raw city map: no problem found." if not replay(inst, sol.assignment) else "Checked a second time on the raw city map: problems found."))
+    else:
+        show_map(("trips", day, repr(pcfg), DARK), [("Drawing the trips", lambda: M.routes_html(inst, sol.assignment, pcfg, DARK, f"Trips of day {day}"))])
+    st.subheader("How the schedule was found")
+    c = st.columns(5)
+    c[0].metric("Method", "Backtracking" if sol.method.startswith("BT") else "Min-conflicts", help=sol.method)
+    c[1].metric("Assignments tried", f"{sol.stats.assignments:,}", help="31 parcels need at least 31 assignments")
+    c[2].metric("Run time", f"{sol.stats.seconds:.2f} s")
+    c[3].metric("Rules broken", len(chk.violations) if chk else "-", help="Counted by a separate checker, not by the search")
+    c[4].metric("Trips", chk.trips if chk else "-")
     with st.expander("The rules (constraints)"):
         st.table(CX.constraints_table())
 
@@ -337,21 +379,20 @@ QUESTIONS = {
     "My own question": None}
 
 
-def page_risk(pcfg):
+def page_risk():
     st.markdown("How likely is a delay in each part of the city? A Bayesian network answers, and the planner **drives around risky zones** when the detour is worth it.")
-    c1, c2, c3 = st.columns([.8, 2, 2.4], vertical_alignment="bottom")
+    c1, c2, c3, c4 = st.columns([1, 3, 3.6, 1.1], vertical_alignment="bottom")
     day = int(setting("day", c1.number_input, "Day", 0, 60))
-    slot = int(setting("slot", c2.slider, "Time slot", 0, pcfg.horizon_slots - 1))
+    slot = int(setting("slot", c2.slider, "Time slot", 0, PROJECT.horizon_slots - 1))
+    what_if(c4, "Risk")
+    pcfg = checked_config("Risk")
     inst, cond = daily_instance(day, pcfg), conditions(day, pcfg)
     with st.spinner(f"Planning every route of slot {slot} with and without the risk"):
         moved = changed_routes(day, slot, pcfg, repr(pcfg))
     ids = sorted(inst.by_pid, key=lambda p: (-moved.get(p, (0, 0))[0], p))                      # clearest change first
     pid = c3.selectbox(f"Drive to parcel (the route changes for {len(moved)} of {len(ids)})", ids, key=f"risk_pid_{day}_{slot}",
                        format_func=lambda p: f"{p}: " + (f"route changes, {moved[p][1]:+g} travel time" if p in moved else "same route"))
-    show_map(("risk", day, slot, pid, repr(pcfg), DARK), [("Drawing the risk map", lambda: M.risk_html(cond, slot, inst.by_pid[pid], pcfg, DARK))], 790)
-    c = st.columns(4)
-    for col, d in zip(c, city.DISTRICTS):
-        col.metric(f"{d.capitalize()} district", f"{100 * cond.district_p_delay(d, slot):.0f} %", help="Average chance of a delay in this district and slot")
+    show_map(("risk", day, slot, pid, repr(pcfg), DARK), [("Drawing the risk map", lambda: M.risk_html(cond, slot, inst.by_pid[pid], pcfg, DARK))])
     st.subheader("Ask the network")
     q = st.selectbox("Question", list(QUESTIONS), label_visibility="collapsed")
     if QUESTIONS[q]:
@@ -388,18 +429,18 @@ def network_dot(net):
 
 
 # ---------------------------------------------------------------- Rival game
-
-def page_rival(pcfg):
+def page_rival():
     st.markdown("The red rival tries to block our van. Inside the dashed square the van **thinks ahead with Alpha-Beta**: my move, the rival's best answer, my next move.")
-    c1, c2 = st.columns([.8, 4], vertical_alignment="bottom")
+    c1, c2, c3 = st.columns([1, 6.8, 1.1], vertical_alignment="bottom")
     g = int(setting("game", c1.number_input, "Game number", 0, 200))
     kind = setting("driver", c2.segmented_control, "Our driver", DRIVERS)
+    what_if(c3, "Rival game")
     with st.spinner(f"Playing game {g} with both drivers"):
         a, b, rival, runs = game(g, float(S["slip"]))
     r = runs[kind]
     base = runs["none"]["van"].cost
     text = f"{r['result'].upper()}: cost {r['van'].cost:g}. Without the rival the same drive costs {base:g}."
-    show_map(("game", g, kind, S["slip"], DARK), [("Drawing the game", lambda: M.game_html(C.DEFAULT, a, b, rival, r["log"], (r["result"], text), f"Game {g}: {kind}", DARK))], 825)
+    show_map(("game", g, kind, S["slip"], DARK), [("Drawing the game", lambda: M.game_html(C.DEFAULT, a, b, rival, r["log"], (r["result"], text), f"Game {g}: {kind}", DARK))])
     st.dataframe(pd.DataFrame([{"Driver": n, "Result": runs[n]["result"], "Cost": runs[n]["van"].cost, "Without rival": base, "Blocked": runs[n]["van"].interceptions, "Slips": runs[n]["van"].slips,
                                 "Waits": runs[n]["van"].waits, "New plans": runs[n]["drv"].replans, "Positions searched": runs[n]["drv"].nodes} for n in DRIVERS]), hide_index=True, width="stretch")
     st.caption("Win: at most 1.25 times the cost without the rival. Draw: at most 2 times. Loss: more than that. Both drivers get the same start, goal and dice. "
@@ -412,7 +453,7 @@ def dispatcher_day():
     return T.DAY
 
 
-def show_result(rec, t):
+def show_result(rec, t, n):
     """The result of one tool call as something to look at."""
     from src.project.dispatcher import tools as T
     name, args, obs = t["action"]["name"], t["action"]["args"], t["observation"]
@@ -430,14 +471,15 @@ def show_result(rec, t):
     elif name == "plan_route" and isinstance(rec.session, T.Session):
         s = rec.session
         layer = risk_costs.risk_layer(s.cond, args.get("slot") or 0, s.pcfg) if obs["risk_aware"] else None
-        st.iframe(M.trip_html(s.pcfg, s.by_pid, obs["delivery_order"], "Trip planned by the dispatcher", layer, DARK), height=825)
+        with st.container(key=f"map_trip_{'_'.join(map(str, obs['delivery_order']))}_{args.get('slot')}_{n}"):
+            st.iframe(M.trip_html(s.pcfg, s.by_pid, obs["delivery_order"], "Trip planned by the dispatcher", layer, DARK), height=720)
 
 
-def page_dispatcher(pcfg):
+def page_dispatcher():
     with st.spinner("Loading the dispatcher"):
         from src.project.dispatcher.agent import FREE_CACHE_DIR, make_pool, run_request
         from src.project.dispatcher.run import PROBES, REQUESTS, evaluate
-    st.markdown("Ask in plain language. The AI model chooses one of four tools, and **every value is checked before a tool runs**.")
+    st.markdown("Ask in plain language. The AI model chooses one of four tools, and **every value is checked before a tool runs**. " f"It always works on our original instance, day {dispatcher_day()}.")
     c1, c2 = st.columns([3, 2], vertical_alignment="bottom")
     mode = c1.segmented_control("Request", ["Saved test request", "My own question (live Gemini)"], default="Saved test request", key="mode") or "Saved test request"
     on = c2.toggle("Check every value first (validator)", True, key="validator", help="Switch it off to see what happens when a made-up value reaches a tool. Try x02.")
@@ -475,7 +517,7 @@ def page_dispatcher(pcfg):
             (st.success if e["success"] else st.error)(("Checked against the correct answer: right." if e["success"] else "Checked against the correct answer: this one is wrong.") + (f" Noted: {found}" if found else ""))
         if any(t.get("action") for t in rec.trace):
             st.markdown("**How it got this answer**")
-        for t in rec.trace:
+        for n, t in enumerate(rec.trace):
             if not t.get("action"):
                 continue
             call = f"{t['action']['name']}({', '.join(f'{k} = {v}' for k, v in t['action']['args'].items())})"
@@ -484,7 +526,7 @@ def page_dispatcher(pcfg):
             else:
                 bad = "; ".join(i["message"] for i in t["validator"]["issues"])
                 (st.warning if bad else st.success)(f"Tool used: `{call}`" + (f"\n\nNot checked: {bad}" if bad else ""), icon=":material/warning:" if bad else ":material/build:")
-                show_result(rec, t)
+                show_result(rec, t, n)
             with st.expander("Raw result"):
                 st.json(t["observation"])
 
@@ -504,7 +546,7 @@ def comparison_chart(root):
     return alt.layer(bars, span, text, data=df).properties(width=430, height=130).facet(column=alt.Column("day:N", title=None, sort="descending", header=alt.Header(labelFontSize=14, labelColor=ink)))
 
 
-def page_results(pcfg):
+def page_results():
     root = C.ROOT / "report" / "project"
     st.markdown("The measured results of the report: 30 simulated days, 120 rival games, 10 + 6 dispatcher requests.")
     if (root / "tables" / "T4_config_comparison.csv").exists():
@@ -525,7 +567,7 @@ def page_results(pcfg):
 
 
 # ---------------------------------------------------------------- About
-def page_about(pcfg):
+def page_about():
     c1, c2 = st.columns(2)
     c1.subheader("How a day works")
     c1.markdown("1. **Schedule.** Every parcel gets a van and a slot (constraint satisfaction, backtracking).\n2. **Risk.** A Bayesian network turns weather, rush hour and events into the chance of a delay per zone.\n"
@@ -534,7 +576,7 @@ def page_about(pcfg):
     c1.subheader("The three ways of planning")
     c1.markdown("- **C0, OEL planner only:** parcels are handed out in turn.\n- **C1, with schedule:** C0 plus the schedule of Task 2.\n- **C2, schedule + risk-aware roads:** C1 plus the risk prices of Task 3.")
     c1.subheader("What each page shows")
-    c1.markdown("- **Live day:** one whole day as an animation (Task 4)\n- **Schedule & routes:** the plan of the morning (Task 2)\n- **Risk:** the network and risk-aware routes (Task 3)\n- **Rival game:** one drive against the rival (Task 1)\n"
+    c1.markdown("- **Schedule & routes:** the plan of the morning, driven without surprises (Task 2)\n- **Live day:** what really happens to that plan: slips, rival, disruptions (Task 4)\n- **Risk:** the network and risk-aware routes (Task 3)\n- **Rival game:** one drive against the rival (Task 1)\n"
                 "- **Dispatcher:** requests in plain language (Task 4)\n- **Results:** every table and figure of the report")
     c2.subheader("Our instance")
     c2.dataframe(pd.DataFrame([("City", f"{C.INSTANCE.instance_id}, {C.INSTANCE.n} x {C.INSTANCE.n}"), ("Depot", str(PROJECT.depot)), ("Fleet", f"{PROJECT.fleet_size} vans, {PROJECT.vehicle_capacity} parcels each"),
@@ -552,11 +594,6 @@ if "first_page" not in st.session_state:                                 # the p
     st.session_state.first_page = asked if asked in PAGES else PAGES[0]
 tabs = st.tabs(PAGES, default=st.session_state.first_page, on_change="rerun", key="page")
 page = next((n for n, t in zip(PAGES, tabs) if t.open), PAGES[0])
-sidebar(page)
-problems = config().validate()
 with tabs[PAGES.index(page)]:
-    if problems:
-        st.error("These settings do not work: " + "; ".join(problems))
-    else:
-        {"Live day": page_live, "Schedule & routes": page_schedule, "Risk": page_risk, "Rival game": page_rival, "Dispatcher": page_dispatcher, "Results": page_results, "About": page_about}[page](config())
+    {"Live day": page_live, "Schedule & routes": page_schedule, "Risk": page_risk, "Rival game": page_rival, "Dispatcher": page_dispatcher, "Results": page_results, "About": page_about}[page]()
 write_link(page)

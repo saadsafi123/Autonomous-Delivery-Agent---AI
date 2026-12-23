@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- The animated fleet map of the control tower. src/project/ui_map.py fills in the data and copies the OEL's drawing functions (houses, roads,
      vehicles, pins) from app/city_map.html. Nothing is computed here: every position, time and result comes from Python. Two modes:
-     "day" = three vans and the rival on one clock, "lines" = several routes on one map. -->
+     "day" = three vans and the rival on one clock (or, with D.plan, the morning schedule driven exactly as planned), "lines" = several routes on one map. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -9,44 +9,48 @@
   :root { --ink:#17262b; --soft:#5a6b70; --line:#d5dee0; --sign:#00664b; --amber:#f2a900; --red:#c8352b; --panel:#ffffff; --tint:#eaf2ef; --bad:#fbe6e3; --warn:#fdf1d2; --good:#d9f0e2; --track:#e3eaeb; --okink:#1c7a45; --warnink:#8a6000; }
   body.dark { --ink:#e8efed; --soft:#9fb2ae; --line:#2c3b38; --sign:#1f9d78; --panel:#16211f; --tint:#1e2d2a; --bad:#44211f; --warn:#3d3215; --good:#173a2a; --track:#2a3936; --okink:#6fd39b; --warnink:#f2c14b; --red:#e8655b; }
   * { box-sizing:border-box; margin:0; }
-  body { font-family:Bahnschrift,"DIN Alternate","Segoe UI",Arial,sans-serif; color:var(--ink); background:transparent; font-size:14px; overflow-x:hidden; }
-  #app { height:100vh; padding:2px; display:grid; gap:10px; grid-template-columns:minmax(250px,1fr) auto minmax(250px,1fr); grid-template-rows:auto auto minmax(0,1fr) auto;
-         grid-template-areas:"top top top" "bar bar bar" "vans map log" "time time time"; }
+  body { font-family:Bahnschrift,"DIN Alternate","Segoe UI",Arial,sans-serif; color:var(--ink); background:transparent; font-size:13px; overflow-x:hidden; --m:min(100vh - 4px, 56vw); }
+  #app { height:100vh; padding:2px; display:grid; gap:7px; grid-template-columns:var(--m) minmax(0,1fr); grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
+         grid-template-areas:"map top" "map bar" "map vans" "map time" "map log" "map foot"; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; }
-  #top { grid-area:top; display:flex; align-items:center; gap:22px; padding:8px 16px; flex-wrap:wrap; }
-  #clock { min-width:178px; } #clock b { font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; } #clock span { display:block; color:var(--soft); font-size:12.5px; }
-  .kpi b { display:block; font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.15; } .kpi span { color:var(--soft); font-size:12.5px; }
-  #news { flex:1 1 240px; padding:8px 12px; border-radius:8px; background:var(--tint); line-height:1.3; min-height:36px; }
+  #top { grid-area:top; display:flex; align-items:center; justify-content:space-between; gap:5px 14px; padding:7px 12px; flex-wrap:wrap; }
+  #clock { min-width:118px; } #clock b { font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.15; } #clock span { display:block; color:var(--soft); font-size:12px; }
+  .kpi b { display:block; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.15; } .kpi span { color:var(--soft); font-size:12px; }
+  #news { flex:1 1 100%; padding:6px 10px; border-radius:7px; background:var(--tint); line-height:1.3; }
   .bad { background:var(--bad) !important; } .warn { background:var(--warn) !important; } .good { background:var(--good) !important; }
-  #vans, #log { min-height:0; overflow-y:auto; padding:12px; } #vans { grid-area:vans; display:flex; flex-direction:column; gap:10px; } #log { grid-area:log; }
-  #mapbox { grid-area:map; position:relative; height:100%; aspect-ratio:1; max-width:100%; overflow:hidden; justify-self:center; }
+  #vans, #log { min-height:0; overflow-y:auto; } #vans { grid-area:vans; display:flex; gap:7px; } #log { grid-area:log; padding:8px 10px; }
+  #mapbox { grid-area:map; position:relative; height:var(--m); width:var(--m); overflow:hidden; }
   canvas#map { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
   canvas#map.drag { cursor:grabbing; }
   #tip { position:absolute; pointer-events:none; background:rgba(23,38,43,.95); color:#fff; padding:5px 9px; border-radius:6px; font-size:12.5px; white-space:nowrap; display:none; }
-  button { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:5px 10px; cursor:pointer; }
+  button { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:4px 9px; cursor:pointer; }
   button:hover { border-color:var(--sign); } button:focus-visible, input:focus-visible { outline:3px solid var(--amber); outline-offset:1px; }
   button.on, button.main { background:var(--sign); border-color:var(--sign); color:#fff; } button.main { min-width:78px; }
-  #bar { grid-area:bar; display:flex; align-items:center; justify-content:center; gap:7px; padding:7px 9px; flex-wrap:wrap; }
+  #bar { grid-area:bar; display:flex; align-items:center; gap:6px; padding:6px 8px; flex-wrap:wrap; }
   .group { display:flex; } .group button { border-radius:0; border-left-width:0; } .group button:first-child { border-radius:7px 0 0 7px; border-left-width:1px; } .group button:last-child { border-radius:0 7px 7px 0; }
   #bar label, #bar .cap { color:var(--soft); font-size:12.5px; }
   h3 { font-size:13px; font-weight:600; color:var(--soft); margin-bottom:6px; } h2 { font-size:17px; font-weight:600; }
-  .van { border:1px solid var(--line); border-left:6px solid var(--c); border-radius:8px; padding:8px 10px; text-align:left; width:100%; cursor:pointer; background:var(--panel); }
-  .van.on { background:var(--tint); color:var(--ink); } .van .r { display:flex; align-items:center; gap:7px; } .van .r b { font-size:16px; } .van .r em { margin-left:auto; font-style:normal; font-size:12px; color:var(--soft); }
-  .van p { margin:4px 0 5px; line-height:1.3; min-height:36px; } .van.down { opacity:.75; }
-  .tank { height:8px; border-radius:4px; background:var(--track); overflow:hidden; } .tank i { display:block; height:100%; }
+  .van { border:1px solid var(--line); border-left:6px solid var(--c); border-radius:8px; padding:6px 9px; text-align:left; flex:1 1 0; min-width:0; cursor:pointer; background:var(--panel); }
+  .van.on { background:var(--tint); color:var(--ink); } .van .r { display:flex; align-items:center; gap:7px; } .van .r b { font-size:15px; } .van .r em { margin-left:auto; font-style:normal; font-size:11.5px; color:var(--soft); }
+  .van p { margin:2px 0 4px; line-height:1.25; min-height:33px; } .van.down { opacity:.75; }
+  .tank { height:7px; border-radius:4px; background:var(--track); overflow:hidden; } .tank i { display:block; height:100%; }
   .van small { color:var(--soft); font-size:12px; }
-  .ids { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; min-height:22px; } .ids i { font-style:normal; font-size:12px; color:#fff; border-radius:10px; padding:2px 8px; }
-  #list button { display:flex; gap:9px; width:100%; text-align:left; border:0; border-radius:6px; padding:5px 7px; margin-bottom:3px; line-height:1.3; }
+  .ids { display:flex; flex-wrap:wrap; gap:4px; margin-top:3px; min-height:20px; } .ids i { font-style:normal; font-size:12px; color:#fff; border-radius:10px; padding:2px 8px; }
+  #list button { display:flex; gap:9px; width:100%; text-align:left; border:0; border-radius:6px; padding:3px 7px; margin-bottom:2px; line-height:1.3; }
   #list button b { flex:0 0 32px; font-weight:600; color:var(--soft); font-variant-numeric:tabular-nums; }
-  #time { grid-area:time; padding:8px 12px 6px; } #time canvas.lane { width:100%; height:118px; display:block; cursor:pointer; touch-action:none; }
-  .keys { display:flex; flex-wrap:wrap; gap:4px 13px; font-size:12px; color:var(--soft); } .keys span { display:flex; align-items:center; gap:5px; } .keys canvas { width:18px; height:18px; border-radius:4px; } .keys i { width:16px; height:10px; border-radius:3px; display:inline-block; }
-  #stamp { font-size:11px; color:var(--soft); text-align:center; padding-top:4px; }
-  .line { border:1px solid var(--line); border-left:6px solid var(--c); border-radius:8px; padding:9px 11px; margin-bottom:8px; width:100%; text-align:left; display:block; background:var(--panel); }
+  #time { grid-area:time; padding:5px 9px 2px; } canvas.lane { width:100%; height:104px; display:block; cursor:pointer; touch-action:none; } #foot { grid-area:foot; padding:6px 10px 4px; }
+  .keys { display:flex; flex-wrap:wrap; gap:3px 11px; font-size:12px; color:var(--soft); } .keys span { display:flex; align-items:center; gap:5px; } .keys canvas { width:18px; height:18px; border-radius:4px; } .keys i { width:16px; height:10px; border-radius:3px; display:inline-block; }
+  #stamp { font-size:11px; color:var(--soft); text-align:center; padding-top:3px; }
+  .line { border:1px solid var(--line); border-left:6px solid var(--c); border-radius:8px; padding:7px 10px; text-align:left; background:var(--panel); } body.lines #list { display:grid; grid-template-columns:repeat(auto-fill,minmax(235px,1fr)); gap:7px; align-content:start; } #list > .wide { grid-column:1/-1; }
   .line small { display:block; color:var(--soft); margin-top:3px; line-height:1.35; font-size:12.5px; } .line.on { background:var(--tint); color:var(--ink); } .line.off { opacity:.45; }
-  body.lines #app { grid-template-columns:auto minmax(260px,1fr); grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"map log" "time log"; justify-content:start; }
-  body.lines #top, body.lines #vans, body.lines #bar, body.lines #time canvas.lane { display:none; }
-  @media (max-width:1120px) { body:not(.lines) #app { grid-template-columns:auto minmax(230px,1fr); grid-template-rows:auto auto minmax(0,1.25fr) minmax(0,1fr) auto; grid-template-areas:"top top" "bar bar" "map vans" "map log" "time time"; } }
-  @media (max-width:760px) { #app, body:not(.lines) #app, body.lines #app { height:auto; grid-template-columns:minmax(0,1fr); grid-template-rows:none; } #app { display:flex !important; flex-direction:column; } #mapbox { height:auto; width:100%; } #log { max-height:300px; } }
+  body.lines #app { grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"map log" "map foot"; } body.lines #log { padding:12px; }
+  .facts { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; color:var(--soft); } .facts div { border:1px solid var(--line); border-radius:8px; padding:6px 10px; } .facts b { display:block; font-size:19px; font-weight:600; color:var(--ink); }
+  body.lines #top, body.lines #vans, body.lines #bar, body.lines #time { display:none; }
+  @media (max-height:699px) and (min-width:861px) { body:not(.lines) .keys { display:none; } body.symbols #log { display:none; } body.symbols:not(.lines) .keys { display:flex; } body.symbols:not(.lines) #foot { grid-row:5 / 7; } #foot { padding:3px 10px; } #stamp { padding:0; }
+    canvas.lane { height:90px; } #top { padding:5px 12px; } #bar { padding:5px 8px; } #log { padding:6px 10px; } }
+  @media (min-height:700px), (max-width:860px) { #symbols { display:none; } }
+  @media (min-height:700px) { body { font-size:14px; } #app { gap:9px; } #clock b { font-size:21px; } .kpi b { font-size:20px; } canvas.lane { height:122px; } .van { padding:8px 11px; } }
+  @media (max-width:860px) { body { --m:100%; } #app { height:auto; display:flex !important; flex-direction:column; } #mapbox { height:auto; aspect-ratio:1; } #vans { flex-direction:column; overflow:visible; } #log { max-height:300px; } }
 </style>
 </head>
 <body>
@@ -69,9 +73,11 @@
     <span class="cap">Speed</span><div class="group" id="speeds"></div>
     <span class="cap">View</span><div class="group" id="views"></div>
     <button id="risk" title="Chance of delay per zone in this slot">Risk zones</button>
+    <button id="symbols" title="What the symbols and colours mean">Symbols</button>
   </div>
   <div id="log" class="card"><div id="list"></div></div>
-  <div id="time" class="card"><canvas class="lane" aria-label="Timeline of the day"></canvas><div class="keys" id="keys"></div><div id="stamp"></div></div>
+  <div id="time" class="card"><canvas class="lane" aria-label="Timeline of the day: click to jump"></canvas></div>
+  <div id="foot" class="card"><div class="keys" id="keys"></div><div id="stamp"></div></div>
 </div>
 <script>
 "use strict";
@@ -218,10 +224,11 @@ function doing(v) {                                                             
   if (v.phase === "down") return "Broken down. Out of service for the rest of the day.";
   if (v.phase === "queue") return "Waits for the free depot bay.";
   if (v.phase === "loading") return `Loads ${v.load.length} parcels and charges at the depot.`;
-  if (v.phase === "door") return `At parcel ${next}, too early. Waits for slot ${byId[next].first}.`;
+  if (v.phase === "door") return D.plan ? `At parcel ${next}, early. Waits for its slot ${byId[next].slot}.` : `At parcel ${next}, too early. Waits for slot ${byId[next].first}.`;
   if (v.phase === "help") return "Cannot reach a station. A service car brings fuel.";
   if (v.phase === "depot") return now < 1 ? "Loaded and ready to leave." : "At the depot, nothing to do.";
   if (next === undefined) return "Drives back to the depot." + (late ? " Slow traffic here." : "");
+  if (D.plan) return `Drives to parcel ${next}, planned for slot ${byId[next].slot}.`;
   return `Drives to parcel ${next}, due by the end of slot ${byId[next].last}.` + (late ? " Slow traffic here." : "");
 }
 const kindOf = Object.fromEntries((D.events || []).map((e, i) => [i, e[2]]));
@@ -237,12 +244,13 @@ function panel(force) {
   const last = lastOf(D.events, now, first);
   if (last !== shown || force) {
     shown = last; const big = D.events.slice(0, last + 1).reverse().find(e => e[2] !== "plain" && now - e[0] < D.slot * .6), n = $("news");
-    if (now >= D.end) { const ok = done.length - late; n.textContent = `The day is over: ${ok} of ${D.parcels.length} parcels on time (${Math.round(100 * ok / D.parcels.length)} %), ${late} late, ${D.parcels.length - done.length} not delivered.`; n.className = ok >= .9 * D.parcels.length ? "good" : "warn"; }
+    if (D.plan && (now >= D.end || now < 1)) { n.textContent = now < 1 ? "Press Play to watch the plan: no slips, no rival. The Live day page shows what really happens." : `The plan is complete: ${done.length} of ${D.parcels.length} parcels delivered, all inside their time window.`; n.className = now < 1 ? "" : "good"; }
+    else if (now >= D.end) { const ok = done.length - late; n.textContent = `The day is over: ${ok} of ${D.parcels.length} parcels on time (${Math.round(100 * ok / D.parcels.length)} %), ${late} late, ${D.parcels.length - done.length} not delivered.`; n.className = ok >= .9 * D.parcels.length ? "good" : "warn"; }
     else { n.textContent = big ? big[1] : now < 1 ? "Press Play to start the day. Click a van to follow it, or a line in the log to jump there." : "All vans are on their way."; n.className = big && big[2] !== "info" ? big[2] : ""; }
     const L = $("list"); L.replaceChildren(Object.assign(document.createElement("h3"), { textContent: "What happened (newest first)" }), ...D.events.slice(0, last + 1).reverse().slice(0, 80).map(e => { const b = document.createElement("button"), t = document.createElement("b"); b.className = e[2]; t.textContent = (e[0] / D.slot).toFixed(1); b.append(t, e[1]); b.onclick = () => go(e[0] + .2); return b; }));
   }
   const key = vans.map(v => v.phase + v.load.join() + (v.s && v.s[7] && v.moving)).join("|") + follow;
-  if (key !== stateKey || force) { stateKey = key; $("vans").replaceChildren(Object.assign(document.createElement("h3"), { textContent: "Our vans (click to follow)" }), ...vans.map(v => { const d = document.createElement("button"); d.className = "van" + (follow === v.i ? " on" : "") + (v.phase === "down" ? " down" : ""); d.style.setProperty("--c", v.v.colour);
+  if (key !== stateKey || force) { stateKey = key; $("vans").replaceChildren(...vans.map(v => { const d = document.createElement("button"); d.title = "Click to follow this van"; d.className = "van" + (follow === v.i ? " on" : "") + (v.phase === "down" ? " down" : ""); d.style.setProperty("--c", v.v.colour);
       d.innerHTML = `<div class="r"><b>${v.v.name}</b><em>${v.v.carries.join(", ")}</em></div><p>${doing(v)}</p>` + (D.tank === null ? "" : `<div class="tank"><i></i></div><small></small>`) + `<div class="ids">${v.load.map(id => chip(byId[id])).join("")}</div>`; d.onclick = () => view(follow === v.i ? -1 : v.i); return d; })); }
   if (D.tank !== null) document.querySelectorAll(".van").forEach((d, i) => { const f = vans[i].fuel, q = Math.max(0, Math.min(1, f / D.tank)), b = d.querySelector(".tank i"); b.style.width = 100 * q + "%"; b.style.background = q < .15 ? css("--red") : q < .35 ? "#f2a900" : css("--sign"); d.querySelector("small").textContent = `Tank ${Math.min(f, D.tank)} of ${D.tank}` + (f > D.tank ? ` + ${f - D.tank} reserve` : ""); });
   $("play").textContent = playing ? "Pause" : now >= D.end ? "Replay" : "Play"; timeline();
@@ -253,14 +261,15 @@ const lane = document.querySelector("canvas.lane"), tl = lane.getContext("2d"), 
 const tx = t => LEFT + (TW - LEFT - 8) * t / D.end;
 const lanes = document.createElement("canvas"); let laneKey = "";
 function timeline() {
-  const k = devicePixelRatio || 1; TW = lane.clientWidth; if (!TW) return; const h = 118, rows = D.vans.length, rh = (h - 38) / rows;
-  if (laneKey !== TW + "/" + k) { laneKey = TW + "/" + k; lane.width = lanes.width = TW * k; lane.height = lanes.height = h * k; const b = lanes.getContext("2d"); b.setTransform(k, 0, 0, k, 0, 0); b.font = "12px Bahnschrift,Arial"; b.textBaseline = "middle";
+  const k = devicePixelRatio || 1; TW = lane.clientWidth; if (!TW) return; const h = lane.clientHeight, rows = D.vans.length, rh = (h - 38) / rows;
+  if (laneKey !== [TW, h, k].join()) { laneKey = [TW, h, k].join(); lane.width = lanes.width = TW * k; lane.height = lanes.height = h * k; const b = lanes.getContext("2d"); b.setTransform(k, 0, 0, k, 0, 0); b.font = "12px Bahnschrift,Arial"; b.textBaseline = "middle";
     for (let s = 0; s <= D.slots; s++) { const x = tx(s * D.slot); b.strokeStyle = css("--line"); b.beginPath(); b.moveTo(x, 18); b.lineTo(x, h - 18); b.stroke(); if (s < D.slots) { b.fillStyle = css("--soft"); b.textAlign = "center"; b.fillText(s, (x + tx((s + 1) * D.slot)) / 2, h - 9); } }
     D.vans.forEach((v, i) => { const y = 21 + i * rh, H2 = rh - 6; b.fillStyle = css("--ink"); b.textAlign = "left"; b.fillText(v.name, 4, y + H2 / 2);
       v.phases.forEach((p, j) => { const x0 = tx(p[0]), x1 = tx(j + 1 < v.phases.length ? v.phases[j + 1][0] : D.end), look = { driving: [v.colour, 1], help: ["#f2a900", 1], loading: [css("--soft"), .75], queue: [css("--soft"), .35], door: [v.colour, .38], down: ["#c8352b", .55] }[p[1]]; if (!look || x1 - x0 < .2) return;
         b.globalAlpha = look[1]; b.fillStyle = look[0]; b.fillRect(x0, y + 1, x1 - x0 + .3, H2 - 2); b.globalAlpha = 1; if (p[1] === "down") { b.fillStyle = css("--ink"); b.textAlign = "left"; b.fillText("out of service", x0 + 8, y + H2 / 2); } });
       D.parcels.filter(q => q.van === i && q.t !== null).forEach(q => { b.beginPath(); b.arc(tx(q.t), y + H2 / 2, 4.2, 0, 7); b.fillStyle = q.late ? "#ffb300" : "#fff"; b.fill(); b.strokeStyle = "#17262b"; b.lineWidth = 1.4; b.stroke(); }); });
-    D.marks.forEach(([t, name]) => { const x = tx(t); b.strokeStyle = css("--red"); b.lineWidth = 2; b.setLineDash([4, 3]); b.beginPath(); b.moveTo(x, 14); b.lineTo(x, h - 18); b.stroke(); b.setLineDash([]); b.fillStyle = css("--red"); b.textAlign = "left"; b.fillText(name, x + 3, 8); }); }
+    D.marks.forEach(([t, name], i) => { const x = tx(t); b.strokeStyle = css("--red"); b.lineWidth = 2; b.setLineDash([4, 3]); b.beginPath(); b.moveTo(x, 14); b.lineTo(x, h - 18); b.stroke(); b.setLineDash([]); b.fillStyle = css("--red");
+      const next = D.marks[i + 1], tight = next && tx(next[0]) - x < b.measureText(name).width + 8; b.textAlign = tight ? "right" : "left"; b.fillText(name, x + (tight ? -3 : 3), 8); }); }
   tl.setTransform(1, 0, 0, 1, 0, 0); tl.clearRect(0, 0, lane.width, lane.height); tl.drawImage(lanes, 0, 0); tl.setTransform(k, 0, 0, k, 0, 0);
   const x = tx(now); tl.fillStyle = css("--ink"); tl.fillRect(x - 1.2, 14, 2.4, h - 32); tl.beginPath(); tl.moveTo(x - 6, 12); tl.lineTo(x + 6, 12); tl.lineTo(x, 20); tl.fill();
 }
@@ -275,8 +284,10 @@ function add(parent, text, f) { const b = document.createElement("button"); b.te
 if (DAY) {
   SPEEDS.forEach(([name], i) => add("speeds", name, () => pick(i))); pick(speed);
   add("views", "City", () => view(-1)); D.vans.forEach((v, i) => add("views", v.name, () => view(i)));
+  $("symbols").onclick = () => { $("symbols").className = document.body.classList.toggle("symbols") ? "on" : ""; };
   $("play").onclick = () => setPlay(!playing); $("risk").hidden = !D.zones; $("risk").onclick = () => { showRisk = !showRisk; $("risk").className = showRisk ? "on" : ""; };
-  $("event").onclick = () => { const e = D.events.find(e => e[0] > now + 1 && (e[2] === "bad" || e[2] === "warn")); go(e ? e[0] + .2 : D.end); };
+  if (D.plan) { ["kOk", "kLate", "kHit", "kSlip"].forEach(id => $(id).parentNode.hidden = true); $("event").textContent = "Next delivery"; $("event").title = "Jump to the next delivery"; }      // a plan has no surprises
+  $("event").onclick = () => { const e = D.events.find(e => e[0] > now + 1 && (D.plan ? e[2] === "good" : e[2] === "bad" || e[2] === "warn")); go(e ? e[0] + .2 : D.end); };
   const seek = e => go((e.offsetX - LEFT) / (TW - LEFT - 8) * D.end); let held = false;
   lane.onpointerdown = e => { held = true; lane.setPointerCapture(e.pointerId); seek(e); }; lane.onpointermove = e => held && seek(e); lane.onpointerup = lane.onpointercancel = () => held = false;
   document.addEventListener("keydown", e => { if (e.target.tagName === "BUTTON" && e.key === " ") return; if (e.key === " ") { e.preventDefault(); setPlay(!playing); } if (e.key === "ArrowRight") go(now + D.slot / 4); if (e.key === "ArrowLeft") go(now - D.slot / 4); });
@@ -300,9 +311,12 @@ map.ondblclick = () => { zoomBy = zoomBy > 1 ? 1 : 2; };
 
 // ------------------------------------------------------------------ list of routes ("lines" mode) and the key below the map
 function routes() {
-  const L = $("list"); L.innerHTML = ""; L.append(Object.assign(document.createElement("h2"), { textContent: D.title }), Object.assign(document.createElement("p"), { textContent: D.note, style: "margin:6px 0 12px;line-height:1.35;color:var(--soft)" }));
+  const L = $("list"); L.innerHTML = ""; L.append(Object.assign(document.createElement("h2"), { textContent: D.title, className: "wide" }), Object.assign(document.createElement("p"), { textContent: D.note, className: "wide", style: "margin:0 0 4px;line-height:1.35;color:var(--soft)" }));
   D.lines.forEach((l, i) => { const b = document.createElement("div"); b.className = "line" + (only === i ? " on" : only >= 0 ? " off" : ""); b.style.setProperty("--c", l.colour); b.style.cursor = "pointer"; b.tabIndex = 0; b.setAttribute("role", "button");
     const s = document.createElement("small"); s.textContent = l.text; b.append(l.name, s); b.onclick = () => { only = only === i ? -1 : i; routes(); }; b.onkeydown = e => { if (e.key === "Enter") b.onclick(); }; L.append(b); });
+  const text = (t, tag = "p", style = "line-height:1.4") => L.append(Object.assign(document.createElement(tag), { textContent: t, className: "wide", style }));
+  if (D.why) text(D.why);
+  if (D.facts) { text(D.facts.title, "h3", "margin:10px 0 0"); const box = document.createElement("div"); box.className = "wide facts"; D.facts.rows.forEach(([k, v]) => { const d = document.createElement("div"), b = document.createElement("b"); b.textContent = v; d.append(b, k); box.append(d); }); L.append(box); }
 }
 function key(name, f) { const d = document.createElement("span"), c = document.createElement("canvas"); c.width = c.height = S; f(c.getContext("2d")); d.append(c, name); $("keys").append(d); }
 function swatch(name, colour, alpha) { const d = document.createElement("span"), i = document.createElement("i"); i.style.background = colour; i.style.opacity = alpha; d.append(i, name); $("keys").append(d); }
@@ -311,7 +325,7 @@ key("building", q => paintBlocked(q, 0, 0, (i => () => [.5, .1, .5][i++] ?? .5)(
 if (D.stations.length) key("charging", paintStation); key("depot", paintDepot);
 if (D.rival) key("rival (small, faded: rests)", q => { q.fillStyle = "#5b6066"; q.fillRect(0, 0, S, S); q.translate(S / 2, S / 2); vehicle(q, 42, 0, true, false, 0); });
 [...new Set(D.parcels.map(q => q.cls))].sort().forEach(c => key(`${D.classes[c]} parcel`, q => { q.fillStyle = D.dark ? "#1e2d2a" : "#eef3f3"; q.fillRect(0, 0, S, S); q.translate(S / 2, S - 4); pin(q, 40, "", PIN[c], false); }));
-if (DAY) { swatch("loading", css("--soft"), .75); swatch("too early, waits", D.vans[0].colour, .38); if (D.tank !== null) swatch("waits for fuel", "#f2a900", 1); key("delivered late", q => { q.fillStyle = css("--panel"); q.fillRect(0, 0, S, S); q.beginPath(); q.arc(24, 24, 13, 0, 7); q.fillStyle = "#ffb300"; q.fill(); q.lineWidth = 4; q.strokeStyle = "#17262b"; q.stroke(); }); }
+if (DAY) { swatch("loading", css("--soft"), .75); swatch("too early, waits", D.vans[0].colour, .38); if (!D.plan && D.tank !== null) swatch("waits for fuel", "#f2a900", 1); if (!D.plan) key("delivered late", q => { q.fillStyle = css("--panel"); q.fillRect(0, 0, S, S); q.beginPath(); q.arc(24, 24, 13, 0, 7); q.fillStyle = "#ffb300"; q.fill(); q.lineWidth = 4; q.strokeStyle = "#17262b"; q.stroke(); }); }
 $("stamp").textContent = D.stamp;
 
 let before = 0, drawn = 0, told = 0;

@@ -55,7 +55,7 @@ def test_live_day_normal_and_with_disruptions():
     assert '"marks":[]' in maps(at)[0] and "breaks down" not in maps(at)[0].split("const D = ")[1].split(";\n")[0]
     assert at.query_params["events"] in ("", [""])
     ok(next(b for b in at.button_group if b.label == "Kind of day").set_value("Day with disruptions").run())
-    ok(next(c for c in at.sidebar.checkbox if c.label.startswith("Van breaks")).uncheck().run())        # one disruption off, two stay
+    ok(next(c for c in at.checkbox if c.label.startswith("Van breaks")).uncheck().run())        # one disruption off, two stay
     assert '"S2 closed"' in maps(at)[0] and "V0 breaks down" not in maps(at)[0].split("const D = ")[1].split(";\n")[0]
 
 
@@ -63,12 +63,12 @@ def test_changed_settings_survive_another_page_and_the_link():
     at = open_page("Schedule & routes")
     assert metrics(at)["Rules broken"] == "0"
     trips = metrics(at)["Trips"]
-    ok(next(n for n in at.sidebar.number_input if n.label == "Parcels per van").set_value(3).run())
+    ok(next(n for n in at.number_input if n.label == "Parcels per van").set_value(3).run())
     assert metrics(at)["Rules broken"] == "0" and int(metrics(at)["Trips"]) > int(trips)                 # smaller vans, more trips
     assert at.query_params["cap"] in ("3", ["3"])
     again = open_page("Schedule & routes", cap="3")
     assert metrics(again)["Trips"] == metrics(at)["Trips"]
-    ok(next(b for b in again.sidebar.button if "Back to" in b.label).click().run())
+    ok(next(b for b in again.button if "Back to" in b.label).click().run())
     assert metrics(again)["Trips"] == trips and "cap" not in again.query_params
 
 
@@ -145,3 +145,22 @@ def test_a_click_on_a_tab_is_never_lost():
         ok(at.run())
         assert at.query_params["page"] in (page, [page]) and len(at.tabs[PAGES.index(page)].children) > 0
         assert tab_bar(ok(at.run()).main) == first                                  # the link has changed now, the tab bar must not
+
+
+def test_schedule_page_plays_the_plan_and_explains_the_trips():
+    at = open_page("Schedule & routes")
+    assert '"plan":true' in maps(at)[0]
+    show = lambda name: ok(next(b for b in at.button_group if b.label == "Show").set_value(name).run())  # noqa: E731
+    show("Timetable")
+    trips = at.dataframe[0].value
+    assert not maps(at) and str(len(trips)) == metrics(at)["Trips"] and (trips["Back at"] <= trips["Must be back by"]).all()
+    assert sum(x.count("(") for x in trips["Parcels in driving order"]) == 31
+    show("All trips on the map")
+    assert '"mode":"lines"' in maps(at)[0]
+
+
+def test_a_what_if_change_is_always_announced():
+    at = open_page("Schedule & routes")
+    assert not at.info
+    at = open_page("Schedule & routes", bays="2")
+    assert "2 depot bays" in at.info[0].value and "not the values of our instance" in at.info[0].value

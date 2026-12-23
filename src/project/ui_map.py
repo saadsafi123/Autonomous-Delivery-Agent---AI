@@ -7,6 +7,7 @@ The houses, roads, water, depot, stations and vehicles are the OEL's own painter
 city_map.html, so both pages always look the same and there is only one version of the drawing code.
 
   day_html(res, ...)      a recorded day (run_day(..., trace=True).tape)
+  plan_html(inst, ...)    the morning schedule, driven exactly as planned
   routes_html(inst, ...)  the planned trips of a schedule
   risk_html(...)          P(delay) per zone and two routes
   game_html(...)          a recorded rival game
@@ -183,6 +184,53 @@ def run_cells(inst, run) -> list:
     return cells
 
 
+def plan_payload(inst, assignment, pcfg, dark=False, title="The plan", key="") -> dict:
+    """The schedule as an animation: every van drives its planned trips, with no slip, no rival and no delay. Same rules as model.simulate_trip
+    (a van that is early waits for its slot), so every delivery and every return happens at the time the schedule checker used."""
+    ct, L, vans, events, done, end = api.city(_key(pcfg)), inst.slot_len, _vans(pcfg), [], {}, inst.horizon * inst.slot_len
+    for van in vans:
+        van |= {"steps": [], "phases": [(0, "depot", [])], "plans": []}
+    for vid, items in sorted(items_by_vehicle(assignment).items()):
+        van, name, cost = vans[vid], vans[vid]["name"], 0.0
+        for run in evaluate_vehicle(inst, vid, items).runs:
+            load, slot_of, pos, fuel, tank, t = list(run.trip.order), {p: s for s, p in run.items}, inst.depot, None, ct.capacity, run.depart
+            if run.bay_slot is not None:
+                van["phases"].append((run.bay_slot * L, "loading", list(load)))
+                events.append((run.bay_slot * L, f"{name} loads parcels {', '.join(map(str, load))} at the depot.", "plain"))
+            van["phases"].append((t, "driving", list(load)))
+            events.append((t, f"{name} leaves the depot with parcels {', '.join(map(str, load))}.", "plain"))
+            for pid in [*load, None]:
+                model = inst.model.with_(fragile=True) if any(inst.by_pid[q].cls == "fragile" for q in load) else inst.model
+                dest = inst.depot if pid is None else inst.by_pid[pid].dest
+                lg = api.leg(pos, dest, fuel, model)
+                cells = lg.cells(pos, dest, model)
+                van["plans"].append((t, [_idx(c) for c in cells]))
+                for c in cells[1:]:
+                    cost += model.step(ct, c)
+                    tank = None if tank is None else ct.capacity if c in ct.stations else tank - ct.terrain[c]
+                    van["steps"].append((t, t + ct.terrain[c], _idx(c), tank, 0, round(cost), 0, 0))
+                    t += ct.terrain[c]
+                pos, fuel = dest, lg.arrive_fuel
+                if pid is None:
+                    van["phases"].append((t, "depot", []))
+                    events.append((t, f"{name} is back at the depot.", "plain"))
+                    continue
+                if t < slot_of[pid] * L:
+                    van["phases"].append((t, "door", list(load)))
+                    t = slot_of[pid] * L
+                done[pid] = (t, vid, slot_of[pid])
+                load.remove(pid)
+                van["phases"].append((t, "driving", list(load)))
+                events.append((t, f"{name} delivers parcel {pid} ({CLASS_NAMES[inst.by_pid[pid].cls]}) in slot {slot_of[pid]}, as planned.", "good"))
+    parcels = [q | ({"t": done[q["id"]][0], "van": done[q["id"]][1], "slot": done[q["id"]][2], "late": False} if q["id"] in done else {"t": None}) for q in _parcels(inst.parcels)]
+    return _city(_key(pcfg), dark) | {"mode": "day", "plan": True, "key": f"plan{key}", "title": title, "setup": "", "slot": L, "slots": inst.horizon, "end": end, "at": 0, "vans": vans, "parcels": parcels,
+                                    "events": sorted(events, key=lambda e: e[0]), "tank": ct.capacity, "lost": {"t": None, "ids": []}, "closure": None, "rival": None, "marks": []}
+
+
+def plan_html(inst, assignment, pcfg, dark=False, title="The plan", key="") -> str:
+    return fleet_html(plan_payload(inst, assignment, pcfg, dark, title, key))
+
+
 def routes_payload(inst, assignment, pcfg, dark=False, title="Planned trips") -> dict:
     lines, vans = [], _vans(pcfg)
     parcels = _parcels(inst.parcels)
@@ -191,7 +239,7 @@ def routes_payload(inst, assignment, pcfg, dark=False, title="Planned trips") ->
             if not (run.trip and run.trip.ok):
                 continue
             lines.append({"colour": vans[vid]["colour"], "cells": [_idx(c) for c in run_cells(inst, run)], "name": f"V{vid}, trip {k + 1}", "van": vid, "shift": (vid - 1) * 0.16,
-                          "text": f"Slots {run.first} to {run.last}. Parcels {', '.join(map(str, run.trip.order))}.", "ids": list(run.trip.order)})
+                          "text": (f"Slots {run.first} to {run.last}" if run.last > run.first else f"Slot {run.first}") + f". Parcels {', '.join(map(str, run.trip.order))}.", "ids": list(run.trip.order)})
     for q in parcels:
         got = (assignment or {}).get(q["id"])
         if got and got[0] != "defer":
@@ -214,10 +262,18 @@ def risk_payload(cond, slot, parcel, pcfg, dark=False) -> dict:
             continue
         cells = lg.cells(pcfg.depot, parcel.dest, model, _key(pcfg))
         risk = sum(ct.terrain[c] * cond.p_delay(city.zone_of(c), slot) for c in cells[1:]) / max(1, sum(ct.terrain[c] for c in cells[1:]))
-        lines.append({"colour": colour, "cells": [_idx(c) for c in cells], "name": name, "shift": -0.12 if model is api.PLAIN else 0.12,
-                      "burn": lg.burn, "risk": risk, "text": f"Travel time {lg.burn:g}. Average chance of delay on the way {100 * risk:.0f} %."})
+        price = lg.burn * (1 + pcfg.risk_lambda * risk)                                # = the sum of c x (1 + lambda x P(delay)) over the cells
+        lines.append({"colour": colour, "cells": [_idx(c) for c in cells], "name": name, "shift": -0.12 if model is api.PLAIN else 0.12, "burn": lg.burn, "risk": risk, "price": price,
+                      "text": f"Travel time {lg.burn:g}, average chance of delay on the way {100 * risk:.0f}\u00a0%. Price with risk: {lg.burn:g} x (1 + {pcfg.risk_lambda:g} x {risk:.2f}) = {price:.0f}."})
+    if len(lines) == 2:
+        a, b = lines
+        why = ("Both routes are the same: here no detour is worth it." if a["cells"] == b["cells"] else
+               f"The planner takes the route with the lowest price. The risk-aware route is {b['burn'] - a['burn']:g} units longer, but its price is {a['price'] - b['price']:.0f} lower, because it avoids risky zones.")
+    else:
+        why = ""
     return _city(_key(pcfg), dark) | {"mode": "lines", "title": f"Chance of delay in slot {slot}", "note": f"{_sky(cond, slot).capitalize()}. A redder zone means a delay is more likely there.",
-                                    "vans": [], "parcels": _parcels([parcel]), "lines": lines, "zones": _zones(cond, [slot]), "zone_slot": slot}
+                                    "vans": [], "parcels": _parcels([parcel]), "lines": lines, "zones": _zones(cond, [slot]), "zone_slot": slot, "why": why,
+                                    "facts": {"title": "Average chance of a delay per district", "rows": [(d.capitalize(), f"{100 * cond.district_p_delay(d, slot):.0f} %") for d in city.DISTRICTS]}}
 
 
 def risk_html(cond, slot, parcel, pcfg, dark=False) -> str:
@@ -227,7 +283,7 @@ def risk_html(cond, slot, parcel, pcfg, dark=False) -> str:
 # ------------------------------------------------------------------ one van on the OEL page
 def _oel_payload(oel_cfg, dark, stops, frames, title, **more):
     capacity = more.pop("capacity", api.city(oel_cfg).capacity)
-    return _city(oel_cfg, dark) | {"stops": stops, "frames": frames, "title": title, "route": None, "game": False, "follow": False, "outcome": None, "capacity": capacity} | more
+    return _city(oel_cfg, dark) | {"stops": stops, "frames": frames, "title": title, "route": None, "game": False, "follow": False, "outcome": None, "capacity": capacity, "wide": True} | more
 
 
 def game_html(oel_cfg, start, goal, rival, log, outcome, title, dark=False) -> str:

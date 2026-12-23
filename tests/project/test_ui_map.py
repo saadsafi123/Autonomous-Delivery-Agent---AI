@@ -93,7 +93,12 @@ def test_risk_map_shows_the_network_and_a_route_that_changes():
         plain, aware = d["lines"]
         if plain["cells"] != aware["cells"]:
             found += 1
-            assert aware["burn"] * (1 + PROJECT.risk_lambda * aware["risk"]) <= plain["burn"] * (1 + PROJECT.risk_lambda * plain["risk"]) + 1e-6
+            assert aware["price"] <= plain["price"] + 1e-6 and "avoids risky zones" in d["why"]
+            m = api.CostModel(risk=risk_costs.risk_layer(cond, 7, PROJECT))
+            for x in (plain, aware):                                                # the price in the text is the planner's own price of the drive
+                assert x["price"] == pytest.approx(sum(m.step(api.city(), divmod(c, C.INSTANCE.n)) for c in x["cells"][1:]))
+        else:
+            assert "no detour" in d["why"]
     assert found
 
 
@@ -144,3 +149,24 @@ def test_the_log_of_the_day_says_when_the_rival_rests(day):
     rests = [t for t, on in awake if not on]
     assert rests and [t for t, text, _ in d["events"] if "The rival gives up" in text] == rests
     assert [t for t, *_ in d["events"]] == sorted(t for t, *_ in d["events"])
+
+
+@pytest.mark.parametrize("day_no", [0, 4])
+def test_the_plan_animation_keeps_every_time_of_the_schedule(day_no):
+    from src.project.csp.model import evaluate_vehicle, items_by_vehicle
+    inst = daily_instance(day_no, PROJECT)
+    plan = BT.solve(inst, near=True, max_assignments=5000, max_seconds=30).assignment
+    d = _data(M.plan_html(inst, plan, PROJECT))
+    n, ct, L = C.INSTANCE.n, api.city(), inst.slot_len
+    assert d["plan"] and d["rival"] is None and not d["marks"] and {q["id"]: [q["van"], q["slot"]] for q in d["parcels"]} == {p: list(v) for p, v in plan.items()}
+    t_of, total = {q["id"]: q["t"] for q in d["parcels"]}, 0
+    for vid, items in items_by_vehicle(plan).items():
+        van, runs = d["vans"][vid], evaluate_vehicle(inst, vid, items).runs
+        for r in runs:
+            assert [t_of[p] for p in r.trip.order] == pytest.approx(list(r.trip.deliveries))                       # handed over exactly when the checker says
+        assert [t for t, what, _ in van["phases"][1:] if what == "depot"] == pytest.approx([r.trip.back for r in runs])
+        assert van["steps"][-1][5] == pytest.approx(sum(r.trip.cost for r in runs), abs=1)
+        cells = [PROJECT.depot] + [divmod(s[2], n) for s in van["steps"]]
+        assert all(b in ct.out[a] for a, b in zip(cells, cells[1:])) and min(s[3] for s in van["steps"]) >= 0
+        assert all(a[1] <= b[0] for a, b in zip(van["steps"], van["steps"][1:]))
+    assert all(q["slot"] * L <= q["t"] <= (q["slot"] + 1) * L and q["first"] <= q["slot"] <= q["last"] for q in d["parcels"])
