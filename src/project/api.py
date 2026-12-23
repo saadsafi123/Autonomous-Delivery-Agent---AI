@@ -119,7 +119,7 @@ PLAIN = CostModel()
 
 
 # ------------------------------------------------------------------------------------------------ cost(a, b)
-@lru_cache(maxsize=8192)
+@lru_cache(maxsize=1024)      # one entry holds the whole city (~150 KB); 8192 of them filled the memory in the 30-day runs
 def _dijkstra(source, model: CostModel, oel_cfg: C.Config = C.DEFAULT):
     """Our own Dijkstra from `source` on the directed city graph. Returns (dist, parent) dicts."""
     ct = city(oel_cfg)
@@ -282,11 +282,13 @@ class Leg:
     burn: float                 # fuel burned in total
     arrive_fuel: float          # fuel left on arrival at b (full if b is a station)
     via: tuple = ()             # stations visited on the way, in order
+    paths: CostModel | None = None  # set when the paths come from another model than the prices (see leg)
 
     def cells(self, a, b, model: CostModel = PLAIN, oel_cfg: C.Config = C.DEFAULT):
         """The driven cells a ... b (None if the leg is impossible)."""
         if not self.ok:
             return None
+        model = self.paths or model
         points, out = [tuple(a), *self.via, tuple(b)], [tuple(a)]
         for x, y in zip(points, points[1:]):
             out += path(x, y, model, oel_cfg)[1:]
@@ -334,8 +336,23 @@ def serviceable_cells(model: CostModel = PLAIN, oel_cfg: C.Config = C.DEFAULT) -
 
 
 def leg(a, b, fuel: float | None = None, model: CostModel = PLAIN, oel_cfg: C.Config = C.DEFAULT) -> Leg:
-    """Cached front of _leg (the CSP asks the same legs many times). Returned Leg objects must not be modified."""
-    return _leg(tuple(a), tuple(b), None if fuel is None else float(fuel), model, oel_cfg)
+    """Cached front of _leg (the CSP asks the same legs many times). Returned Leg objects must not be modified.
+    With a fragile or risk-aware model the preferred paths are longer and may not fit the tank although the shortest ones do. Then the
+    van takes the plain shortest paths, at the prices of `model`: a rough or risky way is better than no delivery."""
+    a, b, fuel = tuple(a), tuple(b), None if fuel is None else float(fuel)
+    lg = _leg(a, b, fuel, model, oel_cfg)
+    return lg if lg.ok or not (model.fragile or model.risk) else _plain_way(a, b, fuel, model, oel_cfg)
+
+
+@lru_cache(maxsize=100_000)
+def _plain_way(a, b, fuel, model: CostModel, oel_cfg: C.Config) -> Leg:
+    plain = CostModel(closed=model.closed)
+    lg = _leg(a, b, fuel, plain, oel_cfg)
+    if not lg.ok:
+        return lg
+    ct = city(oel_cfg)
+    price = sum(model.step(ct, c) for c in lg.cells(a, b, plain, oel_cfg)[1:])
+    return Leg(True, float(price), lg.burn, lg.arrive_fuel, lg.via, plain)
 
 
 @lru_cache(maxsize=500_000)
@@ -358,11 +375,12 @@ def _leg(a, b, fuel, model: CostModel, oel_cfg: C.Config) -> Leg:
         c = cost(a, b, model, oel_cfg)
         return Leg(c < INF, c, burn(a, b, model, oel_cfg) if c < INF else INF, INF)
     cap = ct.capacity
-    f0 = cap if fuel is None or a in ct.stations else min(float(fuel), cap)
-    need = reserve(b, model, oel_cfg)                     # fuel that must be left on arrival
+    # a van leaves a station with a full PLANNED tank; on the road it may hold more than that (the simulator's emergency canister)
+    f0 = cap if fuel is None or a in ct.stations else fuel
+    need = reserve(b, model, oel_cfg)                     # fuel that must be left on arrival (reserve = 0 at a station)
     best = None                                           # (cost, -arrive_fuel, via, burned)
     d_burn = burn(a, b, model, oel_cfg)
-    if d_burn <= f0 and (b in ct.stations or f0 - d_burn >= need):
+    if f0 - d_burn >= need:
         arrive = cap if b in ct.stations else f0 - d_burn
         best = (cost(a, b, model, oel_cfg), -arrive, (), d_burn)
     st, sdist, snext = _station_hops(model, oel_cfg)
@@ -375,7 +393,7 @@ def _leg(a, b, fuel, model: CostModel, oel_cfg: C.Config) -> Leg:
             if sdist[s1][s2] == INF:
                 continue
             b2 = burn(s2, b, model, oel_cfg)
-            if b2 > cap or (b not in ct.stations and cap - b2 < need):
+            if cap - b2 < need:
                 continue
             total = c1 + sdist[s1][s2] + cost(s2, b, model, oel_cfg)
             arrive = cap if b in ct.stations else cap - b2

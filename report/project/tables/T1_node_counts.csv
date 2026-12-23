@@ -1,0 +1,6 @@
+# Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+depth,Minimax,Alpha-Beta,Alpha-Beta + our ordering,saved %,saved % (our ordering),same value
+2,400,299,255,25.2000,36.3000,True
+3,1446,828,646,42.7000,55.3000,True
+4,4821,1750,1165,63.7000,75.8000,True
+5,17044,4321,2640,74.6000,84.5000,True

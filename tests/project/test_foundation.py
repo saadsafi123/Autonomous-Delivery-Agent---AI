@@ -187,3 +187,20 @@ def test_project_config_matches_the_generator_and_validates():
 def test_slot_length_rule():
     assert parcels.slot_length() == 495.0                                      # D-1 rule on day 0 (recorded in DECISIONS.md)
     assert parcels.slot_length(PROJECT.with_(slot_length=300)) == 300.0
+
+
+def test_a_fragile_drive_falls_back_to_the_shortest_way_when_the_smooth_one_does_not_fit_the_tank():
+    """With just enough fuel for the plain way, a fragile drive must still be possible, priced as the fragile price of the cells driven."""
+    ct, m, used = api.city(), api.CostModel(fragile=True), 0
+    ps = parcels.destination_pool()[::4]
+    for a in ps:
+        for b in ps:
+            fuel = api.burn(a, b) + api.reserve(b)
+            if a == b or fuel > ct.capacity or not api.leg(a, b, fuel).ok:
+                continue
+            lg = api.leg(a, b, fuel, m)
+            assert lg.ok
+            cells = lg.cells(a, b, m)
+            assert lg.cost == sum(m.step(ct, x) for x in cells[1:]) and lg.burn == sum(ct.terrain[x] for x in cells[1:])
+            used += lg.paths is not None
+    assert used > 0
