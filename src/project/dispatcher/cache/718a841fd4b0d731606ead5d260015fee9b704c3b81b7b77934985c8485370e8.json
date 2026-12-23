@@ -1,0 +1,23 @@
+{
+ "key_index": 1,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": "x03",
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "The request did not specify a time slot for the risk-aware trip, and rule 2 states that slot numbers must not be guessed. Please provide the time slot you would like to use.",
+     "thought_signature": "EqQBCqEBAVjVB3t685btj9hUv45wLLdFeZ2ta9vE09O1-CBDHtQM4dsRZZRlPojH93sgjnUWdnCqGI1TLWB4PclrGxsgMFIw225e9LOVOk5iQ1HTFA9WceN5bkzWcHgOEoSzi_8-tNFVXTtxmu5S67aRNH10nHSolXzgzjehyCshBNK03EdTNkMbEHeyt2sXmQX3tMCC-wiuN25TM0RzXLe5gCMkl6Q="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "The request did not specify a time slot for the risk-aware trip, and rule 2 states that slot numbers must not be guessed. Please provide the time slot you would like to use.",
+  "usage": {
+   "output": 39,
+   "prompt": 1078
+  }
+ },
+ "temperature": 0.0
+}

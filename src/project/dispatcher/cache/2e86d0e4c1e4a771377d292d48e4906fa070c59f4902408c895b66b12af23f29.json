@@ -1,0 +1,23 @@
+{
+ "key_index": 1,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": "x01",
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "To make a new schedule, please let me know which time slot the change applies to (`from_slot`), and if any road segments are closed (`closed_segments`) or vehicles are out of service (`vehicles_down`).",
+     "thought_signature": "EqMBCqABAVjVB3teFummOrwY3p7kZ7wKLLBegmpXfBUmBwW0jkbKR4i68HkQwfG_5gD4pKQJWqZEaB6vyNgXBc3sfVHHxvxeQRhcFYC2TuO5swUlpKG5-U_6d-k1TU5QEfHpA677xOEm7B-RV9zMY-vyYjxFIkrWSS8VxtCTxbtBF5F66_1VpzyBL_FJ99lFZfFSSxWj9FNIEI0oEGKhk3-oPMYisQ=="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "To make a new schedule, please let me know which time slot the change applies to (`from_slot`), and if any road segments are closed (`closed_segments`) or vehicles are out of service (`vehicles_down`).",
+  "usage": {
+   "output": 45,
+   "prompt": 1072
+  }
+ },
+ "temperature": 0.0
+}

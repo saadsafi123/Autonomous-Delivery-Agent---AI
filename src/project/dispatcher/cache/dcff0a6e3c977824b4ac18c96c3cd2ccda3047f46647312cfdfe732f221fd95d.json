@@ -1,0 +1,23 @@
+{
+ "key_index": 1,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": "p01",
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "The best route visiting parcels 4, 9, and 21 in that order has a visiting order of [21, 9, 4], a travel time of 489 minutes, a cost of 489, and refuelling stops at [[25, 8], [20, 20], [20, 20]].",
+     "thought_signature": "EqQBCqEBAVjVB3vTgIW1aPESrWtliHAmhRcEO_EBtxN_4QAh1Pdo5yKI_IbwKWKTRZbKgJBNVsE-Y5kXEmaxqvm5ly7vu3QwDDyNBdLaSljWcdGzscvIEu3tuS4rh-DWe3wkUwnV8YxRPvgpTE_bLscTeZAQPZJkCBagWke15NxdUs1iE3xjvPTadP5DDQP3UDPJaG1cfm2LCJZWSWlGP6VBX8Er6V8="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "The best route visiting parcels 4, 9, and 21 in that order has a visiting order of [21, 9, 4], a travel time of 489 minutes, a cost of 489, and refuelling stops at [[25, 8], [20, 20], [20, 20]].",
+  "usage": {
+   "output": 80,
+   "prompt": 1082
+  }
+ },
+ "temperature": 0.0
+}

@@ -1,0 +1,23 @@
+{
+ "key_index": 0,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": "p06",
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "Reschedule complete. Parcel 13 cannot be on time. Scheduled 19 open parcels starting from slot 3.",
+     "thought_signature": "EqQBCqEBAVjVB3uqGcIBVe1XDc9sLeTBUY-ncPUu3TmuiGN6Byjt46xrHNxE8bNqF74HJce8cj1Hi84zoIVCGpXFahya1rf0PVn-EcaM31fEosf6ZB8zXzYkXdBl_tCgjf9LJl0S5e4VsM8jj3mjuJuWdUnTMZSdnyo7uSIczAn-zDxlvpXNEXWqTvaApH_6SDer6UG4o3J4XAjSRm8V_9ie9DKq2UA="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Reschedule complete. Parcel 13 cannot be on time. Scheduled 19 open parcels starting from slot 3.",
+  "usage": {
+   "output": 25,
+   "prompt": 1254
+  }
+ },
+ "temperature": 0.0
+}

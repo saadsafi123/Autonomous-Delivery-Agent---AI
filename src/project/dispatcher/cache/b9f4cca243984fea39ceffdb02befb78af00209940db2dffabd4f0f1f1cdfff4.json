@@ -1,0 +1,40 @@
+{
+ "key_index": 1,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": "x06",
+ "response": {
+  "calls": [
+   {
+    "args": {
+     "parcel_ids": [
+      24
+     ]
+    },
+    "name": "plan_route"
+   }
+  ],
+  "raw": {
+   "parts": [
+    {
+     "function_call": {
+      "args": {
+       "parcel_ids": [
+        24
+       ]
+      },
+      "id": "call_1689703243298831264",
+      "name": "plan_route"
+     },
+     "thought_signature": "EqMBCqABAVjVB3tGOR03yO19USEFvHQkZJfoyUrpOshFaYEt0cP8IQZV6-s7GNEUw1P4y51CMVnSFbXCOenC9g1srRQbee-7xqZKql8fe-cbQItjI83dfdlyrYj7x3GGl6AyYsO2PKP3e-O3iRk1k23hvG_gp5UCR6MT329ZmlJG00kMIFjNDzbvWaWDeLmgg1YgzbLU11fHlNFvyxtUtEKetrHOdg=="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "",
+  "usage": {
+   "output": 17,
+   "prompt": 977
+  }
+ },
+ "temperature": 0.0
+}

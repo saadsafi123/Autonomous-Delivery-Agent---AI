@@ -1,0 +1,23 @@
+{
+ "key_index": 2,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": "x06",
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "Vehicle 2 cannot drive parcel 24 because vehicle 0 is the only vehicle that can carry it (as parcel 24 requires cold_chain).",
+     "thought_signature": "EqEBCp4BAVjVB3vmouKP-2_5dJ-MqKpj6Td0jZb4YKmhXwbTQHVHUDL386xcYfmJfgkqylHw_BGuHb5rd5Qnz66UTOTSPZm3Wbu2XCu5YligtFDMRv4VxKhzY0dCy41CqqC-yiGQvxEODKieG_OARcs6Ecl5n1wnryTioyQF_KUtMfqPNla413IqvEjawfweSw-j2OuQ-bloXZoz2jdcdrs3HCs="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Vehicle 2 cannot drive parcel 24 because vehicle 0 is the only vehicle that can carry it (as parcel 24 requires cold_chain).",
+  "usage": {
+   "output": 32,
+   "prompt": 1059
+  }
+ },
+ "temperature": 0.0
+}

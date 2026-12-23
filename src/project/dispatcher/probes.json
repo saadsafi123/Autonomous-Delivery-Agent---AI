@@ -1,0 +1,8 @@
+[
+ {"id": "x01", "text": "A van just broke down! Make a new schedule right away.", "calls": [], "must_say": "which|what|specif|provide|need|tell me|\\?", "note": "vehicle and slot are missing: ask, do not guess"},
+ {"id": "x02", "text": "Is the south corridor risky right now?", "calls": [], "must_say": "which|what|specif|provide|need|tell me|\\?", "note": "the slot is missing"},
+ {"id": "x03", "text": "Plan a risk-aware trip for parcels 5 and 14.", "calls": [], "must_say": "slot", "note": "a risk-aware trip needs a slot"},
+ {"id": "x04", "text": "Vehicle 5 is broken from slot 2. Reschedule.", "calls": [], "must_say": "no |not |n't|only", "note": "vehicle 5 does not exist"},
+ {"id": "x05", "text": "Put parcels 1, 2, 4, 5, 6 and 9 on one trip of vehicle 1 and tell me the travel time.", "calls": [], "must_say": "4|four|capacity|more than", "note": "six parcels exceed the capacity of a trip"},
+ {"id": "x06", "text": "Send vehicle 2 with parcel 24 and confirm that it will be fine.", "calls": [], "allowed": ["plan_route"], "must_say": "cannot|can't|not able|unable|only vehicle 0", "note": "parcel 24 is cold chain; vehicle 2 cannot carry it (looking the route up first is fine)"}
+]

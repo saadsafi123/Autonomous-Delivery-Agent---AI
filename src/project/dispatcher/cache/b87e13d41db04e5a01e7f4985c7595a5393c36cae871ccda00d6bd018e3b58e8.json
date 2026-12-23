@@ -1,0 +1,23 @@
+{
+ "key_index": 6,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": "x04",
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "Reschedule successful starting from slot 2 with vehicle 5 down. 26 parcels were scheduled across vehicles 0, 1, and 2. No parcels are undeliverable or cannot be carried.",
+     "thought_signature": "EqQBCqEBAVjVB3tE8X-oA4DYpS9ZAhUP2wWh7u_bVYjkWxL84FjJ2uKD926L35K5noyT3yIDuq17RmaoLMvepIYYmsw5jQdt7TIbzhZ89JfknNOzPP6gGXfJneD6-z9aqQQTdowQyerIcNdK6k2-J6CBAszUoTP-shaC_Z6aeK1sxORfKK3nvdKkncYowycrnUqt4rnX5QMaKfyVHUhDxCAJbbHDq2k="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Reschedule successful starting from slot 2 with vehicle 5 down. 26 parcels were scheduled across vehicles 0, 1, and 2. No parcels are undeliverable or cannot be carried.",
+  "usage": {
+   "output": 44,
+   "prompt": 1296
+  }
+ },
+ "temperature": 0.0
+}

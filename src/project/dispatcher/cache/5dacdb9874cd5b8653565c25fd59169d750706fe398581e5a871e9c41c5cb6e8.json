@@ -1,0 +1,39 @@
+{
+ "key_index": 2,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": "x01",
+ "response": {
+  "calls": [
+   {
+    "args": {
+     "with_disruptions": true
+    },
+    "name": "simulate"
+   }
+  ],
+  "raw": {
+   "parts": [
+    {
+     "text": "Thought: I will simulate today's deliveries with the new schedule to check performance and see if there are any issues."
+    },
+    {
+     "function_call": {
+      "args": {
+       "with_disruptions": true
+      },
+      "id": "call_6932114016368604657",
+      "name": "simulate"
+     },
+     "thought_signature": "EqEBCp4BAVjVB3shgaECYOMunh4KZfuxZFjo9utN-bkrQ9WPVudM7WrU3lZ5OwDVxKtw6L2zc-8Wvu0pn_tYqPeJF0izMFTizkDjRpr_wmA-eSoagl69EZF59eCAK1bQ7e7V2Dw34Z15EtlFX_1NkE8Hcr2B7oJoh2xeOvB1cZc4vjCeQPIb86yjUtMtcof0Xicjdb-VZjCGZVuC22XWNvxyPbU="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "Thought: I will simulate today's deliveries with the new schedule to check performance and see if there are any issues.",
+  "usage": {
+   "output": 40,
+   "prompt": 1334
+  }
+ },
+ "temperature": 0.0
+}

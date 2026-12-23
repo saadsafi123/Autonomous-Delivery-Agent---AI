@@ -1,0 +1,23 @@
+{
+ "key_index": 6,
+ "model": "gemini-3.5-flash-lite",
+ "request_id": "x02",
+ "response": {
+  "calls": [],
+  "raw": {
+   "parts": [
+    {
+     "text": "The south corridor has a medium risk right now (slot 0) with a 36% probability of delay due to storm weather.",
+     "thought_signature": "EqMBCqABAVjVB3u2WGVxylFH0CtJnA2JDVAlEPTwf3TNq81jQC9MY33cGcyItkxGZMJI6TdlOA8xtWNZXDo4wFkrDP9HgoUjF0_NOWAAZkRFmOj_gccvY9MxUyZNF7qocMOOPma9o6rhhP5VQvd5c6VKBqGRNKdonVUGy0WHQLY6GWDrO7ISuuGb_fuRaCjR92i34aFU-emMRBgW9Au4K_1irDBwsg=="
+    }
+   ],
+   "role": "model"
+  },
+  "text": "The south corridor has a medium risk right now (slot 0) with a 36% probability of delay due to storm weather.",
+  "usage": {
+   "output": 28,
+   "prompt": 1044
+  }
+ },
+ "temperature": 0.0
+}
