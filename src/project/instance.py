@@ -111,7 +111,10 @@ class ProjectConfig:
         return out
 
 
-PROJECT = ProjectConfig()
+_changed = C.env_overrides("TOWER_PROJECT")          # live viva change (src/project/viva.py); empty in normal runs
+if "disruptions" in _changed:
+    _changed["disruptions"] = tuple(Disruption(*d) for d in _changed["disruptions"])
+PROJECT = ProjectConfig(**_changed)
 
 
 if __name__ == "__main__":

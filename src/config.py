@@ -6,6 +6,8 @@ is a field of `Config`. Edit it here (or pass overrides to `Config(...)`) and re
 from __future__ import annotations
 
 import hashlib
+import json
+import os
 import sys
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -142,7 +144,15 @@ class Config:
         return replace(self, **kw)
 
 
-DEFAULT = Config()
+def env_overrides(name: str) -> dict:
+    """Live viva change (src/project/viva.py): a JSON object in an environment variable replaces defaults BEFORE any module reads them,
+    so every module and every worker process sees the same changed instance. Unset in normal runs."""
+    def tup(v):
+        return tuple(tup(x) for x in v) if isinstance(v, list) else v
+    return {k: tup(v) for k, v in json.loads(os.environ.get(name, "{}")).items()}
+
+
+DEFAULT = Config(**env_overrides("TOWER_CITY"))
 
 
 def cost_of(code: int) -> int:
