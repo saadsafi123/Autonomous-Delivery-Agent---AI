@@ -274,7 +274,7 @@ def plan(start, goals, model: CostModel = PLAIN, fragile_goals=(), return_home: 
 
 
 # ------------------------------------------------------------------------------------------------ fuel-aware legs
-@dataclass
+@dataclass(frozen=True)
 class Leg:
     """One drive a -> b that respects the tank: directly, or through a chain of charging stations."""
     ok: bool
@@ -334,6 +334,12 @@ def serviceable_cells(model: CostModel = PLAIN, oel_cfg: C.Config = C.DEFAULT) -
 
 
 def leg(a, b, fuel: float | None = None, model: CostModel = PLAIN, oel_cfg: C.Config = C.DEFAULT) -> Leg:
+    """Cached front of _leg (the CSP asks the same legs many times). Returned Leg objects must not be modified."""
+    return _leg(tuple(a), tuple(b), None if fuel is None else float(fuel), model, oel_cfg)
+
+
+@lru_cache(maxsize=500_000)
+def _leg(a, b, fuel, model: CostModel, oel_cfg: C.Config) -> Leg:
     """Cheapest way to drive a -> b with `fuel` in the tank (None = full), under the OEL fuel rules.
 
     Options: the direct cheapest path if its burn fits the tank, or a -> s1 -> ... -> s2 -> b through stations

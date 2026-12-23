@@ -1,0 +1,14 @@
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
+== Task 2: fleet scheduling CSP
+            instance                                         method             result  assignments tried  consistency checks  backtracks / steps  run time s  parcels scheduled deferred counting bound trips checker
+  daily (31 parcels)                        backtracking + MRV + FC             solved                 31                3928                   0        0.49                 31        0              -     9   valid
+  daily (31 parcels)                         min-conflicts (seed 0)             solved                 60                  69                   8        0.05                 31        0              -    11   valid
+stress (149 parcels)    backtracking + MRV + FC (all parcels today)        no_solution                221              173560                  98       10.94                  0        -             56     -       -
+stress (149 parcels) min-conflicts, max-CSP (defer allowed, seed 0) valid, 97 deferred              80700               90701               10000       13.30                 52       97             56    13   valid
+      variant days solved assignments tried (mean ± 95% CI) run time s (mean ± 95% CI)  max assignments
+           BT        1/10                     90027 ± 19548                2.60 ± 0.70           100000
+       BT+MRV       10/10                          186 ± 16                0.52 ± 0.09              230
+    BT+MRV+FC       10/10                            34 ± 5                0.16 ± 0.02               57
+BT+MRV+FC+LCV       10/10                          260 ± 51                1.56 ± 0.23              492
+Task 2 done in 142 s -> F:\Semester 7\AI Lab\OEL and Project\project\report\project
+Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
