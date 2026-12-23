@@ -11,11 +11,72 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import altair as alt  # noqa: E402
-import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
 from src import config as C  # noqa: E402
+
+st.set_page_config(page_title="Control tower", page_icon=":material/local_shipping:", layout="wide", initial_sidebar_state="collapsed")
+PAGES = ["Live day", "Schedule & routes", "Risk", "Rival game", "Dispatcher", "Results", "About"]
+DARK = st.context.theme.type == "dark"
+
+# ---------------------------------------------------------------- the frame: sign, theme button, pages
+CSS = f"""<style>
+[data-testid="stHeader"] {{background: transparent;}} [data-testid="stHeader"], [data-testid="stHeader"] * {{pointer-events: none;}} [data-testid="stHeader"] button, [data-testid="stHeader"] button * {{pointer-events: auto;}}
+.block-container {{padding-top: 1.1rem; padding-bottom: 2rem; max-width: 1560px;}}
+.sign {{background: #00664b; color: #fff; border-radius: 14px; padding: 6px;}}
+.sign > div {{border: 2px solid rgba(255,255,255,.9); border-radius: 9px; padding: 9px 20px;}}
+.sign .name {{font-size: clamp(1.25rem, 2.2vw, 1.85rem); font-weight: 600; line-height: 1.15;}}
+.sign .team {{margin-top: 5px; font-size: .98rem;}} .sign .facts {{margin-top: 2px; font-size: .88rem; color: #d3ebe2;}}
+[data-testid="stMetric"] {{background: {'#16211f' if DARK else '#fff'}; border: 1px solid {'#2c3b38' if DARK else '#d5dee0'}; border-radius: 10px; padding: 9px 14px;}}
+[data-testid="stTab"] p, button[data-baseweb="tab"] p {{font-size: 1.04rem;}}
+.wait {{display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 420px; text-align: center; border: 1px solid {'#2c3b38' if DARK else '#d5dee0'}; border-radius: 10px; background: {'#16211f' if DARK else '#fff'};}}
+.wait i {{width: 46px; height: 46px; border-radius: 50%; border: 5px solid {'#2c3b38' if DARK else '#dfe8e6'}; border-top-color: {'#1f9d78' if DARK else '#00664b'}; animation: turn .9s linear infinite;}}
+.wait b {{font-size: 1.1rem; font-weight: 600;}} .wait span {{color: {'#9fb2ae' if DARK else '#5a6b70'};}} @keyframes turn {{to {{transform: rotate(360deg);}}}}
+</style>"""
+
+
+def sign():
+    inst = C.INSTANCE
+    left, right = st.columns([12, 1.35], vertical_alignment="center")
+    left.markdown(CSS + f"""<div class="sign"><div><div class="name">Smart City Delivery Control Tower</div><div class="team">{C.stamp()}</div>
+<div class="facts">Instance {inst.instance_id}: {inst.n} x {inst.n} city, {inst.adversary} rival, slip {inst.slip_probability}</div></div></div>""",
+                  unsafe_allow_html=True)
+    if right.button("Light" if DARK else "Dark", icon=":material/light_mode:" if DARK else ":material/dark_mode:", key="theme", width="stretch", help="Switch between the light and the dark look"):
+        switch_theme("Light" if DARK else "Dark")
+
+
+def switch_theme(name):
+    """Streamlit keeps the chosen theme in the browser (the same place its own menu uses). Write it there and load the page again; settings and page are in the link."""
+    st.iframe(f"""<script>const w = window.parent; w.localStorage.setItem("stActiveTheme-" + w.location.pathname + "-v2", JSON.stringify("{name}")); w.location.reload();</script>""", height=1)
+
+
+def loading(box, title, note=""):
+    """A turning wheel in `box` that says what the page is waiting for."""
+    box.markdown(f'<div class="wait" role="status"><i></i><b>{title}</b><span>{note}</span></div>', unsafe_allow_html=True)
+
+
+def show_map(key, steps, height):
+    """Run `steps` [(what we wait for, function), ...] and show the last result, a map page.
+    The loading note appears only the first time: a map that is already known stays where it is, so its animation is not interrupted."""
+    known = st.session_state.setdefault("known_maps", set())
+    box, out = None if key in known else st.empty(), None
+    for i, (what, work) in enumerate(steps, 1):
+        if box:
+            loading(box, what, f"Step {i} of {len(steps)}")
+        out = work()
+    (box or st).iframe(out, height=height)
+    known.add(key)
+
+
+# The sign and a loading note are on the screen before the slow imports start, so nobody looks at an empty page.
+sign()
+boot = st.empty()
+if "src.project.ui_map" not in sys.modules:
+    loading(boot, "Starting the control tower", "Loading the city, the planner and the risk model. This happens once.")
+
+import altair as alt  # noqa: E402
+import pandas as pd  # noqa: E402
+
 from src.project import api, city, results_index as RI, ui_map as M  # noqa: E402
 from src.project.csp import backtracking as BT, experiments as CX, min_conflicts as MC  # noqa: E402
 from src.project.csp.checker import check, replay  # noqa: E402
@@ -24,12 +85,9 @@ from src.project.fleet.day_sim import SETUPS, Setup, run_day  # noqa: E402
 from src.project.instance import PROJECT, Disruption  # noqa: E402
 from src.project.risk import exact, risk_costs, world_sim as W  # noqa: E402
 
-st.set_page_config(page_title="Control tower", page_icon=":material/local_shipping:", layout="wide", initial_sidebar_state="collapsed")
-PAGES = ["Live day", "Schedule & routes", "Risk", "Rival game", "Dispatcher", "Results", "About"]
 KINDS = [d.kind for d in PROJECT.disruptions]
 KIND_NAMES = {"road_closure": "Road closure", "vehicle_breakdown": "Van breaks down", "rival_swarm": "Rival swarm (2 moves)"}
 DRIVERS = ["Alpha-Beta search", "Follower (waits when blocked)"]
-DARK = st.context.theme.type == "dark"
 
 # ---------------------------------------------------------------- settings: name -> (default, how to read it from the link)
 DEFAULTS = {"day": 0, "setup": "C2", "events": ",".join(KINDS), "down": PROJECT.disruption("vehicle_breakdown").target, "slip": C.DEFAULT.slip_probability,
@@ -77,7 +135,7 @@ def reset():
 
 
 # ---------------------------------------------------------------- cached work
-@st.cache_resource(show_spinner="Solving the schedule ...", max_entries=30)
+@st.cache_resource(show_spinner=False, max_entries=30)
 def schedule(day, pcfg):
     inst = daily_instance(day, pcfg)
     r = BT.solve(inst, near=True, max_assignments=5000, max_seconds=30)
@@ -86,7 +144,7 @@ def schedule(day, pcfg):
     return inst, r
 
 
-@st.cache_resource(show_spinner="Simulating the day: schedule, routes, slips, rival ...", max_entries=30)
+@st.cache_resource(show_spinner=False, max_entries=30)
 def simulate(day, setup, pcfg):
     return run_day(day, setup, pcfg, trace=True)
 
@@ -95,7 +153,7 @@ def conditions(day, pcfg):
     return risk_costs.day_conditions(day, pcfg.horizon_slots, pcfg.seed_tag)
 
 
-@st.cache_data(show_spinner="Drawing the map ...", max_entries=30)
+@st.cache_data(show_spinner=False, max_entries=30)
 def day_map(day, setup, _pcfg, key, dark):
     return M.day_html(simulate(day, setup, _pcfg), _pcfg, conditions(day, _pcfg), dark)
 
@@ -112,7 +170,7 @@ def changed_routes(day, slot, _pcfg, key):
     return out
 
 
-@st.cache_resource(show_spinner="Playing the game ...", max_entries=60)
+@st.cache_resource(show_spinner=False, max_entries=60)
 def game(g, slip):
     """The same drive three times: Alpha-Beta, follower, and without a rival (the yardstick for win / draw / loss)."""
     from src.project.rival.drive import TUNED, play_drive
@@ -129,34 +187,7 @@ def game(g, slip):
     return a, b, rival, out
 
 
-# ---------------------------------------------------------------- the frame: sign, theme button, pages
-CSS = f"""<style>
-[data-testid="stHeader"] {{background: transparent;}} [data-testid="stHeader"], [data-testid="stHeader"] * {{pointer-events: none;}} [data-testid="stHeader"] button, [data-testid="stHeader"] button * {{pointer-events: auto;}}
-.block-container {{padding-top: 1.1rem; padding-bottom: 2rem; max-width: 1560px;}}
-.sign {{background: #00664b; color: #fff; border-radius: 14px; padding: 6px;}}
-.sign > div {{border: 2px solid rgba(255,255,255,.9); border-radius: 9px; padding: 9px 20px;}}
-.sign .name {{font-size: clamp(1.25rem, 2.2vw, 1.85rem); font-weight: 600; line-height: 1.15;}}
-.sign .team {{margin-top: 5px; font-size: .98rem;}} .sign .facts {{margin-top: 2px; font-size: .88rem; color: #d3ebe2;}}
-[data-testid="stMetric"] {{background: {'#16211f' if DARK else '#fff'}; border: 1px solid {'#2c3b38' if DARK else '#d5dee0'}; border-radius: 10px; padding: 9px 14px;}}
-[data-testid="stTab"] p, button[data-baseweb="tab"] p {{font-size: 1.04rem;}}
-</style>"""
-
-
-def sign():
-    inst = C.INSTANCE
-    left, right = st.columns([12, 1.35], vertical_alignment="center")
-    left.markdown(CSS + f"""<div class="sign"><div><div class="name">Smart City Delivery Control Tower</div><div class="team">{C.stamp()}</div>
-<div class="facts">Instance {inst.instance_id}: {inst.n} x {inst.n} city, {PROJECT.fleet_size} vans, {PROJECT.parcels_per_day} parcels a day, {inst.adversary} rival, slip {inst.slip_probability}</div></div></div>""",
-                  unsafe_allow_html=True)
-    if right.button("Light" if DARK else "Dark", icon=":material/light_mode:" if DARK else ":material/dark_mode:", key="theme", width="stretch", help="Switch between the light and the dark look"):
-        switch_theme("Light" if DARK else "Dark")
-
-
-def switch_theme(name):
-    """Streamlit keeps the chosen theme in the browser (the same place its own menu uses). Write it there and load the page again; settings and page are in the link."""
-    st.iframe(f"""<script>const w = window.parent; w.localStorage.setItem("stActiveTheme-" + w.location.pathname + "-v2", JSON.stringify("{name}")); w.location.reload();</script>""", height=1)
-
-
+# ---------------------------------------------------------------- settings of the open page
 def stamped(chart, height):
     """A chart in the page's colours with the stamp under it."""
     st.altair_chart(chart.properties(height=height).configure_view(strokeWidth=0), width="stretch")
@@ -218,12 +249,17 @@ def page_live(_):
     setting("day", c3.number_input, "Day", 0, 60)
     pcfg = config()
     setup = Setup(**{**SETUPS[S["setup"]].__dict__, "disruptions": bool(S["events"])})
-    st.iframe(day_map(int(S["day"]), setup, pcfg, repr((pcfg, setup)), DARK), height=905)
+    day = int(S["day"])
+    show_map(("day", day, repr((pcfg, setup)), DARK), [
+        ("Loading the risk model", lambda: exact.engine()),
+        (f"Simulating day {day}: schedule, routes, slips and the rival", lambda: simulate(day, setup, pcfg)),
+        ("Drawing the city", lambda: day_map(day, setup, pcfg, repr((pcfg, setup)), DARK))], 905)
     with st.expander("Compare the three ways of planning on this day"):
         if st.toggle("Simulate this day with C0, C1 and C2", key="compare"):
             rows = []
             for name in SETUPS:
-                r = simulate(int(S["day"]), Setup(**{**SETUPS[name].__dict__, "disruptions": bool(S["events"])}), pcfg)
+                with st.spinner(f"Simulating the day with {M.SETUP_NAMES[name]}"):
+                    r = simulate(int(S["day"]), Setup(**{**SETUPS[name].__dict__, "disruptions": bool(S["events"])}), pcfg)
                 rows.append({"Planning": M.SETUP_NAMES[name], "On time": 100 * r.on_time_rate, "Delivered": f"{len(r.delivered)} of {len(r.parcels)}", "Route cost": round(r.route_cost),
                              "Blocked by rival": r.interceptions, "New schedules": r.reschedules, "No van can carry": len(r.unservable)})
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config={"On time": st.column_config.ProgressColumn(format="%.0f %%", min_value=0, max_value=100)})
@@ -270,7 +306,8 @@ def why_not(inst, pcfg, chk):
 def page_schedule(pcfg):
     st.markdown("Every parcel gets one van and one time slot so that **no rule is broken**. Backtracking search finds this schedule before the day starts.")
     setting("day", st.columns([1, 6])[0].number_input, "Day", 0, 60)
-    inst, sol = schedule(int(S["day"]), pcfg)
+    with st.spinner("Searching for a schedule that keeps every rule"):
+        inst, sol = schedule(int(S["day"]), pcfg)
     chk = check(inst, sol.assignment) if sol.assignment else None
     c = st.columns([1.5, 1, 1, 1, 1])
     c[0].metric("Method", "Backtracking" if sol.method.startswith("BT") else "Min-conflicts", help=sol.method)
@@ -284,7 +321,7 @@ def page_schedule(pcfg):
         st.subheader("Who delivers what, and when")
         stamped(gantt(inst, sol.assignment), 210)
         st.subheader("The planned trips on the map")
-        st.iframe(M.routes_html(inst, sol.assignment, pcfg, DARK, f"Trips of day {S['day']}"), height=790)
+        show_map(("trips", S["day"], repr(pcfg), DARK), [("Drawing the trips", lambda: M.routes_html(inst, sol.assignment, pcfg, DARK, f"Trips of day {S['day']}"))], 790)
         with st.expander("All trips as a table"):
             st.dataframe(CX.schedule_table(inst, sol.assignment), hide_index=True, width="stretch")
             st.caption("Checked again on the raw city map: " + ("no problem found." if not replay(inst, sol.assignment) else "problems found."))
@@ -306,11 +343,12 @@ def page_risk(pcfg):
     day = int(setting("day", c1.number_input, "Day", 0, 60))
     slot = int(setting("slot", c2.slider, "Time slot", 0, pcfg.horizon_slots - 1))
     inst, cond = daily_instance(day, pcfg), conditions(day, pcfg)
-    moved = changed_routes(day, slot, pcfg, repr(pcfg))
+    with st.spinner(f"Planning every route of slot {slot} with and without the risk"):
+        moved = changed_routes(day, slot, pcfg, repr(pcfg))
     ids = sorted(inst.by_pid, key=lambda p: (-moved.get(p, (0, 0))[0], p))                      # clearest change first
     pid = c3.selectbox(f"Drive to parcel (the route changes for {len(moved)} of {len(ids)})", ids, key=f"risk_pid_{day}_{slot}",
                        format_func=lambda p: f"{p}: " + (f"route changes, {moved[p][1]:+g} travel time" if p in moved else "same route"))
-    st.iframe(M.risk_html(cond, slot, inst.by_pid[pid], pcfg, DARK), height=790)
+    show_map(("risk", day, slot, pid, repr(pcfg), DARK), [("Drawing the risk map", lambda: M.risk_html(cond, slot, inst.by_pid[pid], pcfg, DARK))], 790)
     c = st.columns(4)
     for col, d in zip(c, city.DISTRICTS):
         col.metric(f"{d.capitalize()} district", f"{100 * cond.district_p_delay(d, slot):.0f} %", help="Average chance of a delay in this district and slot")
@@ -356,11 +394,12 @@ def page_rival(pcfg):
     c1, c2 = st.columns([.8, 4], vertical_alignment="bottom")
     g = int(setting("game", c1.number_input, "Game number", 0, 200))
     kind = setting("driver", c2.segmented_control, "Our driver", DRIVERS)
-    a, b, rival, runs = game(g, float(S["slip"]))
+    with st.spinner(f"Playing game {g} with both drivers"):
+        a, b, rival, runs = game(g, float(S["slip"]))
     r = runs[kind]
     base = runs["none"]["van"].cost
     text = f"{r['result'].upper()}: cost {r['van'].cost:g}. Without the rival the same drive costs {base:g}."
-    st.iframe(M.game_html(C.DEFAULT, a, b, rival, r["log"], (r["result"], text), f"Game {g}: {kind}", DARK), height=825)
+    show_map(("game", g, kind, S["slip"], DARK), [("Drawing the game", lambda: M.game_html(C.DEFAULT, a, b, rival, r["log"], (r["result"], text), f"Game {g}: {kind}", DARK))], 825)
     st.dataframe(pd.DataFrame([{"Driver": n, "Result": runs[n]["result"], "Cost": runs[n]["van"].cost, "Without rival": base, "Blocked": runs[n]["van"].interceptions, "Slips": runs[n]["van"].slips,
                                 "Waits": runs[n]["van"].waits, "New plans": runs[n]["drv"].replans, "Positions searched": runs[n]["drv"].nodes} for n in DRIVERS]), hide_index=True, width="stretch")
     st.caption("Win: at most 1.25 times the cost without the rival. Draw: at most 2 times. Loss: more than that. Both drivers get the same start, goal and dice. "
@@ -395,8 +434,9 @@ def show_result(rec, t):
 
 
 def page_dispatcher(pcfg):
-    from src.project.dispatcher.agent import FREE_CACHE_DIR, make_pool, run_request
-    from src.project.dispatcher.run import PROBES, REQUESTS, evaluate
+    with st.spinner("Loading the dispatcher"):
+        from src.project.dispatcher.agent import FREE_CACHE_DIR, make_pool, run_request
+        from src.project.dispatcher.run import PROBES, REQUESTS, evaluate
     st.markdown("Ask in plain language. The AI model chooses one of four tools, and **every value is checked before a tool runs**.")
     c1, c2 = st.columns([3, 2], vertical_alignment="bottom")
     mode = c1.segmented_control("Request", ["Saved test request", "My own question (live Gemini)"], default="Saved test request", key="mode") or "Saved test request"
@@ -404,7 +444,8 @@ def page_dispatcher(pcfg):
     rec = req = None
     if mode.startswith("Saved"):
         req = st.selectbox("Choose", REQUESTS + PROBES, index=8, format_func=lambda q: f"{q['id']}: {q['text']}", key="request")
-        rec = run_request(req, make_pool(False), on)
+        with st.spinner("The dispatcher is working on the request"):
+            rec = run_request(req, make_pool(False), on)
         text = req["text"]
     else:
         with st.form("ask", border=False):
@@ -505,9 +546,11 @@ def page_about(pcfg):
 
 
 # ---------------------------------------------------------------- main
-sign()
-asked = st.query_params.get("page", PAGES[0])
-tabs = st.tabs(PAGES, default=asked if asked in PAGES else PAGES[0], on_change="rerun", key="page")
+boot.empty()
+if "first_page" not in st.session_state:                                 # the page in the link counts only when the visit starts: if `default` changed later, Streamlit
+    asked = st.query_params.get("page", PAGES[0])                         # would build the tab bar again and lose the click that is being handled
+    st.session_state.first_page = asked if asked in PAGES else PAGES[0]
+tabs = st.tabs(PAGES, default=st.session_state.first_page, on_change="rerun", key="page")
 page = next((n for n, t in zip(PAGES, tabs) if t.open), PAGES[0])
 sidebar(page)
 problems = config().validate()

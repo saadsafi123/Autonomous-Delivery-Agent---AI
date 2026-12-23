@@ -125,3 +125,23 @@ def test_results_page_lists_every_saved_file():
     at = open_page("Results")
     for task in RI.TASKS:
         ok(next(b for b in at.button_group if b.label == "Task").set_value(task).run())
+
+
+def tab_bar(block):
+    """The identity Streamlit gives to the tab bar."""
+    if block.type == "tab_container":
+        return block.proto.id
+    return next((x for c in getattr(block, "children", {}).values() if (x := tab_bar(c))), None)
+
+
+def test_a_click_on_a_tab_is_never_lost():
+    """Streamlit builds the tab bar again when its `default` changes, and the click that is being handled is lost (it took two clicks to open a page)."""
+    at = AppTest.from_file(str(ROOT / "app" / "control_tower.py"), default_timeout=240)
+    at.query_params["page"] = "About"
+    first = tab_bar(ok(at.run()).main)
+    assert first
+    for page in ("Results", "Rival game", "About"):
+        at.session_state["page"] = page
+        ok(at.run())
+        assert at.query_params["page"] in (page, [page]) and len(at.tabs[PAGES.index(page)].children) > 0
+        assert tab_bar(ok(at.run()).main) == first                                  # the link has changed now, the tab bar must not
