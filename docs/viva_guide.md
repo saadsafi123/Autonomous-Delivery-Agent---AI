@@ -3,7 +3,7 @@
 Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
 Part (a) says exactly what to type when the examiner changes one parameter. Part (b) is the consolidated question list, grouped by Part A to E, with short answers
-collected from `docs/part_a_twists_explained.md` ... `part_e_ui_explained.md`. Where an earlier explanation was later superseded, the answer below uses the newer number (Part C, Part D).
+collected from `docs/part_a_twists_explained.md` ... `part_e_ui_explained.md`. New to the project? Read `docs/START_HERE.md` first.
 
 ---
 
@@ -45,7 +45,7 @@ If something fails during the viva: read the last 20 lines of `report/run_log.tx
 ### Part A: world model and agent (Labs 1, 3)
 
 1. **Why does `table[-1]` break the vectorised cost map?** NumPy reads -1 as "last element", so a blocked cell would silently cost 9 (ford). We replace blocked codes by 0 for the lookup and overwrite with `inf` using `np.where`; a test checks every blocked cell is `inf`.
-2. **Why is the speed-up only about 12x on 34x34 and 16-21x on large grids?** The vectorised call takes about 0.04 ms and NumPy's per-call overhead is a big share; on big grids it is limited by memory traffic. The gain comes from running the per-cell work in C.
+2. **Why is the speed-up only about 14x on 34x34 and 16-40x on larger grids?** The vectorised call takes about 0.04 ms and NumPy's per-call overhead is a big share; on big grids it is limited by memory traffic. The gain comes from running the per-cell work in C.
 3. **How do you know the two cost-map versions agree?** `np.array_equal` in tests (real grid, synthetic sizes, rectangular and all-blocked grids) and the benchmark asserts equality before timing.
 4. **Why utility-based and not goal-based, and why does a reflex agent fail?** Many plans reach the goal at very different cost (418 best vs 437 for the fewest-moves route); a utility ranks them. A reflex agent has no state: it cannot know which stops are done, how much fuel it needs to reach a station, or that a one-way street forbids the cheap neighbour.
 5. **Is the environment deterministic? static?** Stochastic (slip 0.20, a slipped move still burns fuel) with a strategic rival; static while the agent thinks, semi-dynamic between turns; fully observable (fog was not assigned); discrete; multi-agent (agent plus rival); sequential.
@@ -71,22 +71,22 @@ If something fails during the viva: read the last 20 lines of `report/run_log.tx
 ### Part C: rival and games (Labs 7, 8)
 
 21. **Why a reduced game?** The full grid with fuel and the rival is far too large for Minimax; we use a 7x7 window around the agent with waypoints from the A* plan.
-22. **Why does pruning save fewer nodes with some move orderings?** Alpha-Beta cuts only when an earlier sibling already proved a bound. Best move first: many cuts; worst first: few. At depth 5: Minimax 17,044, default order 4,403 (74.2%), our order 2,639 (84.5%), worst order 12,502 (26.6%). The value never changes.
+22. **Why does pruning save fewer nodes with some move orderings?** Alpha-Beta cuts only when an earlier sibling already proved a bound. Best move first: many cuts; worst first: few. At depth 5: Minimax 17,044, default order 4,321 (74.6%), our order 2,640 (84.5%), worst order 10,771 (36.8%). The value never changes.
 23. **What breaks if the slip probability becomes 0.5?** The search is deterministic, so every plan and every Minimax value is wrong about where the agent lands. Measured: about 434 slips, 870 turns and 6,259 fuel against 323 for a slip-free run, so a 160 tank strands 30 of 30 games. A fix would be a stochastic model (expectimax / MDP).
 24. **Why bounded rival patience?** A rival that parks forever on a one-way corridor makes delivery impossible for everyone (property of the map); a rival that must move is nearly harmless (cost ratio 1.00 to 1.02). Patience 2 is in between and is a config field used identically by search and simulator.
-25. **What is the evaluation function?** Five weighted features: cost still to pay to the remaining stops, rival pressure, missing fuel margin, fragile surcharge still ahead, and mobility (missing legal moves); weights were tuned by grid search on tuning seeds (every tuning game was lost, so the weights are weakly determined: said openly).
+25. **What is the evaluation function?** Five weighted features: cost still to pay to the remaining stops, rival pressure, missing fuel margin, fragile surcharge still ahead, and mobility (missing legal moves); weights were tuned by grid search on tuning seeds (almost every tuning game was lost, so the weights are weakly determined: said openly).
 26. **Does game search help?** No. Against the patient rival the game agent was worse than the naive follower (slip 0: 12 wins / 5 draws / 13 losses against 12 / 18 / 0); at slip 0.20 both agents win 1 of 30. The Alpha-Beta implementation is sound; the limit is what a local window can do about corridors and fuel.
 27. **Why does fuel stranding dominate losses?** Depot to the first station is 119 of 160 fuel, so 41 spare, and one slip burns about 13; baselines already strand in 8 / 16 / 23 of 30 games at slip 0.05 / 0.10 / 0.20 with no rival at all.
-28. **How are win, draw, loss defined, and why paired?** Win <= 1.25 x, draw <= 2 x the same agent's cost on the same seed without the rival; absolute budgets measured the slip (only 3% of games fit 1.25 x 418 at slip 0.20 even with no rival). Wilson intervals because with n = 30 and rates near 0 or 1 the normal interval leaves [0, 1].
+28. **How are win, draw, loss defined, and why paired?** Win <= 1.25 x, draw <= 2 x the same agent's cost on the same seed without the rival; absolute budgets measured the slip (0 of 30 games fit 1.25 x 418 at slip 0.20 even with no rival). Wilson intervals because with n = 30 and rates near 0 or 1 the normal interval leaves [0, 1].
 29. **What does replanning after a slip cost?** About 13 fuel and 17 to 19 cost units per slip (measured), and a slip is an extra replan; see `report/tables/C_slip_replanning.md`.
 30. **What would you change to win at slip 0.20?** Plan with the slip in the model (expected-slip fuel margin), price waiting as time, define budgets from the expected slip cost, make the planner rival-aware. None of these was tuned after seeing results.
 31. **Why is waiting legitimate in a one-way corridor?** There is no other route and the rival's patience limit forces it to move; the stall rule makes the agent commit the moment the cell is free.
 
 ### Part D: LLM dispatcher (Lab 2)
 
-32. **Why did the LLM fail on request 14?** It did not: request 14 succeeded at cost 472 (the optimum for that spec). The real events are the typo `avoid_terrens` in request 9 (blocked by the validator, corrected), and unneeded tool calls (5 runs: requests 3, 6, 7, 12, 17). We do not invent failures.
+32. **Why did the LLM fail on request 14?** The route was right (cost 472, fuel 380), but the model compared the cost 472 with the fuel limit 450 and told the user the limit was exceeded. Request 10 failed because it planned again without the 400 fuel limit and called 359 "above 400"; request 19 because it wrote a tool call as text instead of answering. 17 of 20 succeed.
 33. **What does the validator not catch?** Valid but wrong values (stop 2 instead of 3), a constraint the user never asked for or the model omitted, a wrong tool choice, and a correct call misreported. It checks values against the instance, not intent.
-34. **What improvement does the validator give?** On real model output none (20/20 with and without; the model corrected itself). In the controlled fault-injection experiment: 87 of 87 injected faults caught, 200/200 requests succeed with the validator against 184/200 without; with it off 64 of 64 faults reached a tool.
+34. **What improvement does the validator give?** On real model output none (17/20 with and without; the model corrected its one typo, and the three failures have valid arguments). In the controlled fault-injection experiment: 87 of 87 injected faults caught, 200/200 requests succeed with the validator against 182/200 without; with it off 64 of 64 faults reached a tool.
 35. **How do you keep the LLM part reproducible without a key?** Temperature 0 and a committed disk cache keyed by model, system prompt, conversation, tools and request; `python -m src.llm.run` replays it; a missing entry is "not run", never invented.
 36. **Why a route_id instead of the route?** A route has about 55 cells; copying it through the model invites typos and invented cells.
 37. **Why can "avoid mud" be infeasible?** On this one-way maze every terrain lies on the way to some stop; avoiding mud (or any single terrain) leaves no stop reachable. The right answer is "infeasible", not a quietly relaxed route.

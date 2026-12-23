@@ -55,7 +55,7 @@ def make_config(p):
     """Sidebar parameters -> the single Config. Slip, stops, twist flags, rival depth etc. all come from here."""
     stops = tuple(tuple(s) for s in p["stops"])
     fragile = tuple(p["fragile_stop"]) if tuple(p["fragile_stop"]) in stops else (stops[0] if stops else C.DEFAULT.fragile_stop)
-    return C.Config(slip_probability=float(p["slip"]), stops=stops, fuel_capacity=int(p["capacity"]),
+    return C.Config(slip_probability=float(p["slip"]), start=tuple(p.get("start", C.DEFAULT.start)), stops=stops, fuel_capacity=int(p["capacity"]),
                     one_way_streets=bool(p["one_way"]), fuel_limit=bool(p["fuel"]), fragile_enabled=bool(p["fragile"]),
                     return_to_depot=bool(p["return_to_depot"]), fragile_stop=fragile, rival_type=p["rival_type"],
                     rival_depth=int(p["rival_depth"]), rival_max_stay=int(p["rival_max_stay"]))
@@ -79,12 +79,18 @@ def param_problems(p):
     out = []
     stops = [tuple(s) for s in p["stops"]]
     g = C.INSTANCE.grid
+    start = tuple(p.get("start", C.DEFAULT.start))           # only the viva mode moves the depot
+    inside = lambda c: 0 <= c[0] < g.shape[0] and 0 <= c[1] < g.shape[1]
+    if not all(inside(c) for c in [start] + stops):
+        return [f"Every cell must be inside the grid (rows and columns 0 to {g.shape[0] - 1})."]
+    if g[start] == C.BLOCKED:
+        out.append(f"The depot cell {start} is a blocked cell.")
     if not stops:
         out.append("Choose at least one delivery stop.")
     if len(set(stops)) != len(stops):
         out.append("A stop is listed twice.")
-    if C.DEFAULT.start in stops:
-        out.append(f"A stop is on the depot cell {C.DEFAULT.start}; pick a different cell.")
+    if start in stops:
+        out.append(f"A stop is on the depot cell {start}; pick a different cell.")
     if any(g[s] == C.BLOCKED for s in stops):
         out.append("A chosen stop is a blocked cell.")
     if len(stops) > 8:
@@ -228,7 +234,7 @@ def draw_grid(cfg, problem, route=None, agent=None, rival=None, trail=None, wayp
         if arrows:                                              # one quiver call (hundreds of ax.annotate calls take seconds)
             ax.quiver([b[1] * 0.8 + a[1] * 0.2 for a, b in arrows], [b[0] * 0.8 + a[0] * 0.2 for a, b in arrows],
                       [0.6 * (a[1] - b[1]) for a, b in arrows], [0.6 * (a[0] - b[0]) for a, b in arrows],
-                      angles="xy", scale_units="xy", scale=1, color="#c0392b", width=0.003, headwidth=3.5, headlength=3.5, zorder=3)
+                      angles="xy", scale_units="xy", scale=1, color="#5b6470", alpha=0.75, width=0.0022, headwidth=3.5, headlength=3.5, zorder=3)
     fuel = problem.stack.get(FUEL_NAME)
     if fuel is not None:
         st_cells = [c for c in fuel.stations if c != tuple(cfg.start)]
@@ -264,7 +270,7 @@ def draw_grid(cfg, problem, route=None, agent=None, rival=None, trail=None, wayp
               Line2D([], [], marker="*", ls="", color="#8e44ad", mec="black", ms=11, label="stop"),
               Line2D([], [], marker="*", ls="", color="#e74c3c", mec="black", ms=11, label="fragile stop"),
               Line2D([], [], marker="P", ls="", color="#f1c40f", mec="black", label="charging station"),
-              Line2D([], [], marker=r"$\rightarrow$", ls="", color="#c0392b", ms=12, label="one-way street"),
+              Line2D([], [], marker=r"$\rightarrow$", ls="", color="#5b6470", ms=12, label="one-way street"),
               Line2D([], [], color="#1f4e9c", lw=2, label="planned route"),
               Line2D([], [], marker="X", ls="", color="#c0392b", label="rival"),
               Line2D([], [], marker="o", ls="", color="#3498db", mec="black", label="agent")]

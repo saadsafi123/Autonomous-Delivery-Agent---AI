@@ -84,7 +84,16 @@ NEVER add a `Co-Authored-By: Claude` line (or any Claude attribution / "Generate
 Keep CLAUDE.md up to date as we go. At the end of every step, update the Status section below with the current status (Parts done, key numbers, new files and modules, decisions made, open items) and commit that change together with the stage.
 
 ## Status (update at the end of every step, commit together with the step)
-Last updated: after the final review of Sections 3-6 (Parts A to E verified) and the "Tidy: structure and naming" cleanup (files renamed by Part, UI tabs renamed, UI first screen). Fast suite: see the last run in the cleanup commit. Everything below was written Part by Part; names of tables, figures, docs and modules use the NEW names (tag `pre-cleanup` = the old layout).
+Last updated: after the full review against the PDF ("Review: ..." commit). Everything below was written Part by Part; tag `pre-cleanup` = the old file layout.
+
+Review (latest, wins over older lines below)
+- All 278 tests pass (slow ones included), viva rerun with a new start took 91 s.
+- New: docs/START_HERE.md (simple overview, read first), .streamlit/config.toml, tests for the scoring, `--viva --start` and partial run logs. report/figures is committed now.
+- Report renamed: report/report/AI_OEL_report.{docx,pdf} (9 pages). `run_all.py --only ...` writes report/run_log_partial.txt, never the full-run log that the report reads.
+- LLM scoring corrected: 17/20 (failures 10, 14, 19), see Part D below. The app shows the verdict under the answer.
+- Fixed: `--viva --start` was ignored; wait-cost numbers in the report now read from C_wait_cost_study (13/14/3 at wait 0, 12/5/13 at wait 8, slip 0); duplicate rows in C_slip_replanning; Part C docs rewritten.
+- Rechecked in a clean clone: Parts A, B, D and the Part C tables C_minimax_node_counts and C_slip_replanning give the same results (only timings differ). The long Part C games and the 30-scenario runs were NOT rerun.
+- Known limit: after a slip, `simulate` replans without the user's constraints (e.g. stop order). Open: the group must confirm the Team Contributions text.
 
 Done, by Part
 - Part A: config.py (MEMBERS, stamp, derived_rng, one Config), twists one_way + fuel, verification UCS. docs/part_a_twists_explained.md.
@@ -134,7 +143,7 @@ Decisions: slip/rival changes reuse world + plan (structural key); Play plays on
 system prompt); live checkbox only if keys exist (count only); figures cached as PNG bytes. Measured: A* 418 in ~1 s, UCS ~5 s, UI rerun ~4 s uncached; first world build ~8 s;
 tank 20 takes ~25 s once to report "no feasible station set". Open: Part E (run_all.py, experiments, README full, report).
 
-Part E: report/build_report.py (python-docx, two-column IEEE, PDF via Word COM; no LaTeX installed) -> report/report/OEL_report.{docx,pdf}, 9 pages; report/mdtables.py reads
+Part E: report/build_report.py (python-docx, two-column IEEE, PDF via Word COM; no LaTeX installed) -> report/report/AI_OEL_report.{docx,pdf}, 9 pages; report/mdtables.py reads
 report/tables/*.md so no number is typed by hand; report/screenshots/ui_plan.png (headless Chrome of the live app); tests/test_report.py; docs/part_e_report_explained.md. Team Contributions is filled (even split, see build_report.py; group may adjust). Was a
 PLACEHOLDER for the group. Open: group fills Team Contributions; final review reruns slow suite + full run_all.py. Fast suite 260 passed.
 
@@ -156,6 +165,8 @@ Part E: experiments + run_all.py + docs (docs/viva_guide.md, part_e_ethics.md, p
 
 Part D: request 3 answered live (`python -m src.llm.run --live --only 3`, one call run); all 20 requests now answered: 20/20 success (flash-lite, validator ON and OFF),
 mean gap 0.30 %, 1.45 tool calls vs 1.10 direct, 5 runs with an unneeded tool (requests 3, 6, 7, 12, 17), 1 invented argument (request 9). Supersedes the "19/19 / request 3 NOT RUN" lines above.
+- SCORING CORRECTED (final review): the scoring checked only the route. Now the final plan must carry every constraint and the final answer must not contradict the tool result (event `misreport`).
+  Real result: 17/20 (ON and OFF), gap 0.35 %; failures 10 (dropped max_fuel, false "infeasible"), 14 (cost 472 compared with fuel limit 450), 19 (tool call printed as text). Fault injection OFF: 182/200.
 - Fault injection (src/llm/fault_injection.py, `python -m src.llm.fault_injection`, ~1 min, CONTROLLED experiment not LLM behaviour; table D_validator_fault_injection): 10 seeds x 20
   requests, rate 0.30, 5 fault kinds. Validator ON: 87/87 caught, 0 reached a tool, 200/200 succeed. OFF: 64/64 reached a tool, 184/200 succeed (bad fuel worst: 4/14).
 

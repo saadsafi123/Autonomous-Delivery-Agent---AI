@@ -191,7 +191,7 @@ def save_trace(rec, req, ev, out, kind, secrets=()):
         L += [f"**Observation:** `{_obs_short(t['observation'])}`", ""]
     if ev["events"]:
         L += ["## Automatic findings", ""] + [f"* `{k}`: {d}" for k, d in ev["events"]]
-    name = f"llm_trace_request{req['id']}_{kind}.md"
+    name = f"D_trace_request{req['id']}_{kind}.md"
     (d / name).write_text(redact("\n".join(L), secrets), encoding="utf-8")
     return name
 
@@ -322,15 +322,13 @@ def main(argv=None):
         save_models(per_model, out)
     save_failures(requests, on, off, out, primary)
     save_figure(on, off, requests, out, primary)
-    # traces: one success, one validator correction (or a failure)
+    # traces: one success, one validator correction, EVERY failure, and up to two runs where the model wrote a Thought at EVERY step
     pick = {}
     for r, rec, e in zip(requests, recs_on, on):
         if e["success"] and "success" not in pick and e["tool_calls"] >= 2:
             pick["success"] = (r, rec, e)
         if rec.rejected and "validator_correction" not in pick:
             pick["validator_correction"] = (r, rec, e)
-        if not e["success"] and not e.get("not_run") and "failure" not in pick:
-            pick["failure"] = (r, rec, e)
     if "success" not in pick:
         for r, rec, e in zip(requests, recs_on, on):
             if e["success"]:
@@ -340,7 +338,11 @@ def main(argv=None):
         if not e["success"] and any(k == "invented_argument" for k, _ in e["events"]) and "unvalidated_failure" not in pick:
             rec_on = recs_on[requests.index(r)]
             pick["unvalidated_failure"] = (r, rec, e)
+    complete = [(r, rec, e) for r, rec, e in zip(requests, recs_on, on)
+                if e["success"] and len(rec.executed) >= 2 and all(t["thought"] for t in rec.trace)]
     names = [save_trace(rec, r, e, out, kind, secrets) for kind, (r, rec, e) in pick.items()]
+    names += [save_trace(rec, r, e, out, "full_thoughts", secrets) for r, rec, e in complete[:2]]
+    names += [save_trace(rec, r, e, out, "failure", secrets) for r, rec, e in zip(requests, recs_on, on) if not e["success"] and not e.get("not_run")]
     s = summarise_evals(on)
     print(f"\nMAIN success {s['success']}/{s['n']}; traces: {names}; done in {time.perf_counter() - t0:.0f} s; tables/figures in {out}")
     print(C.stamp())

@@ -17,8 +17,8 @@ Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) |
 | weighted A* (w = 1.5) returns a worse plan (scenario study) | 6 of 30 scenarios; mean gap over all 0.43%, max 5.7% | E_scenario_experiments_runs |
 | Greedy returns a worse plan (scenario study) | 30 of 30 finished scenarios; max 78.7% | E_scenario_experiments_runs |
 | weighted A* worse plan, hand-picked scenarios (w in 1.5/2/3/5) | 8 of 17 scenarios for some w; largest gap 50.6% | B_weighted_astar_gap |
-| LLM dispatcher, validator OFF: wrong tool / invented argument / ignored constraint | 5 / 1 / 0 runs of 20 (success 20/20 (100%) [84, 100]) | D_validator_on_vs_off |
-| LLM dispatcher, validator ON: wrong tool / invented argument / ignored constraint | 5 / 1 / 0 runs of 20 (success 20/20 (100%) [84, 100]) | D_validator_on_vs_off |
+| LLM dispatcher, validator OFF: wrong tool / invented argument / ignored constraint | 5 / 1 / 1 runs of 20 (success 17/20 (85%) [64, 95]) | D_validator_on_vs_off |
+| LLM dispatcher, validator ON: wrong tool / invented argument / ignored constraint | 5 / 1 / 1 runs of 20 (success 17/20 (85%) [64, 95]) | D_validator_on_vs_off |
 | validator misses (fault injection, controlled) | 0 of 87 injected faults not caught (87 caught) | D_validator_fault_injection |
 
 Counts come from the other sections' tables; why they happen and what would fix them: docs/part_e_failure_analysis.md.

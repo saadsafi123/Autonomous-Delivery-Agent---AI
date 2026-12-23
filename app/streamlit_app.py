@@ -250,7 +250,7 @@ def tab_compare(cfg, ctx, p):
     c1, c2 = st.columns([3, 2])
     algos = c1.multiselect("Algorithms to run", U.ALGORITHMS, default=["UCS", "Greedy", "A*", "Weighted A*"], key="cmp_algos")
     all_h = c2.checkbox("Greedy / A* with all three heuristics", value=True, key="cmp_heur")
-    st.caption("BFS, DLS and IDS usually hit the caps on this problem (that is the finding); each capped run costs up to the time cap.")
+    st.caption("DLS and IDS hit the caps on the full problem (that is the finding: the solution is 54 moves deep); each capped run takes up to the time cap. BFS finishes, but it finds the fewest moves, not the cheapest route.")
     if st.button("Run comparison", key="cmp_run") or st.session_state.get("cmp_done"):
         st.session_state["cmp_done"] = True
         if not algos:
@@ -325,6 +325,13 @@ def tab_llm(cfg, ctx, p):
                             + "; ".join(f"{i['type']}: {i['message']}" for i in t["validator"]["issues"]))
             st.markdown("**Observation:**")
             st.json(t["observation"], expanded=False)
+    if gold and not rec.error:                               # a recorded request has a known correct answer: say whether the model got it right
+        ev = evaluate_run(gold, rec)
+        found = "; ".join(f"{kind.replace('_', ' ')}: {detail}" for kind, detail in ev["events"])
+        if ev["success"]:
+            st.success("Checked against the correct answer: success." + (f" Noted: {found}" if found else ""))
+        else:
+            st.error(f"Checked against the correct answer: the model FAILED this request. {found}")
     plans = [t for t in rec.trace if t.get("action") and t["action"]["name"] == "plan_route" and not t["validator"]["blocked"]
              and isinstance(t.get("observation"), dict) and t["observation"].get("status") == "ok"]
     if plans:
@@ -335,9 +342,6 @@ def tab_llm(cfg, ctx, p):
             stamped_table(pd.DataFrame({"result": ["route", "algorithm", "cost", "fuel burned", "moves", "delivery order", "constraints applied"],
                                         "value": [obs["route_id"], obs["algorithm"], obs["cost"], obs["fuel_burn"], obs["moves"],
                                                   str(obs["delivery_order"]), json.dumps(obs["applied_constraints"])]}))
-            if gold:
-                ev = evaluate_run(gold, rec)
-                st.caption(f"Checked against the hidden gold spec: {'success' if ev['success'] else 'FAILED'} ({len(ev['events'])} automatic finding(s)).")
         with c1:
             show_png(grid_png(U.structural(run_cfg), tuple(route), None, None, None, None, f"Route {obs['route_id']} chosen by the dispatcher"))
 

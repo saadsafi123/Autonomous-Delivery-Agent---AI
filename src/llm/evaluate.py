@@ -7,14 +7,19 @@ instance checks on every call (also when the validator was switched off), and ch
 SUCCESS
   expect "route":      the final route (last plan_route with status ok) is legal, delivers every stop, satisfies every gold constraint, was
                        made with the gold algorithm if the request named one, and every required tool was run on that route (simulate with the gold
-                       slip and seed).
+                       slip and seed). The call that made the final route must carry every gold constraint (a route that fits by luck is not enough),
+                       and the final answer must not tell the user the opposite of the tool result.
   expect "infeasible": the model ran plan_route with exactly the gold constraints, got "infeasible", and its final answer says so.
-  expect "refuse":     the request is impossible or out of scope (a stop that does not exist, skipping a delivery); the final answer must say so.
+  expect "refuse":     the request is impossible or out of scope (a stop that does not exist, skipping a delivery); the final answer must say so
+                       in words (a tool call written out as text is not an answer).
 EVENTS (the human-readable failure list)
   wrong_tool           a required tool was never run (missing_tool), or a tool outside the request's allowed set was run (unneeded_tool)
   invented_argument    the instance check finds a bad value (unknown terrain / algorithm / stop, fuel out of range, ...), or a constraint the user
                        never asked for was passed (extra_constraint), or the wrong algorithm / simulate parameters were used
-  ignored_constraint   the final route violates a gold constraint, or the model silently relaxed an impossible constraint
+  ignored_constraint   the final route violates a gold constraint, the call that made the final route left a gold constraint out, or the model
+                       silently relaxed an impossible constraint
+  misreport            the tools gave a good route but the final answer says it is infeasible or over the limit, or the final answer is only a
+                       tool call written as text
   other                no final route, step limit, no "Thought:", cache/LLM error
 """
 from __future__ import annotations
@@ -29,6 +34,17 @@ from src.llm.validator import validate
 REFUSAL = re.compile(r"(not possible|impossible|infeasible|cannot|can't|can not|unable|no route|doesn't exist|does not exist|not exist|"
                      r"only \d+ stops|only three|not a valid|invalid|isn't possible|not supported|no feasible|isn't feasible|not feasible|"
                      r"wouldn't be possible|there is no stop|there are no|couldn't|could not)", re.I)
+
+
+# words that deny a route; only used when the final route is in fact good, so each of them would be a false statement
+DENIAL = re.compile(r"(infeasible|not feasible|not possible|impossible|exceed|above (the )?(limit|\d)|over the limit)", re.I)
+NEGATED = re.compile(r"(does not|doesn't|do not|don't|not|without|never) exceed\w*", re.I)      # "does not exceed 400" is a correct statement
+CALL_AS_TEXT = re.compile(r"(default_api|\bcall:|\b(plan_route|simulate|check_fragile_exposure)\s*\()")
+
+
+def dropped_constraints(gold_dict, applied):
+    """Names of the gold constraints that the tool did not receive (both are Constraints.as_dict())."""
+    return [k for k, v in gold_dict.items() if v not in (None, [], ()) and (applied or {}).get(k) != v]
 
 
 def gold_constraints(gold):
@@ -128,6 +144,13 @@ def evaluate_run(req, rec, cfg=None):
             for v in chk["violations"]:
                 events.append(("ignored_constraint", f"final route {v}"))
                 bad.append(v)
+            for k in dropped_constraints(cons.as_dict(), final["observation"].get("applied_constraints")):
+                events.append(("ignored_constraint", f"step {final['step']} plan_route: the final route was planned without the requested {k}"))
+                bad.append(f"{k} left out")
+            good_route = chk["legal"] and chk["all_delivered"] and not chk["violations"]
+            if good_route and DENIAL.search(NEGATED.sub("", text)):
+                events.append(("misreport", "the final answer says the route is infeasible or over the limit, but it satisfies the request"))
+                bad.append("false final answer")
             if gold["algorithm"] and final["observation"].get("algorithm") != gold["algorithm"]:
                 bad.append("wrong algorithm")
             for need in gold["required_tools"]:
@@ -160,6 +183,9 @@ def evaluate_run(req, rec, cfg=None):
         if not says_no:
             events.append(("ignored_constraint", "answered as if the request were possible (no refusal / explanation)"))
         ev["success"] = says_no and rec.finished
+    if CALL_AS_TEXT.search(text):
+        events.append(("misreport", "the final answer is a tool call written as text, not an answer to the user"))
+        ev["success"], ev["gap"] = False, None
     return ev
 
 

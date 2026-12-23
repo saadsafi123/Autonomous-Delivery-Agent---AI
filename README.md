@@ -7,6 +7,8 @@ Instance `b4af44b6`: 34x34 grid, 3 delivery stops, blocker rival (search depth 5
 stations. Our third twist: fragile cargo with rough-terrain damage. Everything the viva might change (slip, stops, twist flags, rival depth, tank size ...) is one `Config`
 in `src/config.py`.
 
+New here? Read `docs/START_HERE.md` first: the whole project in simple words.
+
 ## 1. Setup
 
 ```
@@ -41,7 +43,7 @@ so a failure in one section does not hide the others; the log with the timings i
 
 | Mode | Command | What it does | Time (development machine) |
 |---|---|---|---|
-| full | `python run_all.py` | every section, 30 scenarios, 30-game batches | about 2.5 to 3 hours (the exact timings of the last run are in `report/run_log.txt`) |
+| full | `python run_all.py` | every section, 30 scenarios, 30-game batches | about 3.3 hours (the exact timings of the last run are in `report/run_log.txt`) |
 | quick | `python run_all.py --quick` | reduced seeds, scenarios and caps; writes to `report/quick/` | about 10 to 15 minutes |
 | one or more sections | `python run_all.py --only b_search,e_scenarios` | only those sections (`python run_all.py --list` shows the names and rough times) | see `--list` |
 | viva | `python run_all.py --viva --slip 0.5` | plan + algorithm comparison + a short game batch for the changed parameter; **under 5 minutes** | measured 35 to 102 s |
@@ -50,7 +52,7 @@ Sections: `a_world` (Part A benchmark), `a_twists` (twist verification), `b_sear
 `c_game` (Part C: pruning, tuning, 30-game paired outcomes, slip study), `c_diagnose` (Part C loss-diagnosis grid), `d_llm` and `d_fault` (Part D, replay from the committed cache, no key needed),
 `e_scenarios`, `e_ablation`, `e_game` (30 generated scenarios each, mean ± 95% CI / Wilson CIs), `e_failure` (failure summary table).
 
-The report (`report/report/OEL_report.docx`, PDF through Word on Windows) is built from those tables with `python report/build_report.py` (needs `python-docx`, listed in requirements.txt; `--no-pdf` skips the Word step).
+The report (`report/report/AI_OEL_report.docx`, PDF through Word on Windows) is built from those tables with `python report/build_report.py` (needs `python-docx`, listed in requirements.txt; `--no-pdf` skips the Word step).
 
 The scenario generator (`experiments/scenarios.py`) keeps the grid and all three twists and varies the number of stops (3 to 5), the stops, the depot, the fragile stop, the
 charging-station draw and the slip and rival-start seeds; infeasible candidates are discarded and counted. The resolved scenarios are cached in `experiments/scenarios_cache.json`
@@ -124,6 +126,7 @@ report/                  tables, figures, traces (run_all writes here; report/qu
 
 | Part | File | What it is |
 |---|---|---|
+| all | `docs/START_HERE.md` | simple overview, how to use everything, what to read first |
 | A | `docs/part_a_peas.md` | PEAS description of the agent for our instance |
 | A | `docs/part_a_environment_and_agent_type.md` | environment classification, agent type, why a reflex agent fails |
 | A | `docs/part_a_world_model_explained.md`, `docs/part_a_twists_explained.md` | plain-language code walk-throughs + viva questions (world model, twists) |
@@ -139,4 +142,4 @@ report/                  tables, figures, traces (run_all writes here; report/qu
 | all | `docs/viva_guide.md` | the viva question bank with answers |
 
 Known limits (also in the checklist): the instance has 3 stops (the PDF says 4 to 6; the script yields 3 to 6 and was not changed); the game agent does not beat the naive follower; the LLM
-evidence comes from one model; the IEEE report is Part E.
+evidence comes from one model.

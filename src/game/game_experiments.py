@@ -556,8 +556,9 @@ def main(argv=None):
         save_capacity(capacity_sensitivity(cfg, n, (160, 200) if q else CAPACITIES), out)
     if "slip" in only:
         print("slip study", flush=True)
-        slip = slip_study(cfg, n, (0.0, 0.2) if q else SLIP_SWEEP,
-                          () if q else ((0.1, cfg.fuel_reserve), (0.2, cfg.fuel_reserve)))
+        # extra rows with the chosen reserve; with reserve 0 they would only repeat rows of the sweep
+        extra = () if q or cfg.fuel_reserve == 0 else ((0.1, cfg.fuel_reserve), (0.2, cfg.fuel_reserve))
+        slip = slip_study(cfg, n, (0.0, 0.2) if q else SLIP_SWEEP, extra)
         save_slip(slip, out)
         print(slip.round(2).to_string(index=False))
     save_figures(nodes, tune, patience, robust, slip, out)

@@ -15,7 +15,7 @@ Regenerate everything with `python run_all.py` (section names in the third colum
 | 3.2 | Two assigned twists, both change state / cost / transitions | one-way streets: `src/twists/one_way.py` (transition model). Fuel with charging stations: `src/twists/fuel.py` (state = fuel, pruning of stranded states). `tests/test_twists.py`, T: `A_twist_verification` (twists on/off: 290 plain, 323 one-way, 359 fuel, 418 all) | done |
 | 3.3 | Third twist proposed by the group (approved, unique) | fragile cargo: `src/twists/third.py` (cost function, derived from the delivered bitmask), `docs/part_a_environment_and_agent_type.md` section 4, `tests/test_third.py`, T: `A_twist_verification` | partial: the instructor's approval sheet is outside the repository, we cannot prove it from here |
 | 3.4 | Own heuristic (Part B) and own evaluation function (Part C), justified, not textbook | `src/heuristics.py`, `docs/part_b_heuristic_proof.md`; `src/game/evaluation.py`, `docs/part_c_rival_game_rules.md` section 3 | done |
-| 3.5 | Names and CMS IDs on every plot, table, console log, UI screen, report figure | `C.stamp()` is the only source; checked in `tests/test_search_report.py`, `tests/test_ui.py`; every generator prints it first and last; stamped CSV/MD headers, figure footers, UI banner on every tab | done for everything in the repo; the report (Part E) must put it on each figure |
+| 3.5 | Names and CMS IDs on every plot, table, console log, UI screen, report figure | `C.stamp()` is the only source; checked in `tests/test_search_report.py`, `tests/test_ui.py`; every generator prints it first and last; stamped CSV/MD headers, figure footers, UI banner on every tab | done, including every report figure, table and page footer |
 | 3.6 | Live change of one parameter rerun in about five minutes | `python run_all.py --viva ...` (`src/viva.py`), `docs/viva_guide.md` with measured runtimes; the UI sidebar changes the same single `Config` | done |
 
 ## Section 4, Part A: world model and agent formalisation
@@ -45,9 +45,9 @@ Regenerate everything with `python run_all.py` (section names in the third colum
 | Requirement | Evidence | Status / note |
 |---|---|---|
 | Reduced game (window / junction graph) | `src/game/game.py` (7x7 window), `docs/part_c_rival_game_rules.md` section 2 | done |
-| Minimax, then Alpha-Beta with own move ordering; node counts for depths 2 to the rival's limit and % saved | `src/game/{minimax,alphabeta}.py`, T: `C_minimax_node_counts`, F: `C_minimax_node_counts.png` (depth 5: Minimax 17,044, ours 2,639 = 84.5% saved) | done. Our ordering saves less than a best-case order but more than the default order |
+| Minimax, then Alpha-Beta with own move ordering; node counts for depths 2 to the rival's limit and % saved | `src/game/{minimax,alphabeta}.py`, T: `C_minimax_node_counts`, F: `C_minimax_node_counts.png` (depth 5: Minimax 17,044, ours 2,640 = 84.5% saved) | done. Our ordering saves less than a best-case order but more than the default order |
 | Slip in the simulator, deterministic search, replan after every slip; report frequency, extra cost, what the deterministic assumption gets wrong | `src/sim.py`, T: `C_slip_replanning`, F: `C_slip_replanning.png`, `docs/part_c_rival_game_rules.md` section 5, `docs/part_c_rival_game_explained.md` | done |
-| Own evaluation function (at least 4 features), justified, weights tuned by experiment | `src/game/evaluation.py` (5 features), `docs/part_c_rival_game_rules.md` section 3, T: `C_weight_tuning`, `C_weight_tuning_best`, `C_reserve_tuning` | partial: every tuning game was lost, so the chosen weights are only weakly determined (stated in `docs/part_c_rival_game_rules.md`) |
+| Own evaluation function (at least 4 features), justified, weights tuned by experiment | `src/game/evaluation.py` (5 features), `docs/part_c_rival_game_rules.md` section 3, T: `C_weight_tuning`, `C_weight_tuning_best`, `C_reserve_tuning` | partial: almost every tuning game was lost, so the chosen weights are only weakly determined (stated in `docs/part_c_rival_game_rules.md`) |
 | At least 30 games, win/draw/loss rates with confidence intervals | T: `C_paired_outcomes`, `C_absolute_outcomes` (30 seeds, Wilson); 30 scenarios x 4 configurations: T: `E_game_scenarios`, F: `E_game_scenarios.png` | done. Honest result: the game agent does not beat the naive follower; most losses are fuel strandings and rolling blockades |
 
 ## Part D: LLM dispatcher
@@ -56,9 +56,9 @@ Regenerate everything with `python run_all.py` (section names in the third colum
 |---|---|---|
 | LLM agent with at least 3 tools (plan_route, simulate, one twist tool) | `src/llm/agent.py`, `src/llm/tools.py` (`plan_route`, `simulate`, `check_fragile_exposure`) | done |
 | 20 natural-language requests of increasing difficulty | `src/llm/requests_20.json` (difficulty 1 to 5, hidden gold answers) | done |
-| LLM vs planner on success, cost, number of tool calls; record wrong tool / invented arguments / ignored constraints | T: `D_llm_requests`, `D_validator_on_vs_off`, `D_llm_failures`, `docs/part_d_llm_agent.md` | partial: 20/20 succeed, 5 unneeded-tool runs, 1 invented argument, 0 ignored constraints; there is no real LLM failure to analyse (so "why did it fail on request 14": it did not, cost 472) |
-| Validation layer and the improvement it gives | `src/llm/validator.py` (13 error types), T: `D_validator_on_vs_off`, `D_validator_fault_injection` | partial: the gain on real model output is zero (the model self-corrected); the improvement is demonstrated only by controlled fault injection (87/87 caught; 184/200 vs 200/200 successes) |
-| Thought/Action/Observation trace of at least two runs, mapped to Sense-Reason-Act | `report/traces/D_trace_request3_success.md`, `D_trace_request6_success.md`, `D_trace_request9_validator_correction.md`; `docs/part_d_llm_agent.md` (mapping table) | done |
+| LLM vs planner on success, cost, number of tool calls; record wrong tool / invented arguments / ignored constraints | T: `D_llm_requests`, `D_validator_on_vs_off`, `D_llm_failures`, `docs/part_d_llm_agent.md` | done: 17/20 succeed, 5 unneeded-tool runs, 1 invented argument, 1 ignored constraint; the three failures (requests 10, 14, 19) are analysed in `docs/part_e_failure_analysis.md` section 5 |
+| Validation layer and the improvement it gives | `src/llm/validator.py` (13 error types), T: `D_validator_on_vs_off`, `D_validator_fault_injection` | partial: the gain on real model output is zero (the model self-corrected); the improvement is demonstrated only by controlled fault injection (87/87 caught; 182/200 vs 200/200 successes) |
+| Thought/Action/Observation trace of at least two runs, mapped to Sense-Reason-Act | `report/traces/D_trace_request3_success.md`, `D_trace_request17_full_thoughts.md` and `D_trace_request10_failure.md` (a Thought at every tool call), `D_trace_request14_failure.md`, `D_trace_request19_failure.md`, `D_trace_request9_validator_correction.md`; `docs/part_d_llm_agent.md` (mapping table) | done |
 | Keys only in `.env` | `src/llm/keypool.py`, `.gitignore`, test that no key appears in logs/cache/docs | done. The replay (`python -m src.llm.run`) needs no key |
 
 ## Part E: integration, UI, evaluation
@@ -66,7 +66,7 @@ Regenerate everything with `python run_all.py` (section names in the third colum
 | Requirement | Evidence | Status / note |
 |---|---|---|
 | UI showing grid, route, rival; choose algorithm; change parameters; names and IDs on screen | `app/streamlit_app.py` (`streamlit run app/streamlit_app.py`), `src/ui_backend.py`, `docs/part_e_ui_explained.md`, `tests/test_ui.py` | done |
-| One command that reproduces every table and figure | `run_all.py` (full / `--quick` / `--only` / `--viva`), `README.md` | done; the report's figures that are drawn by hand (if any) are not covered |
+| One command that reproduces every table and figure | `run_all.py` (full / `--quick` / `--only` / `--viva`), `README.md` | done; the only report figure not made by it is the UI screenshot |
 | At least 30 generated scenarios per configuration, seeded from the CMS IDs | `experiments/scenarios.py` (stops 3-5, start, fragile stop, stations, rival start, slip stream; discards counted), T: `E_scenarios` | done. Part B/ablation: 30 scenarios per algorithm; Part C: 30 per (rival patience, slip, agent) |
 | Results as mean with 95% confidence interval | T: `E_scenario_experiments`, `E_ablation` (mean ± 1.96 s/sqrt n); proportions: Wilson intervals | done. Runtimes were measured sequentially on one machine, so they are comparable between algorithms but not across machines |
 | One ablation study | `experiments/ablation.py`, T: `E_ablation` | done |
@@ -78,14 +78,13 @@ Regenerate everything with `python run_all.py` (section names in the third colum
 | Deliverable | Evidence | Status / note |
 |---|---|---|
 | Source repository with README, requirements file, `run_all.py` | `README.md`, `requirements.txt` (pinned, install tested in a fresh virtual environment), `run_all.py` | done |
-| Report of 8 to 10 pages in IEEE format | none yet | **open** (Part E) |
+| Report of 8 to 10 pages in IEEE format | `report/report/AI_OEL_report.pdf` (and `.docx`), 9 pages, built by `report/build_report.py` | done |
 | Working UI demo | `streamlit run app/streamlit_app.py` | done |
-| Viva with live modification | `docs/viva_guide.md`, `python run_all.py --viva ...` | prepared; every member still has to read the `explain_stage*.md` files |
+| Viva with live modification | `docs/viva_guide.md`, `python run_all.py --viva ...` | prepared; every member still has to read `docs/START_HERE.md` and the `*_explained.md` files |
 
 ## Weak points to keep in mind (not hidden)
 
-1. The report is not written yet.
-2. The tuned evaluation weights are weakly determined, and the game agent never beats the naive follower (`docs/part_c_rival_game_explained.md`).
-3. At slip 0.20 the paired budget is hard to meet and most losses are fuel strandings (fuel geometry), not rival play.
-4. LLM results come from one model (flash-lite), all 20 requests answered; no genuine ignored-constraint or validator-save case exists in the real data.
-5. The instance has 3 stops (the PDF says 4-6); the instructor's script was not changed.
+1. The tuned evaluation weights are weakly determined, and the game agent never beats the naive follower (`docs/part_c_rival_game_explained.md`).
+2. At slip 0.20 the paired budget is hard to meet and most losses are fuel strandings (fuel geometry), not rival play.
+3. LLM results come from one model (flash-lite), 17 of 20 requests correct; the validator saved none of the three failures, because their arguments were valid.
+4. The instance has 3 stops (the PDF says 4-6); the instructor's script was not changed.

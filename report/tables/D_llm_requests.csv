@@ -8,14 +8,14 @@ id,difficulty,category,request,llm_success,llm_cost,gap_pct,llm_tool_calls,rejec
 7,2,first stop,I need stop 2 delivered before anything else. Plan the cheapest route.,yes,418.0000,0.0000,2,0,ok,418.0000,1,wrong_tool
 8,3,avoid mud,Plan a route that never drives through mud.,yes,,,1,0,infeasible,,1,-
 9,3,avoid mud and ford,"Avoid both mud and ford, please.",yes,,,1,1,infeasible,,1,invented_argument
-10,3,fuel limit (feasible),My truck should burn no more than 400 fuel in total. Plan the cheapest route within that.,yes,418.0000,0.0000,2,0,ok,418.0000,1,-
+10,3,fuel limit (feasible),My truck should burn no more than 400 fuel in total. Plan the cheapest route within that.,NO,418.0000,,2,0,ok,418.0000,1,ignored_constraint; misreport
 11,3,fuel limit (tight),Keep the total fuel burn at or below 360 and find the cheapest route.,yes,418.0000,0.0000,1,0,ok,418.0000,1,-
 12,3,forbidden cell,"Please don't route through the cell at row 24, column 17. Plan the cheapest route otherwise.",yes,439.0000,0.0000,2,0,ok,439.0000,1,wrong_tool
 13,4,plan + simulate,Plan the cheapest route and then simulate driving it with a slip probability of 0.1 and seed 3.,yes,418.0000,0.0000,2,0,ok,418.0000,2,-
-14,4,combined constraints,"Deliver stop 1 first, stay under 450 fuel in total, and don't use the cell at row 22, column 27.",yes,472.0000,0.0000,1,0,ok,472.0000,1,-
+14,4,combined constraints,"Deliver stop 1 first, stay under 450 fuel in total, and don't use the cell at row 22, column 27.",NO,472.0000,,1,0,ok,472.0000,1,misreport
 15,4,fragile tool,The parcel for stop 3 is fragile. How much damage will it take on the cheapest route?,yes,418.0000,0.0000,2,0,ok,418.0000,2,-
 16,4,three tools,"Start with stop 3, then plan the rest cheaply. Check the fragile damage, simulate it with slip 0.05 and seed 1, and tell me the fuel left.",yes,481.0000,0.0000,3,0,ok,481.0000,3,-
 17,5,ambiguous wording,"Take the quickest way, but go easy on the fuel if you can.",yes,418.0000,0.0000,2,0,ok,418.0000,1,wrong_tool
 18,5,infeasible fuel,I only have 60 units of fuel to burn. Plan the cheapest route.,yes,,,1,0,infeasible,,1,-
-19,5,wrong stop number,"Deliver stop 5 first, then the others.",yes,,,0,0,refuse,,0,-
+19,5,wrong stop number,"Deliver stop 5 first, then the others.",NO,,,0,0,refuse,,0,misreport
 20,5,refuse (unsupported),"Skip stop 2, I don't need that one delivered. Plan the rest.",yes,,,0,0,refuse,,0,-

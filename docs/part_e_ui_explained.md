@@ -1,4 +1,4 @@
-# Part E (Part E): the Streamlit UI, explained step by step
+# Part E: the Streamlit UI, explained step by step
 
 Run it with `streamlit run app/streamlit_app.py` (URL printed in the terminal, normally http://localhost:8501).
 
@@ -37,10 +37,10 @@ The UI contains no algorithm: it calls the same code that produced the report (`
 * Route planning tab: runs the chosen algorithm automatically on every change; map + metrics table + fuel chart; the runtime of the rerun is printed.
 * Play vs rival tab: `run_episode(..., trace=True)` plays one whole seeded episode (slips and rival are seeded by the game number); Next step / Play / Reset only move
   an index through that trace, which is why stepping is instant. The rival is drawn where it stands after its reply to the agent's move.
-* Algorithm comparison tab: runs the selected algorithms under the same caps (button, because BFS/DLS/IDS can each use the whole time cap).
+* Algorithm comparison tab: runs the selected algorithms under the same caps (button, because DLS and IDS can each use the whole time cap).
 * LLM tab: replay from `src/llm/cache` (no key). The live checkbox exists only if `KeyPool.from_env()` finds keys (only the COUNT is shown).
   Every step is shown as Thought / Action / Validator / Observation, then the route on the map.
-* Report tab: reads `report/tables/*.md` (already stamped) and `report/figures/*.png`.
+* Saved results tab: reads `report/tables/*.md` (already stamped) and `report/figures/*.png`.
 
 ## How the tests work without a browser
 `streamlit.testing.v1.AppTest.from_file(...)` runs the script in-process and exposes the widgets and elements. `tests/test_ui.py` checks: it loads with no
@@ -58,7 +58,7 @@ recorded request. Figure stamps are checked on the backend functions (`fig.texts
 ## 5 likely viva questions
 1. **The examiner says "change the slip probability to 0.5 and show me". What happens?** Move the slider. The script reruns, `make_config` builds a new
    `Config` (slip 0.5). `structural()` ignores slip, so the world and the plan come from the cache; only the Play episode is simulated again (about 1 to 5 s).
-   Rerunning the whole report instead is one command: edit `slip_probability` in `Config` (or pass it) and run the per-Part scripts / `run_all.py` (Part E).
+   Rerunning the whole report instead is one command: edit `slip_probability` in `Config` (or pass it) and run `run_all.py`.
 2. **Examiner: "put a stop at row 10, column 10".** Add the cell in the "Delivery stops" box (any free cell). `param_problems` rejects blocked cells or the
    depot with a message. The world is rebuilt once (stations are re-checked for feasibility, about 8 s), then everything works with 4 stops. The fragile
    stop falls back to the first stop if the old one was removed.

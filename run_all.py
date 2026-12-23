@@ -10,7 +10,7 @@
 
 Each section runs that Part's own generator in a separate process (python -m <module>), so one failing section does not hide the others.
 The Part D (LLM) sections REPLAY the committed cache and need no API key. The group stamp is printed at the start and the end,
-and a run log with the timings is written next to the tables (report/run_log.txt, or report/quick/run_log.txt).
+and a run log with the timings is written next to the tables (report/run_log.txt, or report/quick/run_log.txt; a partial --only run writes run_log_partial.txt).
 """
 from __future__ import annotations
 
@@ -32,12 +32,12 @@ SECTIONS = [
     ("a_twists", "src.twists.verify", [], "twist verification: one-way, fuel, fragile (twist verification tables)", 1),
     ("b_search", "src.search.compare", [], "Part B: the six algorithms, full + reduced problem, IDS scaling", 5),
     ("b_heuristic", "src.search.heuristic_experiments", [], "Part B: heuristic proof checks, A* comparison, weighted A*, IDS vs A* under a memory budget", 12),
-    ("c_game", "src.game.game_experiments", [], "Part C: node counts, tuning, paired outcomes, patience, robustness, budgets, capacity, slip study", 15),
-    ("c_diagnose", "src.game.diagnose", ["--tag", "after"], "Part C: the loss-diagnosis grid (slip x patience x tank)", 35),
+    ("c_game", "src.game.game_experiments", [], "Part C: node counts, tuning, paired outcomes, patience, robustness, budgets, capacity, slip study", 75),
+    ("c_diagnose", "src.game.diagnose", ["--tag", "after"], "Part C: the loss-diagnosis grid (slip x patience x tank)", 7),
     ("d_llm", "src.llm.run", [], "Part D: 20 requests, REPLAY from the committed cache (no key)", 1),
     ("d_fault", "src.llm.fault_injection", [], "Part D: validator fault-injection experiment", 2),
-    ("e_scenarios", "experiments.partb", [], "Part E: 30 scenarios x 7 algorithms, mean +- 95% CI", 25),
-    ("e_ablation", "experiments.ablation", [], "Part E: ablation of the heuristic, same scenarios, admissibility checks", 20),
+    ("e_scenarios", "experiments.partb", [], "Part E: 30 scenarios x 7 algorithms, mean +- 95% CI", 40),
+    ("e_ablation", "experiments.ablation", [], "Part E: ablation of the heuristic, same scenarios, admissibility checks", 40),
     ("e_game", "experiments.partc", [], "Part E: game agent vs naive follower, 30 scenarios, Wilson CIs", 30),
     ("e_failure", "experiments.failure", [], "Part E: failure-analysis summary table built from the tables above", 1),
 ]
@@ -69,7 +69,8 @@ def full_or_quick(args):
         sys.exit(f"unknown section(s) {bad}; choose from {NAMES}")
     out = ROOT / "report" / ("quick" if args.quick else "")
     out.mkdir(parents=True, exist_ok=True)
-    log_path = out / "run_log.txt"
+    # a partial run must not overwrite the log of the last complete run (the report quotes its timings)
+    log_path = out / ("run_log.txt" if len(set(chosen)) == len(NAMES) else "run_log_partial.txt")
     print(C.stamp())
     print(f"run_all: {'QUICK' if args.quick else 'FULL'} mode, instance {C.INSTANCE.instance_id}, sections: {', '.join(chosen)}")
     print(f"log: {log_path}", flush=True)
@@ -123,7 +124,7 @@ def main(argv=None):
     if args.viva:
         from src.viva import run_viva
         return run_viva(args)
-    overrides = [k for k in ("slip", "stops", "fragile_stop", "start", "capacity", "rival_depth", "stay") if getattr(args, k)] + \
+    overrides = [k for k in ("slip", "stops", "fragile_stop", "start", "capacity", "rival_depth", "stay") if getattr(args, k) is not None] + \
                 [k for k in ("no_fuel", "no_one_way", "no_fragile") if getattr(args, k)]
     if overrides:
         sys.exit(f"overrides {overrides} only apply with --viva (the full and quick runs always use the assigned instance)")
