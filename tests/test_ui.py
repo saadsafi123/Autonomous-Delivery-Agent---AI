@@ -12,7 +12,7 @@ from src import config as C
 from src import ui_backend as U
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
-TABS = ["Route planning", "Play vs rival", "Algorithm comparison", "LLM dispatcher", "Saved results", "About"]
+TABS = ["Route planning", "Play vs rival", "Algorithm comparison", "LLM dispatcher", "Saved results", "How it works", "About"]
 
 
 # ---------------------------------------------------------------- backend (no streamlit)
@@ -97,6 +97,23 @@ def test_city_map_plays_exactly_the_recorded_game():
     assert sum(tuple(s) in seen for s in cfg.stops) == r.delivered
 
 
+@pytest.mark.parametrize("home", [False, True])
+def test_heuristic_steps_match_the_real_heuristic_and_never_exceed_the_cost_left(home):
+    """The numbers of the 'How it works' tab: the parts add up to the h that A* uses, and h <= the true cost left at every turn."""
+    from src.heuristics import OwnHeuristic
+    cfg = C.DEFAULT.with_(return_to_depot=home)
+    ctx, err = U.get_context_safe(cfg)
+    assert err is None
+    res = U.run_algorithm(ctx.problem, "A*", max_nodes=300_000, max_seconds=120, memory=False)
+    steps, h = U.heuristic_steps(ctx.problem, res.path), OwnHeuristic(ctx.problem)
+    assert len(steps) == res.moves + 1 and steps[0]["left"] == res.cost and steps[-1]["left"] == steps[-1]["h"] == 0
+    for s, state in zip(steps, U.fuel_profile(ctx.problem, res.path)):
+        assert s["h"] == h(state) <= s["left"], s
+        if s["todo"]:
+            assert s["h"] == max(s["nearest"][0] + s["tree"], s["farthest"][0]), s
+            assert len(s["links"]) == len(s["todo"]) - 1 + home
+
+
 # ---------------------------------------------------------------- the app, headless
 @pytest.fixture(scope="module")
 def at():
@@ -174,11 +191,20 @@ def test_play_tab_shows_one_map_and_explains_the_outcome(at):
 
 
 def test_about_tab_holds_the_instance_text_and_the_first_screen_is_short(at):
-    about = " ".join(m.value for m in at.tabs[5].markdown)
+    about = " ".join(m.value for m in at.tabs[6].markdown)
     assert C.INSTANCE.instance_id in about and "fragile cargo" in about
-    assert len(at.tabs) == 6 and at.tabs[5].label == "About"
+    assert len(at.tabs) == 7 and at.tabs[6].label == "About"
     top = [m.value for m in at.markdown if not any(m is x for t in at.tabs for x in t.markdown)]
     assert not any(C.INSTANCE.instance_id in v for v in top if "Assigned instance" in v)
+
+
+def test_how_it_works_tab_explains_the_heuristic_at_the_chosen_turn(at):
+    how = at.tabs[5]
+    first = {m.label: m.value for m in how.metric}
+    assert first["Our guess h"] == "304" and first["True cost left"] == "418"
+    how.slider[0].set_value(28).run()
+    assert not at.exception
+    assert {m.label: m.value for m in at.tabs[5].metric} == {"Nearest": "65", "Tree": "112", "Farthest": "135", "Our guess h": "177", "True cost left": "202"}
 
 
 def test_llm_tab_replays_a_recorded_request_without_network(at):

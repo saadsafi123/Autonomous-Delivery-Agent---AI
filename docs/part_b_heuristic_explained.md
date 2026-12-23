@@ -67,7 +67,7 @@ Reduced problems (fuel rule off) with 1 or 2 stops and solutions 4 to 20 moves d
 **How the current-path check avoids revisiting states.** IDS keeps a set of the states on the path it is currently following. Before pushing a successor it asks "is this state already on my path?" and skips it if so, so no loop can form. When it backtracks, the state leaves the set. There is no global closed set, so memory is the path plus siblings (`O(branching x depth)`), but a state can still be reached again by a different path, which is why IDS expands many more nodes.
 
 ## 5. What changed in the code
-- `src/heuristics.py`: `OwnHeuristic` (switchable components, own Dijkstra tables, precompute time kept separately), `mst_weight`, the two baselines.
+- `src/heuristics.py`: `OwnHeuristic` (switchable components, own Dijkstra tables, precompute time kept separately), `mst_edges` (the links of the tree, also shown in the app's *How it works* tab), `mst_weight` (their sum), the two baselines.
 - `src/search/state_graph.py`: enumerate the whole reachable state graph, exact cost-to-go for every state, admissibility and consistency counts, forward-UCS cross-check.
 - Search hooks: `weight` for A\*, `max_stored` for every algorithm (status `memory_limit`), `DeliveryProblem.from_state`, two-stop reduced problems.
 - `src/search/heuristic_experiments.py`: the experiments, tables and figures (`python -m src.search.heuristic_experiments`, about 10 minutes).

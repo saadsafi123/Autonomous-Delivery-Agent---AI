@@ -31,23 +31,26 @@ FUEL_NAME = "fuel_limit_with_charging_stations"
 INF = float("inf")
 
 
-def mst_weight(nodes, weight):
-    """Weight of a minimum spanning tree over `nodes` (Prim, O(n^2)); `weight(u, v)` is symmetric.
-    0 for fewer than two nodes; inf if some node cannot be connected."""
+def mst_edges(nodes, weight):
+    """Links [(u, v, w)] of a minimum spanning tree over `nodes` (Prim, O(n^2)); `weight(u, v)` is symmetric.
+    best[v] = (cheapest link from the tree to v, the tree node it comes from)."""
     nodes = list(nodes)
-    if len(nodes) < 2:
-        return 0
-    in_tree, total = {nodes[0]}, 0
-    best = {v: weight(nodes[0], v) for v in nodes[1:]}
+    edges = []
+    best = {v: (weight(nodes[0], v), nodes[0]) for v in nodes[1:]}
     while best:
-        v = min(best, key=best.get)
-        total += best.pop(v)
-        in_tree.add(v)
-        for u in best:
-            w = weight(v, u)
-            if w < best[u]:
-                best[u] = w
-    return total
+        v = min(best, key=lambda x: best[x][0])
+        w, u = best.pop(v)
+        edges.append((u, v, w))
+        for x in best:
+            wx = weight(v, x)
+            if wx < best[x][0]:
+                best[x] = (wx, v)
+    return edges
+
+
+def mst_weight(nodes, weight):
+    """Total weight of that tree: 0 for fewer than two nodes; inf if some node cannot be connected."""
+    return sum(w for _, _, w in mst_edges(nodes, weight))
 
 
 class OwnHeuristic:

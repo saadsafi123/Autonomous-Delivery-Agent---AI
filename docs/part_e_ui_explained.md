@@ -45,7 +45,7 @@ A drawing page in plain HTML + JavaScript with no library. **It calculates no ro
   defaults back into those keys.
 * Cached functions: `build_world` (`st.cache_resource`, the world with its fuel station search, about 8 s the first time per structure),
   `plan_cached`, `compare_cached`, `episode_cached` (`st.cache_data`), and PNG caches for the figures.
-* `main()` makes the six tabs and, inside each one, the content. `banner()` prints the green sign above the tabs with `config.stamp()` (all four full names and CMS IDs,
+* `main()` makes the seven tabs and, inside each one, the content. `banner()` prints the green sign above the tabs with `config.stamp()` (all four full names and CMS IDs,
   wrapped, never truncated). Settings errors are shown as `st.error` inside every tab, so the stamp stays on screen.
 * Route planning tab: runs the chosen algorithm automatically on every change; city map + metrics + fuel chart; the runtime of the rerun is printed.
 * Play vs rival tab: `run_episode(..., trace=True)` plays one whole seeded episode (slips and rival are seeded by the game number); the buttons under the map only move
@@ -54,6 +54,10 @@ A drawing page in plain HTML + JavaScript with no library. **It calculates no ro
 * LLM tab: replay from `src/llm/cache` (no key). The live checkbox exists only if `KeyPool.from_env()` finds keys (only the COUNT is shown).
   Every step is shown as Thought / Action / Validator / Observation, then the route on the map.
 * Saved results tab: reads `report/tables/*.md` (already stamped) and `report/figures/*.png`.
+* How it works tab (`tab_how`): viva help in plain words. `ui_backend.heuristic_steps()` takes our own h apart at every turn of the A* route
+  (nearest, tree links, farthest, h, true cost left); the slider picks a turn and `heuristic_sentences()` writes that turn's real numbers as five short lines.
+  The numbers follow the sidebar. "True cost left" is total cost minus cost so far: this is exact because the rest of an optimal route is itself optimal.
+  The "Did it help?" table is a saved result (`B_heuristic_astar_runs.csv`) and says so. Only the slider block reruns (`st.fragment`), so it is quick.
 
 ## How the tests work without a browser
 `streamlit.testing.v1.AppTest.from_file(...)` runs the script in-process and exposes the widgets and elements. `tests/test_ui.py` checks: it loads with no

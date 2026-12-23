@@ -7,6 +7,8 @@
   fuel_profile(...)        fuel (and delivered mask) after every move of a route
   draw_grid(...)           the 34x34 map: terrain, blocked, one-way arrows, stations, depot, stops, route, agent, rival
   draw_fuel(...)           fuel-over-route chart
+  heuristic_steps(...)     our own h taken apart at every turn of a route (the "How it works" tab)
+  draw_heuristic(...)      our guess h against the true cost left, along the route
   city_html(...)           the animated city map (app/city_map.html) filled with a route or a recorded game
 Every figure carries the group stamp (C.stamp()).
 """
@@ -25,7 +27,7 @@ from matplotlib.lines import Line2D                              # noqa: E402
 
 from src import config as C                                      # noqa: E402
 from src.game.context import get_context                         # noqa: E402
-from src.heuristics import OwnHeuristic, baseline_farthest, baseline_nearest   # noqa: E402
+from src.heuristics import OwnHeuristic, baseline_farthest, baseline_nearest, mst_edges   # noqa: E402
 from src.search.astar import astar                               # noqa: E402
 from src.search.bfs import bfs                                   # noqa: E402
 from src.search.dfs_dls import dls                               # noqa: E402
@@ -210,6 +212,26 @@ def route_facts(problem, res):
     return {"fuel_burned": burn, "min_fuel": min(fuels) if fuels else None, "refuels": refuels if fuels else None, "delivery_order": seen}
 
 
+def heuristic_steps(problem, path):
+    """Our own h taken apart at every turn of an OPTIMAL route: one dict per turn with nearest, tree links, farthest, h and the
+    true cost left. The rest of an optimal route is itself optimal, so (total cost - cost so far) is the exact cost left."""
+    h = OwnHeuristic(problem)
+    name = {**{problem.start: "depot"}, **{s: f"stop {i}" for i, s in enumerate(problem.stops, start=1)}}
+    frames = route_frames(problem, path)
+    out = []
+    for turn, (state, frame) in enumerate(zip(fuel_profile(problem, path), frames)):
+        pos, mask, _ = state
+        todo = [s for i, s in enumerate(problem.stops) if not mask >> i & 1]
+        home = [problem.start] if problem.return_to_depot else []
+        near = min(((h.d(pos, s), name[s]) for s in todo), default=None)
+        far = max(((h.d(pos, s), name[s]) for s in todo + home), default=None)
+        links = [(name[u], name[v], w) for u, v, w in mst_edges(todo + home, h._sym)] if todo else []
+        out.append({"turn": turn, "cell": pos, "done": [name[s] for s in problem.stops if s not in todo], "todo": [name[s] for s in todo],
+                    "nearest": near, "links": links, "tree": sum(w for _, _, w in links), "farthest": far,
+                    "h": h(state), "left": frames[-1]["cost"] - frame["cost"]})
+    return out
+
+
 def metrics_row(problem, res, algorithm, heuristic=None, with_route=True):
     f = route_facts(problem, res) if with_route else {}
     return {"algorithm": algorithm, "heuristic": heuristic if algorithm in USES_HEURISTIC else "-", "status": status_text(res),
@@ -349,6 +371,23 @@ def draw_fuel(problem, path, capacity, title="Fuel along the route"):
     ax.set_ylabel("fuel in the tank")
     ax.set_title(title, fontsize=10)
     ax.legend(fontsize=7, loc="upper right")
+    fig.text(0.5, 0.005, C.stamp(), ha="center", fontsize=7)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    return fig
+
+
+def draw_heuristic(steps, title="Our guess h never goes above the true cost left"):
+    turns, h, left = [s["turn"] for s in steps], [s["h"] for s in steps], [s["left"] for s in steps]
+    fig, ax = plt.subplots(figsize=(8, 3))
+    ax.fill_between(turns, h, left, color="#00664b", alpha=0.10)
+    ax.plot(turns, left, color="#37474f", lw=2, label="true cost left")
+    ax.plot(turns, h, color="#00664b", lw=2, ls="--", label="our guess h")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.set_ylim(bottom=0)
+    ax.set_xlabel("turn")
+    ax.set_ylabel("cost")
+    ax.set_title(title, fontsize=10)
+    ax.legend(fontsize=8, loc="upper right")
     fig.text(0.5, 0.005, C.stamp(), ha="center", fontsize=7)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     return fig

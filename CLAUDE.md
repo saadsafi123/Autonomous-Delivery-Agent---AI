@@ -91,7 +91,9 @@ Review (latest, wins over older lines below)
 - UI redesign: app/city_map.html (plain HTML + canvas, no library) draws the city (road, grass, mud, ford, buildings, van, rival) and plays routes and games client-side; it computes nothing.
   Data comes from ui_backend.route_frames / episode_frames / city_payload / city_html. Theme in .streamlit/config.toml. The stamp is in the green sign above the tabs and under the map. White map sheet with row/column numbers, trip log; the scaled background is cached (`background()`).
   The old Next step / Last turn / autoplay loop in the app is gone; draw_grid (matplotlib) is still used by `--viva`.
-- All 278 tests pass (slow ones included), viva rerun with a new start took 91 s.
+- New UI tab "How it works" (tab_how): own h taken apart per turn of the A* route (ui_backend.heuristic_steps / draw_heuristic), live with the sidebar; saved "did it help" table;
+  algorithm one-liners; viva questions. heuristics.mst_edges returns the tree links (mst_weight = their sum, same values). After editing src/, restart the app (Streamlit keeps old modules).
+- All 282 tests pass (slow ones included), viva rerun with a new start took 91 s.
 - New: docs/START_HERE.md (simple overview, read first), .streamlit/config.toml, tests for the scoring, `--viva --start` and partial run logs. report/figures is committed now.
 - Report renamed: report/report/AI_OEL_report.{docx,pdf} (9 pages). `run_all.py --only ...` writes report/run_log_partial.txt, never the full-run log that the report reads.
 - LLM scoring corrected: 17/20 (failures 10, 14, 19), see Part D below. The app shows the verdict under the answer.
@@ -141,7 +143,7 @@ Part D: LLM dispatcher (Part D)  (docs/part_d_llm_agent.md, docs/part_d_llm_disp
 
 
 Part E: Streamlit UI (docs/part_e_ui_explained.md, README "Running the UI"). `streamlit run app/streamlit_app.py`. Files: app/streamlit_app.py (widgets, caches, 5 tabs
-Route planning / Play vs rival / Algorithm comparison / LLM dispatcher / Saved results / About, the stamp is shown ONCE in a banner above the tabs (overview()); figures keep it inside the image) and src/ui_backend.py (no streamlit: make_config, param_problems, structural() cache key,
+Route planning / Play vs rival / Algorithm comparison / LLM dispatcher / Saved results / How it works / About, the stamp is shown ONCE in a banner above the tabs (overview()); figures keep it inside the image) and src/ui_backend.py (no streamlit: make_config, param_problems, structural() cache key,
 get_context_safe -> message for infeasible settings, run_algorithm with caps, fuel_profile, draw_grid/draw_fuel/draw_bars with stamp). streamlit installed in .venv.
 Decisions: slip/rival changes reuse world + plan (structural key); Play plays one seeded episode then steps through the trace; LLM replay uses default config (cache key contains the
 system prompt); live checkbox only if keys exist (count only); figures cached as PNG bytes. Measured: A* 418 in ~1 s, UCS ~5 s, UI rerun ~4 s uncached; first world build ~8 s;

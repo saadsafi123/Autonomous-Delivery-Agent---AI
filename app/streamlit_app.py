@@ -27,8 +27,8 @@ st.set_page_config(page_title="CS-370 OEL: Autonomous Delivery Agent", layout="w
 
 TAB_PLAN, TAB_PLAY, TAB_COMPARE, TAB_LLM, TAB_RESULTS = (
     "Route planning", "Play vs rival", "Algorithm comparison", "LLM dispatcher", "Saved results")
-TAB_ABOUT = "About"
-TAB_NAMES = [TAB_PLAN, TAB_PLAY, TAB_COMPARE, TAB_LLM, TAB_RESULTS, TAB_ABOUT]
+TAB_HOW, TAB_ABOUT = "How it works", "About"
+TAB_NAMES = [TAB_PLAN, TAB_PLAY, TAB_COMPARE, TAB_LLM, TAB_RESULTS, TAB_HOW, TAB_ABOUT]
 AGENTS = {"game agent (Alpha-Beta)": "game", "naive plan follower": "naive"}
 
 
@@ -321,6 +321,95 @@ def tab_llm(cfg, ctx, p):
                                                   str(obs["delivery_order"]), json.dumps(obs["applied_constraints"])]}))
 
 
+ALGORITHM_NOTES = pd.DataFrame([
+    ("BFS", "fewest moves from the start", "no, only the fewest moves", "ignores road, mud and water costs"),
+    ("DLS", "goes deep, stops at a move limit", "no", "the limit may be wrong; repeats states"),
+    ("IDS", "DLS with limit 0, 1, 2, 3 ...", "no, only the fewest moves", "repeats much work, but needs very little memory"),
+    ("UCS", "smallest g (cost already paid)", "yes", "searches in every direction"),
+    ("Greedy", "smallest h (guess of the cost left)", "no", "forgets the cost already paid"),
+    ("A*", "smallest g + h", "yes, if h never guesses too high", "needs a good h and much memory"),
+    ("Weighted A*", "smallest g + w x h", "not always", "faster, but may miss the cheapest route"),
+], columns=["algorithm", "which state it takes next", "finds the cheapest route?", "weak point"])
+
+
+@st.cache_data(show_spinner=False, max_entries=20)
+def heuristic_cached(cfg, route):
+    """(our h taken apart at every turn, the chart as PNG)."""
+    ctx, _ = U.get_context_safe(cfg)
+    steps = U.heuristic_steps(ctx.problem, list(route))
+    return steps, U.fig_png(U.draw_heuristic(steps))
+
+
+def heuristic_sentences(s):
+    """One turn of heuristic_steps in plain words, with its real numbers."""
+    if not s["todo"]:
+        return f"Every parcel is delivered. The cost left is the way back to the depot: **{s['h']:g}**." if s["h"] else "Every parcel is delivered, nothing is left to pay, so **h = 0**."
+    (near, near_to), (far, far_to) = s["nearest"], s["farthest"]
+    links = " + ".join(f"{w:g} ({a} and {b})" for a, b, w in s["links"])
+    gap = s["left"] - s["h"]
+    return (f"1. **Nearest** = {near:g}: the real cheapest cost from here to {near_to}, the closest parcel still waiting.\n"
+            f"2. **Tree** = {s['tree']:g}: " + (f"the cheapest links that join the places still to visit: {links}.\n" if links else "only one parcel is left, so there is nothing to join.\n")
+            + f"3. **Farthest** = {far:g}: the real cheapest cost from here to {far_to}, the farthest place still to visit.\n"
+            f"4. **h** = the bigger of ({near:g} + {s['tree']:g} = {near + s['tree']:g}) and {far:g} = **{s['h']:g}**.\n"
+            f"5. The true cost left is {s['left']:g}, so " + (f"our guess is {gap:g} too low. Too low is safe, too high is not." if gap else "our guess is exactly right here."))
+
+
+@st.fragment
+def heuristic_by_turn(steps):
+    """The slider reruns only this block, not the whole page."""
+    turn = st.slider("Turn on the A* route", 0, len(steps) - 1, 0, key=f"how_turn_{len(steps)}", help="Move it to see h change while the van drives")
+    s = steps[turn]
+    st.markdown(f"**Turn {turn}:** the van is at ({s['cell'][0]}, {s['cell'][1]}). Delivered: {', '.join(s['done']) or 'nothing yet'}. Still waiting: {', '.join(s['todo']) or 'nothing'}.")
+    value = lambda pair: "-" if pair is None else f"{pair[0]:g}"
+    for col, (label, v) in zip(st.columns(5), [("Nearest", value(s["nearest"])), ("Tree", f"{s['tree']:g}"), ("Farthest", value(s["farthest"])),
+                                              ("Our guess h", f"{s['h']:g}"), ("True cost left", f"{s['left']:g}")]):
+        col.metric(label, v)
+    st.markdown(heuristic_sentences(s))
+
+
+def tab_how(cfg, ctx, p):
+    """Plain-language viva help: our own heuristic with the numbers of the current route, then every algorithm in one line."""
+    st.subheader("Our own heuristic")
+    st.markdown("A heuristic **h** is a guess of the **cost still left**. A* uses it to search towards the parcels and not in every direction. "
+                "The rule: h must **never be higher than the true cost left**, or A* could miss the cheapest route.")
+    st.markdown("**h = the bigger of (nearest + tree) and (farthest)**")
+    res, _ = plan_cached(U.structural(cfg), "A*", U.HEURISTICS[0], p["weight"], p["dls_limit"], p["max_nodes"], p["max_seconds"], p["memory"])
+    if res.solved:
+        steps, chart = heuristic_cached(U.structural(cfg), tuple(res.path))
+        heuristic_by_turn(steps)
+        show_png(chart)
+    else:
+        st.warning(f"The example needs an A* route, and A* gave: {U.status_text(res)}. Raise the caps in the sidebar.")
+    c1, c2 = st.columns(2)
+    c1.markdown("**Why it never guesses too high**\n"
+                "1. The van must reach some parcel first. That costs at least **nearest**.\n"
+                "2. Then it must visit the others. That costs at least the **tree**, the cheapest way to join them.\n"
+                "3. It must also reach the **farthest** place, so the cost is at least that.\n"
+                "4. We ignore the fuel limit and the fragile extra cost. Both can only make the real trip more expensive.\n\n"
+                "Every part is safe, so the bigger one is safe too.")
+    c2.markdown("**How it differs from the textbook**\n"
+                "- The textbook counts rows and columns (Manhattan distance) and imagines every cell is a road.\n"
+                "- Ours uses the real cheapest cost, with terrain, walls and one-way streets. We calculate it once with our own Dijkstra.\n"
+                "- Ours also counts the trip between the parcels that are still waiting.")
+    runs, checks = ROOT / "report" / "tables" / "B_heuristic_astar_runs.csv", ROOT / "report" / "tables" / "B_heuristic_admissibility_checks.csv"
+    if runs.exists() and checks.exists():
+        st.markdown("**Did it help?** The closer h is to the true cost, the fewer states A* explores")
+        df = pd.read_csv(runs, comment="#")[["heuristic", "h_at_start", "expanded", "cost"]]
+        stamped_table(df.rename(columns={"h_at_start": "h at the start", "expanded": "nodes expanded"}), "Saved result for the assigned instance (it does not follow the sidebar). For live numbers use the Algorithm comparison tab.")
+        own = pd.read_csv(checks, comment="#").iloc[0]
+        st.caption(f"Checked by computer: {int(own['states']):,} states, {int(own['admissibility_violations'])} guesses too high; "
+                   f"{int(own['edges']):,} moves, {int(own['consistency_violations'])} where h dropped by more than the cost of the move.")
+    st.subheader("The search algorithms")
+    st.markdown("They all explore states (**position, delivered parcels, fuel**). The difference is which state they take next.")
+    stamped_table(ALGORITHM_NOTES)
+    with st.expander("Likely viva questions about the heuristic"):
+        st.markdown("- **What does admissible mean?** h is never more than the true cost left.\n"
+                    "- **What does consistent mean?** After one move, h never drops by more than the cost of that move.\n"
+                    "- **Why add nearest and tree, but not farthest?** Nearest and tree are separate parts of the trip. Farthest overlaps with them, so adding it would count some cost twice.\n"
+                    "- **Why is h lower than the true cost?** It ignores fuel and the fragile extra cost, and the tree is cheaper than a real one-way tour.\n"
+                    "- **What if h is always 0?** Then A* is the same as UCS.")
+
+
 def tab_report():
     """Saved tables and figures grouped by Part A to E with readable titles (files: report/tables, report/figures)."""
     tdir, fdir = ROOT / "report" / "tables", ROOT / "report" / "figures"
@@ -366,6 +455,7 @@ def about():
         f"- **{TAB_COMPARE}** (Part B): BFS, DLS, IDS, UCS, Greedy, A* and weighted A* side by side on nodes, time, memory and cost.\n"
         f"- **{TAB_LLM}** (Part D): the 20 natural-language requests answered by the LLM agent (replayed from the saved cache), with its Thought/Action/Observation trace.\n"
         f"- **{TAB_RESULTS}**: every saved table and figure of the report, grouped by Part A to E.\n"
+        f"- **{TAB_HOW}** (Part B): our own heuristic taken apart with live numbers, and every algorithm in one line.\n"
         f"- **{TAB_ABOUT}**: this page.")
 
 
@@ -393,7 +483,7 @@ def main():
             if err:
                 st.error(f"Infeasible setting: {err}")
                 continue
-            {TAB_PLAN: tab_plan, TAB_PLAY: tab_play, TAB_COMPARE: tab_compare, TAB_LLM: tab_llm}[name](cfg, ctx, p)
+            {TAB_PLAN: tab_plan, TAB_PLAY: tab_play, TAB_COMPARE: tab_compare, TAB_LLM: tab_llm, TAB_HOW: tab_how}[name](cfg, ctx, p)
 
 
 main()
