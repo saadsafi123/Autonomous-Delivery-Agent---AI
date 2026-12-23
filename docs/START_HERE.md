@@ -38,7 +38,7 @@ In the app:
 3. **Algorithm comparison:** press *Run comparison* for a table of all the chosen algorithms.
 4. **LLM dispatcher:** pick one of the 20 requests and press *Run dispatcher*. It replays saved answers, so it needs no internet.
 5. **Saved results:** every table and figure used in the report.
-6. **How it works:** our own heuristic explained with live numbers (move the slider to any turn), every algorithm in one line, and likely viva questions.
+6. **How it works:** our own heuristic explained with live numbers (move the slider to any turn). Click a section to open the chart, the results or every algorithm in one line.
 
 ## What is extra (not asked for)
 These support the results. You do not need them to meet the requirements: weighted A* in the app, the validator fault-injection test, the rival-patience, tank-size, budget and wait-cost studies, the loss diagnosis (`C_diagnosis_*`), and the game replay files in `report/traces/C_*`.

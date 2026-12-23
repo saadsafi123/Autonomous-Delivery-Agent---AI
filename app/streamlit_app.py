@@ -368,7 +368,7 @@ def heuristic_by_turn(steps):
 
 
 def tab_how(cfg, ctx, p):
-    """Plain-language viva help: our own heuristic with the numbers of the current route, then every algorithm in one line."""
+    """Our own heuristic in plain words with the numbers of the current route; the chart and tables open on a click."""
     st.subheader("Our own heuristic")
     st.markdown("A heuristic **h** is a guess of the **cost still left**. A* uses it to search towards the parcels and not in every direction. "
                 "The rule: h must **never be higher than the true cost left**, or A* could miss the cheapest route.")
@@ -377,7 +377,6 @@ def tab_how(cfg, ctx, p):
     if res.solved:
         steps, chart = heuristic_cached(U.structural(cfg), tuple(res.path))
         heuristic_by_turn(steps)
-        show_png(chart)
     else:
         st.warning(f"The example needs an A* route, and A* gave: {U.status_text(res)}. Raise the caps in the sidebar.")
     c1, c2 = st.columns(2)
@@ -391,23 +390,22 @@ def tab_how(cfg, ctx, p):
                 "- The textbook counts rows and columns (Manhattan distance) and imagines every cell is a road.\n"
                 "- Ours uses the real cheapest cost, with terrain, walls and one-way streets. We calculate it once with our own Dijkstra.\n"
                 "- Ours also counts the trip between the parcels that are still waiting.")
+    if res.solved:
+        with st.expander("Chart: our guess h and the true cost left at every turn"):
+            show_png(chart)
     runs, checks = ROOT / "report" / "tables" / "B_heuristic_astar_runs.csv", ROOT / "report" / "tables" / "B_heuristic_admissibility_checks.csv"
     if runs.exists() and checks.exists():
-        st.markdown("**Did it help?** The closer h is to the true cost, the fewer states A* explores")
+        box = st.expander("Results: did our heuristic help?")
+        box.markdown("The closer h is to the true cost, the fewer states A* explores.")
         df = pd.read_csv(runs, comment="#")[["heuristic", "h_at_start", "expanded", "cost"]]
-        stamped_table(df.rename(columns={"h_at_start": "h at the start", "expanded": "nodes expanded"}), "Saved result for the assigned instance (it does not follow the sidebar). For live numbers use the Algorithm comparison tab.")
+        with box:
+            stamped_table(df.rename(columns={"h_at_start": "h at the start", "expanded": "nodes expanded"}), "Saved result for the assigned instance (it does not follow the sidebar). For live numbers use the Algorithm comparison tab.")
         own = pd.read_csv(checks, comment="#").iloc[0]
-        st.caption(f"Checked by computer: {int(own['states']):,} states, {int(own['admissibility_violations'])} guesses too high; "
+        box.caption(f"Checked by computer: {int(own['states']):,} states, {int(own['admissibility_violations'])} guesses too high; "
                    f"{int(own['edges']):,} moves, {int(own['consistency_violations'])} where h dropped by more than the cost of the move.")
-    st.subheader("The search algorithms")
-    st.markdown("They all explore states (**position, delivered parcels, fuel**). The difference is which state they take next.")
-    stamped_table(ALGORITHM_NOTES)
-    with st.expander("Likely viva questions about the heuristic"):
-        st.markdown("- **What does admissible mean?** h is never more than the true cost left.\n"
-                    "- **What does consistent mean?** After one move, h never drops by more than the cost of that move.\n"
-                    "- **Why add nearest and tree, but not farthest?** Nearest and tree are separate parts of the trip. Farthest overlaps with them, so adding it would count some cost twice.\n"
-                    "- **Why is h lower than the true cost?** It ignores fuel and the fragile extra cost, and the tree is cheaper than a real one-way tour.\n"
-                    "- **What if h is always 0?** Then A* is the same as UCS.")
+    with st.expander("The search algorithms, one line each"):
+        st.markdown("They all explore states (**position, delivered parcels, fuel**). The difference is which state they take next.")
+        stamped_table(ALGORITHM_NOTES)
 
 
 def tab_report():

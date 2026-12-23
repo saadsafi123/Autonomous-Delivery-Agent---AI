@@ -205,6 +205,8 @@ def test_how_it_works_tab_explains_the_heuristic_at_the_chosen_turn(at):
     how.slider[0].set_value(28).run()
     assert not at.exception
     assert {m.label: m.value for m in at.tabs[5].metric} == {"Nearest": "65", "Tree": "112", "Farthest": "135", "Our guess h": "177", "True cost left": "202"}
+    boxes = at.tabs[5].expander                                                  # chart, results and algorithm table open only on a click
+    assert len(boxes) == 3 and not any(b.proto.expanded for b in boxes)
 
 
 def test_llm_tab_replays_a_recorded_request_without_network(at):

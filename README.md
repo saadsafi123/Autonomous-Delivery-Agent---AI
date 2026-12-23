@@ -87,7 +87,7 @@ fragile stop, rival type, rival depth, rival max stay, seed / game number.
 
 **Tabs:** *Route planning* (the city map with the planned route, which the van can drive; metrics; fuel-over-route chart; "did not finish within cap" for a capped run),
 *Play vs rival* (one seeded game with slips and the rival, played on the city map), *Algorithm comparison* (all algorithms side by side), *LLM dispatcher* (replay of the cached runs; a live run only if keys exist),
-*Saved results* (every saved table and figure, grouped by Part A to E with readable titles), *How it works* (our own heuristic taken apart at any turn of the route, every algorithm in one line, viva questions) and *About* (the instance facts and one line per tab). Measured: A* plan about 1 s, UCS about 5 s, a UI rerun about 4 s uncached; the first world build is about 8 s.
+*Saved results* (every saved table and figure, grouped by Part A to E with readable titles), *How it works* (our own heuristic taken apart at any turn of the route, with the chart, the results and every algorithm in one line behind a click) and *About* (the instance facts and one line per tab). Measured: A* plan about 1 s, UCS about 5 s, a UI rerun about 4 s uncached; the first world build is about 8 s.
 
 ## 6. What needs API keys
 
