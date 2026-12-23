@@ -240,13 +240,13 @@ def bay_violations(inst: CSPInstance, vehicle_evals: dict, certain_only: bool) -
 
 
 def violation_weight(inst: CSPInstance, vehicle_evals: dict) -> int:
-    """How badly a COMPLETE assignment breaks the hard rules (min-conflicts' measure): a capacity violation counts its excess
-    parcels, an over-booked reload slot its excess vehicles, every other broken trip counts 1. (A plain count would let one
+    """How badly a COMPLETE assignment breaks the hard rules (min-conflicts' measure): a capacity violation counts 1 + its excess
+    parcels (the 1 stands for the time and fuel rules, which cannot be checked for an overloaded trip), an over-booked reload slot its excess vehicles, every other broken trip counts 1. (A plain count would let one
     50-parcel trip look as good as one 5-parcel trip.)"""
     w = 0
     for ve in vehicle_evals.values():
         for rule, k, _ in ve.violations:
-            w += len(ve.runs[k].items) - inst.capacity if rule == "c" else 1
+            w += 1 + len(ve.runs[k].items) - inst.capacity if rule == "c" else 1
     for t, v in bay_uses(vehicle_evals, certain_only=False).items():
         w += max(0, len(v) - inst.bays[t])
     return w

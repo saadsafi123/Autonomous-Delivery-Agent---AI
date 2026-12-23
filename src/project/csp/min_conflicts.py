@@ -6,6 +6,7 @@
 2. Repeat: pick a random CONFLICTED parcel. Give it the value with the fewest conflicts (random tie-break). With probability
    `p_random` take a random value instead (a random-walk step that leaves plateaus).
 3. Stop when nothing is conflicted, or at the step / time cap. The best assignment seen is returned.
+   On a max-CSP instance the parcels that still break a rule are deferred at the end, so the answer is always a valid schedule.
 
 Conflicts = violated hard constraints (c)-(f) from csp/model.evaluate_vehicle (complete assignment: every trip decided) and the bay
 count, weighted by how badly they are broken (model.violation_weight: excess parcels of a trip, excess vehicles of a reload slot). A parcel is conflicted if it is in a trip that breaks a rule, or in a trip whose reload slot is over-booked.
@@ -83,6 +84,19 @@ class MinConflicts:
             out[new[0]] = tuple(sorted(out.get(new[0], ()) + ((new[1], pid),)))
         return out
 
+    def _repair(self, assignment):
+        """Defer conflicted parcels one by one, always the one whose removal leaves the fewest violations, until no hard rule is broken.
+        (Ends at the latest when everything is deferred.)"""
+        a = dict(assignment)
+        while True:
+            by, d = items_by_vehicle(a), sum(v == DEFER for v in a.values())
+            score, evals = self._score(by, d)
+            if score.hard == 0:
+                return a
+            cands = [p for p in self._conflicted(evals, a) if a[p] != DEFER]
+            worst = min(cands, key=lambda p: (self._score(self._move(by, p, a[p], DEFER), d + 1)[0].hard, p))
+            a[worst] = DEFER
+
     # ---------------------------------------------------------------- search
     def run(self) -> Result:
         t0 = time.perf_counter()
@@ -133,6 +147,11 @@ class MinConflicts:
                 best_valid = (deferred, dict(assignment))
             if step % 10 == 0 or score.hard == 0:
                 self.curve.append((step, score.hard, score.deferred))
+        if self.inst.allow_defer:                     # max-CSP: finish the best assignment by deferring what still breaks a rule
+            fixed = self._repair(best[1])
+            n = sum(v == DEFER for v in fixed.values())
+            if best_valid is None or n < best_valid[0]:
+                best_valid = (n, fixed)
         # the answer: a valid schedule if one was seen (fewest deferrals), else the least-violating assignment
         if best_valid is not None:
             final = best_valid[1]

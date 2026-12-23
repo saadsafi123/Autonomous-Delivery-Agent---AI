@@ -1,0 +1,112 @@
+"""Project Stages 5 and 6 (Task 4): baseline, day simulation, disruptions, configurations."""
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.project import city, parcels  # noqa: E402
+from src.project.fleet import day_sim as S  # noqa: E402
+from src.project.fleet.baseline import round_robin  # noqa: E402
+from src.project.fleet.compare import t_ci  # noqa: E402
+from src.project.instance import PROJECT  # noqa: E402
+
+QUIET = dict(rival=False, slips=False, delays=False, disruptions=False)
+
+
+@pytest.fixture(scope="module")
+def full_day():
+    """Day 0 in C1 with everything switched on, trace kept."""
+    return S.run_day(0, S.C1, trace=True)
+
+
+def test_round_robin_respects_capacity_and_capabilities():
+    ps = parcels.generate("daily", 0)
+    trips = round_robin(ps, PROJECT, range(3))
+    by = {p.pid: p for p in ps}
+    assert sorted(p for t in trips.values() for load in t for p in load) == [p.pid for p in ps]
+    assert all(len(load) <= PROJECT.vehicle_capacity for t in trips.values() for load in t)
+    assert all(PROJECT.can_carry(v, by[p].cls) for v, t in trips.items() for load in t for p in load)
+
+
+def test_a_quiet_day_keeps_the_schedule():
+    """No slips, rival, delays or disruptions: the CSP promises every parcel on time, and the simulation must keep that promise."""
+    r = S.run_day(0, S.Setup("quiet", risk=False, **QUIET))
+    assert r.on_time_rate == 1.0 and r.helps == r.interceptions == r.replans == r.reschedules == 0
+    _, method, status, plan = r.schedules[0]
+    assert (method, status) == ("backtracking", "solved") and {p: v for p, (v, _) in plan.items()} == r.by_van
+
+
+def test_the_same_day_twice_is_identical(full_day):
+    again = S.run_day(0, S.C1)
+    assert again.summary() == full_day.summary() and again.delivered == full_day.delivered
+
+
+def test_each_disruption_fires_in_its_slot_and_reschedules(full_day):
+    r = full_day
+    assert r.reschedules == 3 and len(r.schedules) == 4
+    assert [round(c / r.slot) for c, *_ in r.schedules] == [0, 3, 4, 8]
+    for text, slot in (("S2 is closed", 3), ("V0 breaks down", 4), ("rival swarm", 8)):
+        assert any(text in e and c == slot * r.slot for c, e in r.events), text
+
+
+def test_after_the_breakdown_v0_delivers_nothing_and_cold_chain_is_reported(full_day):
+    r, by = full_day, {p.pid: p for p in full_day.parcels}
+    assert all(t <= 4 * r.slot for p, t in r.delivered.items() if r.by_van[p] == 0)
+    assert r.unservable and all(by[p].cls == "cold_chain" and p not in r.delivered for p in r.unservable)
+    assert all(PROJECT.can_carry(v, by[p].cls) for p, v in r.by_van.items())           # rule (b) holds in every reschedule
+
+
+def test_no_parcel_is_delivered_early_or_twice_and_closed_road_stays_empty(full_day):
+    r, by = full_day, {p.pid: p for p in full_day.parcels}
+    assert all(t >= by[p].first * r.slot for p, t in r.delivered.items())
+    shut = city.segment_cells(2)
+    seen = {}
+    for clock, vid, cell, *_ in r.trace:
+        if cell in shut and clock > 3 * r.slot + 60:
+            assert seen.get(vid) in shut, "a van drove onto the closed segment"       # leaving it is allowed
+        seen[vid] = cell
+
+
+def test_a_van_caught_on_a_closing_road_can_leave_it():
+    for cell in city.segment_cells(2):
+        sim = S.DaySim(0, S.Setup("caught", risk=False, **{**QUIET, "disruptions": True}))
+        sim.run(until=0.5 * sim.slot)
+        van = sim.vans[1]
+        assert van.state == "driving"
+        van.van.pos, van.van.fuel = cell, 200.0
+        sim.closed = city.segment_cells(2)
+        sim._head_for_next(van, fresh=False)
+        for _ in range(12):
+            sim._step(van)
+        assert van.van.pos not in sim.closed and van.van.helps == 0 and van.van.ctx.model.closed == sim.closed
+
+
+def test_route_cost_adds_up_from_the_trace_without_fragile_parcels():
+    ps = tuple(p for p in parcels.generate("daily", 0) if p.cls == "standard")[:8]
+    r = S.DaySim(0, S.Setup("audit", risk=False, disruptions=False), trace=True, parcel_list=ps).run()
+    from src.project import api
+    ct = api.city()
+    drive = sum(8.0 if out == "wait" else ct.terrain[cell] for _, _, cell, _, out, _ in r.trace)
+    assert r.route_cost == pytest.approx(drive + S.HELP_TIME * r.helps) and len(r.delivered) == 8
+
+
+def test_c2_with_lambda_zero_is_c1():
+    pc = PROJECT.with_(risk_lambda=0.0)
+    a, b = S.run_day(1, S.C1, pc), S.run_day(1, S.C2, pc)
+    assert a.delivered == b.delivered and a.route_cost == b.route_cost
+
+
+def test_student_interval():
+    m, h = t_ci([1, 2, 3, 4])
+    assert m == 2.5 and h == pytest.approx(2.054, abs=0.001)
+
+
+def test_comparison_runs_in_batches_and_finishes(monkeypatch):
+    """Regression: replacing pool workers with max_tasks_per_child hung the 30-day run. Two small batches must come back complete, in order."""
+    from src.project.fleet import compare
+    monkeypatch.setattr(compare, "BATCH", 4)
+    df = compare.play([0], workers=2)                    # 6 jobs = one batch of 4 and one of 2
+    assert list(df.config) == ["C0", "C1", "C2"] * 2 and list(df.disruptions) == [True] * 3 + [False] * 3
+    assert df[df.disruptions].reschedules.eq(3).all()

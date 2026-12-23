@@ -1,17 +1,17 @@
 # Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 instance,seed,result,steps,value evaluations,run time s,scheduled,deferred,valid
 daily,0,solved,8,60,0.0100,31,0,True
-daily,1,solved,28,156,0.0800,31,0,True
-daily,2,solved,29,189,0.0400,31,0,True
-daily,3,solved,35,246,0.0400,31,0,True
-daily,4,solved,16,93,0.0200,31,0,True
-daily,5,solved,21,141,0.0400,31,0,True
-daily,6,solved,18,90,0.0200,31,0,True
-daily,7,solved,12,72,0.0200,31,0,True
-daily,8,solved,51,336,0.0400,31,0,True
-daily,9,solved,16,126,0.0200,31,0,True
-stress,0,"valid, 97 deferred",10000,80700,7.8500,52,97,True
-stress,1,"valid, 101 deferred",10000,81134,14.6600,48,101,True
-stress,2,"valid, 104 deferred",10000,81284,12.8300,45,104,True
-stress,3,cap_steps,10000,81030,12.7600,49,100,False
-stress,4,"valid, 97 deferred",10000,81042,11.9900,52,97,True
+daily,1,solved,28,156,0.0300,31,0,True
+daily,2,solved,29,189,0.0500,31,0,True
+daily,3,solved,35,246,0.0300,31,0,True
+daily,4,solved,14,108,0.0200,31,0,True
+daily,5,solved,18,126,0.0400,31,0,True
+daily,6,solved,14,81,0.0600,31,0,True
+daily,7,solved,14,90,0.0600,31,0,True
+daily,8,solved,105,702,0.1300,31,0,True
+daily,9,solved,15,108,0.0500,31,0,True
+stress,0,"valid, 98 deferred",10000,81420,7.3200,51,98,True
+stress,1,"valid, 98 deferred",10000,81590,13.1700,51,98,True
+stress,2,"valid, 98 deferred",10000,81130,12.2700,51,98,True
+stress,3,"valid, 102 deferred",10000,80944,10.9600,47,102,True
+stress,4,"valid, 99 deferred",10000,81600,7.9300,50,99,True

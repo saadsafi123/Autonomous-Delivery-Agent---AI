@@ -16,6 +16,8 @@ MRV  = pick the unassigned parcel with the fewest remaining values (ties: most c
        vehicle and a nearby slot with it; then the lowest id).
 FC   = after an assignment, test every value of every unassigned parcel against the new partial assignment; remove the bad ones;
        an emptied domain = backtrack at once. Without FC the domains stay the unary ones and MRV counts legal values on the fly.
+NEAR = (used by the daily simulation, D-27) try first the vehicle and slot whose trip already passes close to the parcel. It changes only the ORDER
+       of the values, so the rules and the completeness stay the same, but the first schedule found is much shorter to drive.
 LCV  = try first the value that removes the fewest values from the other parcels' domains.
 """
 from __future__ import annotations
@@ -23,6 +25,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
+from src.project import api
 from src.project.csp.checker import check
 from src.project.csp.model import DEFER, CSPInstance, bay_violations, evaluate_vehicle
 
@@ -52,8 +55,8 @@ class _Cap(Exception):
 
 
 class Backtracker:
-    def __init__(self, inst: CSPInstance, mrv=True, fc=True, lcv=False, max_assignments=200_000, max_seconds=120.0):
-        self.inst, self.mrv, self.fc, self.lcv = inst, mrv, fc, lcv
+    def __init__(self, inst: CSPInstance, mrv=True, fc=True, lcv=False, max_assignments=200_000, max_seconds=120.0, near=False):
+        self.inst, self.mrv, self.fc, self.lcv, self.near_first = inst, mrv, fc, lcv, near
         self.max_assignments, self.max_seconds = max_assignments, max_seconds
         self.st = Stats()
         self.static = {p.pid: tuple(v for v in inst.domain(p.pid) if v != DEFER) for p in inst.parcels}
@@ -134,6 +137,13 @@ class Backtracker:
                 best, best_key, best_vals = q, key, vals
         return best, best_vals
 
+    def _detour(self, by_vehicle, pid, val):
+        """Rough extra driving if `pid` joins the trip around `val`: there and back from the closest parcel of that trip, or from the depot
+        (a whole new trip) when the vehicle has nothing in that slot or next to it."""
+        dest, by = self.inst.by_pid[pid].dest, self.inst.by_pid
+        stops = [by[q].dest for s, q in by_vehicle.get(val[0], ()) if abs(s - val[1]) <= 1] or [self.inst.depot]
+        return min(api.cost(a, dest, self.inst.model) + api.cost(dest, a, self.inst.model) for a in stops)
+
     # ---------------------------------------------------------------- search
     def _tick(self):
         self.st.assignments += 1
@@ -150,6 +160,8 @@ class Backtracker:
         var, vals = self._select(by_vehicle, domains, unassigned)
         if vals is None:
             vals = domains[var]
+        if self.near_first:
+            vals = sorted(vals, key=lambda v: (self._detour(by_vehicle, var, v), v[1], v[0]))
         rest = unassigned - {var}
         options = []                                    # (removed, val, new_by_vehicle, new_domains)
         for val in vals:
@@ -207,9 +219,9 @@ class Backtracker:
         except _Cap as cap:
             self.st.status = str(cap)
         self.st.seconds = time.perf_counter() - self.t0
-        name = "BT" + ("+MRV" if self.mrv else "") + ("+FC" if self.fc else "") + ("+LCV" if self.lcv else "")
+        name = "BT" + ("+MRV" if self.mrv else "") + ("+FC" if self.fc else "") + ("+LCV" if self.lcv else "") + ("+near" if self.near_first else "")
         return Result(name, sol, self.st, check(self.inst, sol) if sol is not None else None, self.curve)
 
 
-def solve(inst: CSPInstance, mrv=True, fc=True, lcv=False, max_assignments=200_000, max_seconds=120.0) -> Result:
-    return Backtracker(inst, mrv, fc, lcv, max_assignments, max_seconds).run()
+def solve(inst: CSPInstance, mrv=True, fc=True, lcv=False, max_assignments=200_000, max_seconds=120.0, near=False) -> Result:
+    return Backtracker(inst, mrv, fc, lcv, max_assignments, max_seconds, near).run()

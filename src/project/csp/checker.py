@@ -98,7 +98,8 @@ def replay(inst: CSPInstance, assignment: dict) -> list:
             if set(orders[i]) != load:
                 bad.append(f"{who}: visiting order does not cover the load")
                 continue
-            pos, tank = inst.depot, ct.capacity
+            full = float("inf") if ct.capacity is None else ct.capacity          # no fuel twist: the tank never empties
+            pos, tank = inst.depot, full
             for target in [*orders[i], None]:
                 dest = inst.depot if target is None else inst.by_pid[target].dest
                 fragile = any(inst.by_pid[p].cls == "fragile" for p in load)
@@ -115,7 +116,7 @@ def replay(inst: CSPInstance, assignment: dict) -> list:
                     if tank < 0:
                         bad.append(f"{who}: tank empty at {b}")
                     if b in ct.stations:
-                        tank = ct.capacity
+                        tank = full
                 pos = dest
                 if target is not None:
                     s = served[target][1]

@@ -57,7 +57,7 @@ def cpt_error_table(reps):
 
 
 def query_table():
-    return pd.DataFrame([{"question": q, "query": f"P({t}={s} | {given(ev)})", "exact answer": f"{exact.engine().query(t, ev)[s]:.4f}"}
+    return pd.DataFrame([{"question": q, "query": f"P({t}={s} given {given(ev)})", "exact answer": f"{exact.engine().query(t, ev)[s]:.4f}"}
                          for q, t, s, ev in QUERIES])
 
 

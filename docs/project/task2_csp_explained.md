@@ -27,14 +27,14 @@ not strictly sound; the tests now assign nine real schedules in random order and
 | Instance | Backtracking + MRV + FC | Min-conflicts |
 |---|---|---|
 | daily (31) | solved, 31 assignments tried, 0 backtracks | solved in 8 steps (60 values evaluated) |
-| stress (149) | proves there is no complete schedule (221 assignments) | 52 parcels served without breaking a rule (at most 56 are possible) |
+| stress (149) | proves there is no complete schedule (221 assignments) | 51 parcels served without breaking a rule (at most 56 are possible) |
 
 Over ten daily instances: plain backtracking solves 1 of 10 within 100,000 assignments, MRV solves all ten with 186 on average, and forward checking
 cuts that to 34. LCV needs *more* (260): it must test every value of a parcel before choosing, and forward checking leaves few dead ends for it to avoid.
 
 **The stress instance has no full solution**, whatever the solver: with one bay there are at most 3 + 11 = 14 trips of 4 parcels = 56 parcels a day. So
-min-conflicts serves as many as it can and defers the rest. Over five seeds it serves 45 to 52 parcels; one seed never reached a rule-free schedule within
-10,000 steps, and the table shows it as not valid.
+min-conflicts serves as many as it can and defers the rest. Over five seeds it serves 47 to 51 parcels. At the end, parcels that still break a rule are deferred
+one by one, so the answer is always a valid schedule.
 
 ## When does each method work better?
 - **Backtracking** when we need certainty: it finds a schedule if one exists and can prove that none exists. It needs MRV and forward checking;
