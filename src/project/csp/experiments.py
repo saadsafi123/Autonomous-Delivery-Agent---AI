@@ -1,7 +1,7 @@
 """Task 2 experiments: every table and figure of the CSP section (stamped).
 
-    python -m src.project.csp.experiments            full  -> report/project/{tables,figures}   (~5 min)
-    python -m src.project.csp.experiments --quick    quick -> report/project/quick/...          (~1 min)
+    python -m src.project.csp.experiments            full  -> report/{tables,figures}   (~5 min)
+    python -m src.project.csp.experiments --quick    quick -> report/quick/...          (~1 min)
 
 Tables
   T2_constraints          the constraint table (a)-(f) with type and when it is decidable
@@ -31,7 +31,7 @@ from src.project.csp.checker import replay
 from src.project.csp.model import DEFER, RULES, daily_instance, evaluate_vehicle, items_by_vehicle, make_instance, stress_instance
 from src.project.instance import PROJECT
 from src.project.output import banner, fmt_ci, out_dir, plt, save_fig, save_table
-from src.project.plots import VEHICLE_COLOURS, base_map, draw_parcels
+from src.project.plots import CLASS_COLOURS, VEHICLE_COLOURS, base_map, draw_parcels, legend_below, parcel_handles, route
 
 VARIANTS = [("BT", dict(mrv=False, fc=False, lcv=False)), ("BT+MRV", dict(mrv=True, fc=False, lcv=False)),
             ("BT+MRV+FC", dict(mrv=True, fc=True, lcv=False)), ("BT+MRV+FC+LCV", dict(mrv=True, fc=True, lcv=True))]
@@ -145,49 +145,44 @@ def schedule_table(inst, assignment):
 
 
 def gantt_figure(inst, assignment, title):
-    p = plt()
-    fig, ax = p.subplots(figsize=(10, 3.6))
-    L = inst.slot_len
+    """The timetable of the dashboard: a coloured bar is a trip, grey is loading at the depot bay, a dot is a parcel handed over in that slot."""
+    fig, ax = plt().subplots(figsize=(7, 2.7))
     for vid, items in sorted(items_by_vehicle(assignment).items()):
-        ve = evaluate_vehicle(inst, vid, items)
-        y = vid
-        for r in ve.runs:
-            ax.barh(y, (r.last - r.first + 1), left=r.first, height=0.55, color=VEHICLE_COLOURS[vid], alpha=0.35, edgecolor=VEHICLE_COLOURS[vid])
-            ax.text(r.first + 0.05, y + 0.32, f"back {r.trip.back / L:.2f}", fontsize=6)
+        for r in evaluate_vehicle(inst, vid, items).runs:
+            ax.barh(vid, r.last - r.first + 1, left=r.first, height=.62, color=VEHICLE_COLOURS[vid], alpha=.38, zorder=2)
+            if r.bay_slot is not None:
+                ax.barh(vid, 1, left=r.bay_slot, height=.62, color="#b9c2c5", zorder=2)
+                ax.text(r.bay_slot + .5, vid, "loads", fontsize=8, ha="center", va="center", color="#17262b", zorder=3)
             for s, pid in r.items:
                 same = [q for t, q in r.items if t == s]
-                ax.text(s + 0.08 + 0.22 * same.index(pid), y - 0.05, str(pid), fontsize=7, weight="bold",
-                        color="#c0392b" if inst.by_pid[pid].cls == "fragile" else "#1f4e9c" if inst.by_pid[pid].cls == "cold_chain" else "black")
-            if r.bay_slot is not None:
-                ax.barh(y, 1, left=r.bay_slot, height=0.55, color="white", hatch="///", edgecolor="#555555")
-                ax.text(r.bay_slot + 0.1, y - 0.05, "reload", fontsize=6)
-    ax.set_yticks([v.vid for v in inst.vehicles])
-    ax.set_yticklabels([f"V{v.vid} {'+'.join(c for c in inst.capabilities[v.vid] if c != 'standard')}" for v in inst.vehicles], fontsize=8)
-    ax.set_xticks(range(inst.horizon + 1))
+                x = s + (same.index(pid) + .5) / len(same)
+                ax.plot(x, vid, "o", ms=(14, 14, 12, 9.6)[min(len(same), 4) - 1], color=CLASS_COLOURS[inst.by_pid[pid].cls], mec="white", mew=.8, zorder=4)
+                ax.text(x, vid + .02, str(pid), fontsize=(7.5, 7.5, 7, 6)[min(len(same), 4) - 1], weight="bold", color="white", ha="center", va="center", zorder=5)
+    ax.set_yticks([v.vid for v in inst.vehicles], [f"V{v.vid}" for v in inst.vehicles], fontsize=10, weight="bold")
+    ax.set_xticks([s + .5 for s in range(inst.horizon)], range(inst.horizon), fontsize=9)
     ax.set_xlim(0, inst.horizon)
-    ax.set_xlabel(f"slot (1 slot = {L:g} cost units); parcel ids: black standard, red fragile, blue cold chain", fontsize=8)
-    ax.invert_yaxis()
-    ax.grid(axis="x", alpha=0.3)
-    ax.set_title(title, fontsize=9)
+    ax.set_ylim(len(inst.vehicles) - .5, -.5)
+    ax.vlines(range(inst.horizon + 1), -.5, len(inst.vehicles) - .5, color="#d5dee0", lw=.8, zorder=1)
+    ax.tick_params(length=0)
+    ax.spines[:].set_visible(False)
+    ax.set_xlabel("time slot", fontsize=9, loc="left")
+    ax.legend(handles=parcel_handles(), loc="upper right", bbox_to_anchor=(1, -.13), ncol=3, fontsize=8, frameon=False, handletextpad=.2)
+    ax.set_title(title, fontsize=10)
     return fig
 
 
 def routes_figure(inst, assignment, title):
-    from src.project.ui_map import run_cells
-    p = plt()
-    fig, ax = p.subplots(figsize=(8.4, 8.2))
-    base_map(ax, show_segments=False)
-    for vid, items in sorted(items_by_vehicle(assignment).items()):
-        ve = evaluate_vehicle(inst, vid, items)
-        for r in ve.runs:
-            cells = run_cells(inst, r)
-            off = (vid - 1) * 0.12
-            ax.plot([c[1] + off for c in cells], [c[0] + off for c in cells], "-", color=VEHICLE_COLOURS[vid], lw=1.6, alpha=0.75, zorder=5)
-    draw_parcels(ax, inst.parcels, label_ids=True)
     from matplotlib.lines import Line2D
-    ax.legend(handles=[Line2D([], [], color=VEHICLE_COLOURS[v.vid], lw=2, label=f"V{v.vid} trips") for v in inst.vehicles],
-              loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=7, frameon=False)
-    ax.set_title(title, fontsize=9)
+
+    from src.project.ui_map import run_cells
+    fig, ax = plt().subplots(figsize=(5.6, 6))
+    base_map(ax, show_segments=False, show_districts=False)
+    for vid, items in sorted(items_by_vehicle(assignment).items()):
+        for r in evaluate_vehicle(inst, vid, items).runs:
+            route(ax, run_cells(inst, r), VEHICLE_COLOURS[vid], (vid - 1) * .17, 1.7)
+    draw_parcels(ax, inst.parcels)
+    legend_below(ax, [Line2D([], [], color=VEHICLE_COLOURS[v.vid], lw=3, label=f"trips of V{v.vid}") for v in inst.vehicles] + parcel_handles())
+    ax.set_title(title, fontsize=10)
     return fig
 
 
@@ -215,7 +210,7 @@ def main(argv=None):
     banner("Task 2: fleet scheduling CSP")
     out = out_dir(a.quick)
     t0 = time.perf_counter()
-    save_table(out, "T2_constraints", "CSP constraints (variables X_p = (vehicle, slot); docs/project/task2_csp_model.md)", constraints_table())
+    save_table(out, "T2_constraints", "CSP constraints (variables X_p = (vehicle, slot); docs/task2_csp_model.md)", constraints_table())
     df, res = methods_table(a.quick)
     save_table(out, "T2_csp_methods", "Each method on both instances: assignments tried and run time", df,
                "Assignments tried = values tried for a variable (backtracking) or values evaluated (min-conflicts). The stress instance "
@@ -240,8 +235,8 @@ def main(argv=None):
     daily = daily_instance(0)
     sol = res["daily_bt"].assignment
     save_table(out, "T2_daily_schedule", "Day-0 schedule (backtracking + MRV + FC), checked by csp/checker.py", schedule_table(daily, sol))
-    save_fig(gantt_figure(daily, sol, "Day-0 schedule: trips per vehicle (hatched = reload slot at the single depot bay)"), out, "T2_schedule_gantt.png")
-    save_fig(routes_figure(daily, sol, "Day-0 trips on the map (fuel-aware legs via charging stations)"), out, "T2_daily_routes.png")
+    save_fig(gantt_figure(daily, sol, "Schedule of day 0"), out, "T2_schedule_gantt.png")
+    save_fig(routes_figure(daily, sol, "The planned trips of day 0"), out, "T2_daily_routes.png")
     save_fig(curves_figure(curves, bound, len(stress_instance().parcels)), out, "T2_min_conflicts_curves.png")
     print(f"Task 2 done in {time.perf_counter() - t0:.0f} s -> {out}")
     print(C.stamp())

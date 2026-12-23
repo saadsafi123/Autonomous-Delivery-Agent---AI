@@ -1,5 +1,7 @@
 # The rival and the reduced game (Part C)
 
+> From our OEL: the window game and its evaluation function, reused in this project. Tables named `A_`, `B_`, `C_` and other documents of the OEL are on the branch `main` (folder `oel/`).
+
 Group stamp: see `python -m src.config`. Code: `src/game/` (game, evaluation, minimax, alphabeta, context, game_experiments) and `src/sim.py`.
 
 ## 1. Who the rival is
@@ -73,7 +75,7 @@ The agent picks an intended neighbour. With probability 1 - 0.20 it goes there. 
 
 **Price of waiting.** `wait_cost` = 8 per waiting turn is added to the cost that B1/B2 are measured on. The diagnosis showed this is the dominant reason for the stay-2 losses (43 to 57 % of the cost of those games is waiting; with wait cost 0 only 3 of 30 slip-0 games are lost instead of 13). It is kept as the primary definition and reported as a sensitivity (`C_wait_cost_study.md`).
 
-## 6. Known limitations (flagged, not hidden; numbers in docs/oel/part_c_rival_game_explained.md)
+## 6. Known limitations (flagged, not hidden; numbers in the OEL document part_c_rival_game_explained.md)
 
 * **Slip budget:** with no fuel limit and no rival 0 of 30 games fit B1 and 80 % fit B2 at slip 0.20, so wins at 0.20 are impossible under the ABSOLUTE definition (a multiple of the slip-free optimum). This is why the paired definition is primary.
 * **Fuel geometry:** the depot's first refuel leg is 119 units with 41 spare; a slip costs about 13 fuel (measured); strandings are 62 % of losses at tank 160 and 47 to 50 % at 200 and 240 (the plan stretches to use any capacity).

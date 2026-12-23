@@ -7,7 +7,7 @@
 Every request runs twice, with the validator ON and OFF. A run SUCCEEDS if every call of the answer key was executed with exactly those
 arguments, nothing the customer did not ask for was passed, and the final answer contains the key figures the tools returned, with no invented unit.
 Six extra PROBES (probes.json, reported apart from the ten) leave out or contradict something, to see whether the model invents a value.
-Tables T4_dispatcher_runs, T4_dispatcher_probes, T4_dispatcher_failures    Traces report/project/traces/T4_dispatcher_<id>.md
+Tables T4_dispatcher_runs, T4_dispatcher_probes, T4_dispatcher_failures    Traces report/traces/T4_dispatcher_<id>.md
 """
 from __future__ import annotations
 

@@ -17,7 +17,8 @@ from src import config as C
 from src.project import api, city, parcels
 from src.project.instance import PROJECT
 from src.project.output import banner, fmt_ci, out_dir, plt, save_fig, save_table
-from src.project.plots import base_map
+from src.project.plots import CLOSED, base_map, draw_parcels, route
+from src.project.ui_map import PLAIN_COLOUR, RISK_COLOUR
 from src.project.risk import exact, risk_costs
 from src.project.risk import world_sim as W
 from src.project.risk.network import N_RUNS, PARENTS, learned
@@ -105,21 +106,20 @@ def route_changes(days):
 
 
 def network_figure(net):
-    p = plt()
-    fig, ax = p.subplots(figsize=(8, 4.4))
-    pos = {"rush_hour": (0, 2.2), "public_event": (0, 1.1), "weather": (0, 0), "congestion": (2.4, 1.6), "driver_fatigue": (2.4, -0.2), "delay": (4.8, 0.8)}
+    fig, ax = plt().subplots(figsize=(6, 3.5))
+    pos = {"rush_hour": (0, 2.2), "public_event": (0, 1.1), "weather": (0, 0), "congestion": (2.4, 1.6), "driver_fatigue": (2.4, -.1), "delay": (4.6, .8)}
     for n in W.NODES:
         for q in PARENTS[n]:
-            ax.annotate("", xy=pos[n], xytext=pos[q], arrowprops=dict(arrowstyle="-|>", lw=1.4, color="#444444", shrinkA=44, shrinkB=46))
+            ax.annotate("", xy=pos[n], xytext=pos[q], arrowprops=dict(arrowstyle="-|>", lw=1.5, color="#5a6b70", shrinkA=36, shrinkB=40))
     for n, (x, y) in pos.items():
-        root = not PARENTS[n]
-        sub = ", ".join(f"{s} {v:.2f}" for s, v in zip(W.STATES[n], net.cpt[n])) if root else f"{net.cpt[n].size // len(W.STATES[n])} parent rows"
-        ax.text(x, y, f"{n}\n{sub}", ha="center", va="center", fontsize=8,
-                bbox=dict(boxstyle="round,pad=0.5", fc="#dbe9f6" if root else "#fde2c8" if n != "delay" else "#f6c9c9", ec="#444444"))
-    ax.set_xlim(-1.1, 5.7)
-    ax.set_ylim(-0.7, 2.8)
+        root, last = not PARENTS[n], n == "delay"
+        sub = "\n".join(f"{s} {v:.2f}" for s, v in zip(W.STATES[n], net.cpt[n])) if n == "weather" else ", ".join(f"{s} {v:.2f}" for s, v in zip(W.STATES[n], net.cpt[n])) if root else f"{net.cpt[n].size // len(W.STATES[n])} parent rows"
+        ax.text(x, y, f"{n.replace('_', ' ')}\n{sub}", ha="center", va="center", fontsize=9, color="white" if last else "#17262b", linespacing=1.35,
+                bbox=dict(boxstyle="round,pad=.5", fc=CLOSED if last else "#d9f0e2" if root else "#ffffff", ec="#5a6b70"))
+    ax.set_xlim(-.9, 5.3)
+    ax.set_ylim(-.65, 2.65)
     ax.axis("off")
-    ax.set_title(f"Delivery-risk network (tables counted from {net.n_runs} simulated runs)", fontsize=10)
+    ax.set_title(f"Delivery-risk network, tables counted from {net.n_runs:,} simulated runs", fontsize=10)
     return fig
 
 
@@ -128,7 +128,7 @@ def sampling_figure(raw):
     fig, ax = p.subplots(figsize=(7.5, 3.4))
     qs = [q for q, *_ in QUERIES]
     for k, n in enumerate((1000, 100_000)):
-        ax.bar(np.arange(len(qs)) + 0.4 * k, [np.mean(raw[q, n]) for q in qs], 0.38, label=f"{n:,} samples", color=("#ff7f0e", "#1f77b4")[k])
+        ax.bar(np.arange(len(qs)) + 0.4 * k, [np.mean(raw[q, n]) for q in qs], 0.38, label=f"{n:,} samples", color=("#e8710a", "#1767c9")[k])
     ax.set_yscale("log")
     ax.set_xticks(np.arange(len(qs)) + 0.2)
     ax.set_xticklabels([q.split(" ")[0] for q in qs])
@@ -139,20 +139,18 @@ def sampling_figure(raw):
 
 
 def route_figure(b):
-    p = plt()
-    fig, ax = p.subplots(figsize=(8.6, 8.2))
-    base_map(ax, show_segments=False)
-    s, size = b["p"].first, city.ZONE_SIZE
+    fig, ax = plt().subplots(figsize=(5.6, 6))
+    base_map(ax, show_segments=False, show_districts=False)
+    s, size, n = b["p"].first, city.ZONE_SIZE, C.INSTANCE.n
     for z in city.zones():
-        q = b["cond"].p_delay(z, s)
-        ax.add_patch(p.Rectangle((z[1] * size - 0.5, z[0] * size - 0.5), size, size, fc="red", ec="black", lw=0.6, alpha=0.05 + 0.4 * q, zorder=3))
-        ax.text(z[1] * size, z[0] * size + 0.4, f"{q:.2f}", fontsize=7, weight="bold", zorder=9)
-    for cells, col, lab in ((b["a"], "#1f4e9c", f"plain route: travel {b['ta']:g}, risk-weighted {b['ra']:.0f}"),
-                            (b["b"], "#d62728", f"risk-aware route: travel {b['tb']:g}, risk-weighted {b['rb']:.0f}")):
-        ax.plot([c[1] for c in cells], [c[0] for c in cells], "-", color=col, lw=3, alpha=0.8, label=lab, zorder=6)
-    ax.scatter([b["p"].dest[1]], [b["p"].dest[0]], marker="*", s=300, c="#8e44ad", edgecolors="black", zorder=8)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.04), ncol=2, fontsize=8)
-    ax.set_title(f"Day {b['day']}, slot {s}, parcel {b['p'].pid}: risk changes the route\n(red = P(delay) of each 7x7 zone given what the tower knows)", fontsize=9)
+        q, x, y = b["cond"].p_delay(z, s), z[1] * size - .5, z[0] * size - .5
+        ax.add_patch(plt().Rectangle((x, y), min(size, n - .5 - x), min(size, n - .5 - y), fc=(.84, .12, .08, .06 + .6 * q), ec="white", lw=1, zorder=3))
+        ax.text(x + .35, min(y + size, n - .5) - .8, f"{100 * q:.0f} %", fontsize=8, weight="bold", color="white", zorder=7, bbox={"boxstyle": "round,pad=.2", "fc": "#17262b", "ec": "none"})
+    route(ax, b["a"], PLAIN_COLOUR, -.14, 2.6, f"normal route: travel {b['ta']:g}, price with risk {b['ra']:.0f}")
+    route(ax, b["b"], RISK_COLOUR, .14, 2.6, f"risk-aware route: travel {b['tb']:g}, price with risk {b['rb']:.0f}")
+    draw_parcels(ax, [b["p"]])
+    ax.legend(loc="upper center", bbox_to_anchor=(.5, -.045), ncol=1, fontsize=8.5, frameon=False)
+    ax.set_title(f"Chance of a delay per zone: day {b['day']}, slot {s}, parcel {b['p'].pid}", fontsize=10)
     return fig
 
 

@@ -1,4 +1,4 @@
-"""Planner constraints for the dispatcher (Part D): a wrapper around the Part B problem.  See docs/oel/part_d_llm_agent.md.
+"""Planner constraints for the dispatcher (Part D): a wrapper around the Part B problem.
 
 A dispatcher request can carry constraints our Part B planners did not have:
   stop_order       1-based stop numbers that must be delivered FIRST, in this order (the rest in any order)

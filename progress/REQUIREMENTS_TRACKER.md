@@ -5,11 +5,11 @@ Status: ⬜ pending · 🟨 in progress · ✅ done (with evidence: file / table
 ## General
 | # | Requirement (PDF section) | Stage | Status | Evidence |
 |---|---|---|---|---|
-| G1 | Organise OEL code: `plan(start, goals)` returns a route, `cost(a, b)` returns travel cost (§1) | 1 | ✅ | src/project/api.py (plan = OEL A*, 418 reproduced; cost = own Dijkstra), tests/project/test_foundation.py |
-| G2 | Instance from `oel_instance.py --project` + all member IDs (§3.1) | 0-1 | ✅ | new generator in repo root, src/project/instance.py (ProjectConfig), tests/project/test_generator.py |
+| G1 | Organise OEL code: `plan(start, goals)` returns a route, `cost(a, b)` returns travel cost (§1) | 1 | ✅ | src/project/api.py (plan = OEL A*, 418 reproduced; cost = own Dijkstra), tests/test_foundation.py |
+| G2 | Instance from `oel_instance.py --project` + all member IDs (§3.1) | 0-1 | ✅ | new generator in repo root, src/project/instance.py (ProjectConfig), tests/test_generator.py |
 | G3 | Own heuristic (OEL), own evaluation function, own BN tables, justified (§3.2) | 3-4, 10 | ✅ | heuristic (OEL), evaluation retuned (T1_weight_tuning), own network and tables (T3) |
 | G4 | stamp() on every table, plot, console output, dashboard screen, report figure (§3.3) | all | ✅ | every table, figure, console output and dashboard screen |
-| G5 | Live change of one parameter at the viva, rerun (§3) | 9 | ✅ | run_all.py --viva-project (1-2 min), dashboard sidebar |
+| G5 | Live change of one parameter at the viva, rerun (§3) | 9 | ✅ | run_all.py --viva (1-2 min), button "What if?" in the dashboard |
 
 ## Task 1: Rival agent
 | # | Requirement | Stage | Status | Evidence |
@@ -25,11 +25,11 @@ Status: ⬜ pending · 🟨 in progress · ✅ done (with evidence: file / table
 | # | Requirement | Stage | Status | Evidence |
 |---|---|---|---|---|
 | T2.1 | Variables = vehicle and time slot of each parcel | 2 | ✅ | csp/model.py |
-| T2.2 | Constraint table: (a) time window, (b) special classes → capable vehicles, (c) capacity, (d) travel time via OEL cost function, (e) limited vehicles at depot per slot, (f) one rule from a twist | 2 | ✅ | docs/project/task2_csp_model.md, T2_constraints |
+| T2.2 | Constraint table: (a) time window, (b) special classes → capable vehicles, (c) capacity, (d) travel time via OEL cost function, (e) limited vehicles at depot per slot, (f) one rule from a twist | 2 | ✅ | docs/task2_csp_model.md, T2_constraints |
 | T2.3 | Daily instance (31) by backtracking + MRV + forward checking (own code) | 2 | ✅ | csp/backtracking.py, T2_daily_schedule |
 | T2.4 | Stress instance (149) by min-conflicts (own code) | 2 | ✅ | csp/min_conflicts.py: 51 of at most 56 parcels (full solution impossible, D-3) |
 | T2.R1 | Table: assignments tried + run time, each method on both instances | 2 | ✅ | T2_csp_methods |
-| T2.R2 | Discussion: when each method works better | 2 | ✅ | docs/project/task2_csp_explained.md |
+| T2.R2 | Discussion: when each method works better | 2 | ✅ | docs/task2_csp_explained.md |
 
 ## Task 3: Delivery risk (BN)
 | # | Requirement | Stage | Status | Evidence |
@@ -56,10 +56,10 @@ Status: ⬜ pending · 🟨 in progress · ✅ done (with evidence: file / table
 ## Deliverables (§6) and assessment (§7)
 | # | Requirement | Stage | Status | Evidence |
 |---|---|---|---|---|
-| D1 | Repository with README, requirements file, one command reproducing all results | 0, 9 | ✅ | run_all.py (all) or --project-only |
-| D2 | Dashboard (Streamlit): map, routes, schedule, risk values, rival, dispatcher | 8 | ✅ | app/control_tower.py: Live day (animated map), Schedule & routes, Risk, Rival game, Dispatcher, Results; tests/project/test_dashboard.py, test_ui_map.py |
-| D3 | Report 8-10 pages IEEE: formal models (PEAS, CSP, network), implementation, results, limitations | 10 | ✅ | report/project/report/Project_report.pdf |
+| D1 | Repository with README, requirements file, one command reproducing all results | 0, 9 | ✅ | run_all.py |
+| D2 | Dashboard (Streamlit): map, routes, schedule, risk values, rival, dispatcher | 8 | ✅ | app/control_tower.py: Live day (animated map), Schedule & routes, Risk, Rival game, Dispatcher, Results; tests/test_dashboard.py, test_ui_map.py |
+| D3 | Report 8-10 pages IEEE: formal models (PEAS, CSP, network), implementation, results, limitations | 10 | ✅ | report/Project_report.pdf |
 | D4 | Half-page ethics: who is affected by risk-delayed neighbourhoods / confidently wrong dispatcher; safeguards | 10 | ✅ | report, section Ethics |
-| D5 | Demo: a normal day, a day with a disruption, one dispatcher request (5-7 min) + walkthrough + questions | 8, 10 | ✅ | docs/project/viva_guide.md (demo script) |
+| D5 | Demo: a normal day, a day with a disruption, one dispatcher request (5-7 min) + walkthrough + questions | 8, 10 | ✅ | docs/viva_guide.md (demo script) |
 | D6 | From-scratch rule: backtracking, FC, min-conflicts, rejection sampling, search, Minimax, Alpha-Beta | all | ✅ | all core algorithms are own code |
-| D7 | Every member can explain every line (viva guide) | 10 | ✅ | docs/project/*_explained.md, viva_guide.md |
+| D7 | Every member can explain every line (viva guide) | 10 | ✅ | docs/*_explained.md, viva_guide.md |

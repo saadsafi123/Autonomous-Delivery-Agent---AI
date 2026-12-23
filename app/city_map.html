@@ -10,7 +10,7 @@
   * { box-sizing:border-box; margin:0; }
   body { font-family:Bahnschrift,"DIN Alternate","Segoe UI",Arial,sans-serif; color:var(--ink); background:transparent; font-size:14px; }
   #app { display:flex; gap:14px; height:100vh; padding:2px; }
-  #left { flex:0 1 min(708px, calc(100vh - 92px)); min-width:0; display:flex; flex-direction:column; gap:10px; }
+  #left { flex:0 1 min(708px, calc(100vh - 106px)); min-width:0; display:flex; flex-direction:column; gap:10px; }
   #mapbox { position:relative; flex:none; aspect-ratio:1; border-radius:10px; overflow:hidden; background:var(--page); border:1px solid var(--line); }
   canvas#map { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
   canvas#map.drag { cursor:grabbing; }
@@ -49,7 +49,7 @@
   #log button:hover { background:var(--tint); } #log b { flex:0 0 26px; font-weight:600; color:var(--soft); }
   #log .good b { color:#1c8a4c; } #log .bad b { color:var(--red); } #log .warn b { color:#a87400; }
   #stamp { font-size:11px; color:var(--soft); line-height:1.4; text-align:center; }
-  body.wide #views { position:absolute; top:8px; right:8px; } body.wide #controls { padding:7px 9px; }
+  body.wide #views { position:absolute; top:8px; right:8px; } body.wide #controls { padding:7px 9px; gap:6px; } body.wide #controls button { padding:5px 8px; } body.wide #controls button.main { min-width:62px; } body.wide #speed { width:52px; }
   @media (min-width:1000px) { body.wide #side { display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:max-content; gap:10px 20px; } body.wide #side > * { grid-column:1; } body.wide #logbox { grid-column:2; grid-row:1 / span 9; height:calc(100vh - 34px); } }
   @media (max-width:700px) { #left { flex:none; } #app { flex-direction:column; height:auto; } #mapbox { flex:none; height:92vw; } #side { flex:none; } #controls { flex-wrap:wrap; } }
 </style>

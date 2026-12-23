@@ -1,8 +1,0 @@
-# Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
-variant,states,admissibility_violations,max_admissibility_violation,consistency_violations,h_start,hstar_start,mean_h_over_hstar
-full,239919,0,0.0000,0,304,418,0.7690
-manhattan tables,239919,0,0.0000,0,120,418,0.4199
-no nearest leg,239919,0,0.0000,365,223,418,0.6871
-no MST,239919,0,0.0000,0,223,418,0.6722
-no farthest leg,239919,0,0.0000,0,304,418,0.7684
-full + refuel term,239919,0,0.0000,0,304,418,0.8036

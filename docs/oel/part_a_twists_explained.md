@@ -1,5 +1,7 @@
 # Part A explained: setup, config, and the three twists
 
+> From our OEL: the three twists, reused in this project. Tables named `A_`, `B_`, `C_` and other documents of the OEL are on the branch `main` (folder `oel/`).
+
 Group: Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
 Instance `b4af44b6` (verified): 34x34 grid, start (29,15), stops (27,23), (14,24), (21,24), rival = blocker (depth 5), slip 0.20.

@@ -1,5 +1,5 @@
-"""Readable titles of the saved project results (report/project/tables and figures), grouped by task. Pure data for the Results page;
-tests/project/test_dashboard.py checks that every saved file is listed. Each entry: (task, title, file stem)."""
+"""Readable titles of the saved project results (report/tables and figures), grouped by task. Pure data for the Results page;
+tests/test_dashboard.py checks that every saved file is listed. Each entry: (task, title, file stem)."""
 
 TASKS = {"T4": "Task 4: whole system", "T1": "Task 1: rival", "T2": "Task 2: scheduling", "T3": "Task 3: delivery risk", "T0": "City"}
 

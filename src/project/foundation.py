@@ -1,7 +1,7 @@
 """Stage 1 outputs: the city facts the project depends on (table T0_city_facts) and the city map (figure T0_city_map).
 
-    python -m src.project.foundation            -> report/project/{tables,figures}
-    python -m src.project.foundation --quick    -> report/project/quick/...
+    python -m src.project.foundation            -> report/{tables,figures}
+    python -m src.project.foundation --quick    -> report/quick/...
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from src import config as C
 from src.project import api, city, parcels
 from src.project.instance import PROJECT
 from src.project.output import banner, out_dir, plt, save_fig, save_table
-from src.project.plots import base_map, draw_parcels, legend_handles
+from src.project.plots import CLOSED, base_map, draw_parcels, legend_below, parcel_handles
 
 
 def facts_table(pcfg=PROJECT) -> pd.DataFrame:
@@ -39,15 +39,14 @@ def facts_table(pcfg=PROJECT) -> pd.DataFrame:
 
 
 def city_figure(pcfg=PROJECT):
-    p = plt()
-    fig, ax = p.subplots(figsize=(8.6, 8.4))
-    base_map(ax, pcfg.oel, show_service=True)
-    draw_parcels(ax, parcels.generate("daily", 0, pcfg=pcfg), label_ids=True)
     from matplotlib.lines import Line2D
-    extra = [Line2D([], [], marker="s", ls="", color="white", mec="#999999", label="outside fuel network")]
-    ax.legend(handles=legend_handles(extra=extra), loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=7, frameon=False)
-    ax.set_title(f"City {C.INSTANCE.instance_id}: depot, stations, road segments, districts and the day-0 parcels "
-                 f"(L = {parcels.slot_length(pcfg):g})", fontsize=9)
+    from matplotlib.patches import Patch
+    fig, ax = plt().subplots(figsize=(5.6, 6.1))
+    base_map(ax, pcfg.oel, show_service=True)
+    draw_parcels(ax, parcels.generate("daily", 0, pcfg=pcfg))
+    legend_below(ax, [*parcel_handles(), Line2D([], [], color=CLOSED, lw=4, label="road segments S0 to S3"), Line2D([], [], color="#5a6b70", ls="--", label="district border"),
+                      Patch(fc="#eef0ec", ec="#9aa5a8", label="cannot be served (fuel)")])
+    ax.set_title(f"City {C.INSTANCE.instance_id} with the parcels of day 0", fontsize=10)
     return fig
 
 

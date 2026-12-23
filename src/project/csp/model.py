@@ -1,6 +1,6 @@
 """Task 2: the fleet-scheduling CSP (model only; solvers are in backtracking.py and min_conflicts.py).
 
-The formal model is frozen in docs/project/task2_csp_model.md. In short:
+The formal model is frozen in docs/task2_csp_model.md. In short:
   variable  X_p = (vehicle, slot) for every parcel p
   domain    slots of p's 3-slot window x vehicles able to carry p's class          -> constraints (a) and (b)
   runs      the maximal blocks of consecutive slots a vehicle delivers in; one run = one trip from the depot and back
@@ -63,7 +63,7 @@ class CSPInstance:
         return next(v for v in self.vehicles if v.vid == vid)
 
     def max_parcels_bound(self) -> int:
-        """Counting bound (docs/project/task2_csp_model.md): first trips + one trip per usable bay slot, times capacity."""
+        """Counting bound (docs/task2_csp_model.md): first trips + one trip per usable bay slot, times capacity."""
         free_first = sum(not v.first_run_needs_bay for v in self.vehicles)
         bay_trips = sum(self.bays[t] for t in range(self.horizon - 1))
         return (free_first + bay_trips) * self.capacity

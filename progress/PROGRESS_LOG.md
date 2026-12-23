@@ -2,6 +2,17 @@
 
 Newest entries at the top. Each entry says what was done, where, and what comes next.
 
+## 2026-12-23: Folders cleaned, report and documents brought up to date
+
+Asked for by the group: the path to the report was too deep, OEL files were mixed in, and the report still had old pictures.
+- **Folders** (D-33): `report/project/report/` -> `report/`, `docs/project/` -> `docs/`, `tests/project/` -> `tests/`. Older entries below still name the old paths.
+- **OEL files that the project does not import were removed** from this branch (report, tables, figures, experiments, user interface, saved LLM answers, most documents). Before that we checked that every one of them is in the folder `oel/` (branch `main`).
+  The tests of the OEL code we still use stay in `tests/oel_core/`.
+- **run_all.py** runs the project only; the options are now simply `--quick`, `--only`, `--viva`.
+- **Figures**: maps, timetable, network and comparison chart redrawn in the look of the dashboard, with larger text. Same data; no table was changed.
+- **Report**: all pictures new, two added (rival game, dispatcher), text about the dashboard rewritten, 9 pages. `report/take_screenshots.py` takes the dashboard pictures again with one command.
+- **Documents** checked one by one; README and CLAUDE.md rewritten for the project.
+
 ## 2026-12-23: Dashboard after the first user test (UI 6 to 9)
 
 Done (each step tested, committed and pushed)

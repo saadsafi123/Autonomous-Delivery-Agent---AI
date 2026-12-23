@@ -1,8 +1,10 @@
 # Our heuristic: design and admissibility proof
 
+> From our OEL: our heuristic and its proof, reused in this project. Tables named `A_`, `B_`, `C_` and other documents of the OEL are on the branch `main` (folder `oel/`).
+
 Group: Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
-Code: `src/heuristics.py` (`OwnHeuristic`). Checks: `src/search/state_graph.py`, `tests/test_heuristics.py`. Numbers: `report/tables/B_heuristic_comparison.md`.
+Code: `src/heuristics.py` (`OwnHeuristic`). Checks: `src/search/state_graph.py`, `tests/oel_core/test_heuristics.py`. Numbers: `report/tables/B_heuristic_comparison.md`.
 
 ## 1. What it is, in one picture
 A search state is `(position, delivered set, fuel)`. Let U be the stops not yet delivered and D the depot (start cell).

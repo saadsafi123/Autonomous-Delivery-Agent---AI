@@ -129,18 +129,22 @@ def planned_routes(days) -> pd.DataFrame:
 
 
 def figure(df):
-    p = plt()
-    fig, axes = p.subplots(1, 3, figsize=(11, 3.6))
+    fig, axes = plt().subplots(1, 3, figsize=(7, 3.1))
     for ax, (m, lab, k) in zip(axes, [METRICS[0], METRICS[2], METRICS[3]]):
-        for i, x in enumerate((True, False)):
+        top = 0
+        for i, x in enumerate((False, True)):
             ms = [t_ci(k * df[(df.config == n) & (df.disruptions == x)][m]) for n in SETUPS]
-            ax.bar(np.arange(3) + 0.38 * i, [v[0] for v in ms], 0.36, yerr=[v[1] for v in ms], capsize=3, color=("#d95f02", "#7fb7e6")[i],
-                   label="3 disruptions" if x else "normal day")
-        ax.set_xticks(np.arange(3) + 0.19)
-        ax.set_xticklabels(list(SETUPS))
-        ax.set_title(lab, fontsize=9)
-    axes[0].set_ylim(0, 125)
-    axes[0].legend(fontsize=7, loc="upper left", ncol=2)
+            top = max(top, *(a + b for a, b in ms))
+            ax.bar(np.arange(3) + .4 * i, [v[0] for v in ms], .37, yerr=[v[1] for v in ms], capsize=3, color=("#1f9d78", "#e8710a")[i], error_kw={"elinewidth": 1.2, "ecolor": "#17262b"},
+                   label=("normal day", "day with 3 disruptions")[i])
+            for q, (a, b) in enumerate(ms):
+                ax.text(q + .4 * i, .04 * top, f"{a:,.0f}" if a > 100 else f"{a:.1f}", ha="center", va="bottom", rotation=90, fontsize=8.5, weight="bold", color="white")
+        ax.set_xticks(np.arange(3) + .2, list(SETUPS), fontsize=10)
+        ax.set_ylim(0, 1.05 * top)
+        ax.tick_params(axis="y", labelsize=8)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.set_title(lab, fontsize=10)
+    axes[1].legend(loc="upper center", bbox_to_anchor=(.5, -.1), ncol=2, fontsize=9, frameon=False)
     return fig
 
 

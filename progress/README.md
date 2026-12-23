@@ -15,12 +15,9 @@ Read in this order:
 ```
 OEL and Project/
   instructor_docs/      original instructor files (untouched copies)
-  oel/                  clean clone of the finished OEL (branch main), reference only
-  project/              THE WORKING REPO (git branch `project`)
-    progress/           this folder
-    docs/specs/         spec PDFs + both generators (copied from instructor_docs)
-    ...                 OEL code, extended stage by stage (see PLAN.md, "Target folder layout")
+  oel/                  the finished OEL (branch main)
+  project/              the project (branch project): see README.md there for its folders
 ```
 
 ## Current status
-All stages of PLAN.md and the new animated dashboard are done (2026-12-23). Open for the group: team contributions in the report, rehearsal. See the top entry of PROGRESS_LOG.md.
+All stages of PLAN.md, the animated dashboard and the clean-up of the folders are done (2026-12-23). Open for the group: team contributions in the report, rehearsal. See the top entry of PROGRESS_LOG.md.

@@ -4,7 +4,7 @@
     solve(inst, lcv=True)                       the same plus least-constraining-value ordering (ablation: fewer dead ends, more work)
     solve(inst, mrv=False, fc=False, lcv=False) plain chronological backtracking (ablation baseline)
 
-How a partial assignment is judged (docs/project/task2_csp_model.md):
+How a partial assignment is judged (docs/task2_csp_model.md):
   * (a), (b) are in the domains already (unary).
   * (c) capacity is checked always: a trip can only grow.
   * (d), (f) are checked for a trip only when it is DECIDED: no unassigned parcel can still join it (`is_open` reads the domains of the

@@ -55,7 +55,7 @@ class WindowGame:
             self.anchor = min(self.cells, key=lambda c: (self.d_wp[c], c))
         # refuel points: charging stations, plus the LAST undelivered stop (finishing there needs no more fuel).
         # (Part C also counted every undelivered stop; a stop does not refuel, and that made waiting look attractive
-        # because moving "used up" fuel margin. See docs/oel/part_c_rival_game_explained.md, Part C.)
+        # because moving "used up" fuel margin. See docs/oel/part_c_rival_game_rules.md.)
         undelivered = ctx.undelivered(mask)
         targets = list(self.stations) + (undelivered if len(undelivered) == 1 else [])
         self.reach = {c: min((ctx.dist(c, t) for t in targets), default=0) for c in self.cells}

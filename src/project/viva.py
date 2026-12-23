@@ -1,7 +1,7 @@
-"""Live viva change for the project:   python run_all.py --viva-project --slip 0.1        (or any option below)
+"""Live viva change for the project:   python run_all.py --viva --slip 0.1        (or any option below)
 
 Reruns a short version of every task for ONE changed parameter set, in well under 5 minutes: the schedule, the risk routes, the rival games and
-three simulated days in C0 / C1 / C2. Results go to the console and to report/project/viva/.
+three simulated days in C0 / C1 / C2. Results go to the console and to report/viva/.
 
 How a change reaches every module: `launch` starts a new Python process with the changed defaults in two environment variables
 (TOWER_CITY for the OEL city config, TOWER_PROJECT for the project config). They are read once, before anything else is built.
@@ -24,7 +24,7 @@ def _cell(t):
 
 
 def parser():
-    ap = argparse.ArgumentParser(prog="run_all.py --viva-project")
+    ap = argparse.ArgumentParser(prog="run_all.py --viva")
     city, proj = ap.add_argument_group("city"), ap.add_argument_group("project")
     city.add_argument("--slip", type=float, help="slip probability")
     city.add_argument("--rival-depth", type=int, help="search depth of rival and van")

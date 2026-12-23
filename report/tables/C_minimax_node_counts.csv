@@ -1,5 +1,0 @@
-depth,positions,minimax,ab_default,ab_own,ab_reverse,saved_default_pct,saved_own_pct,saved_reverse_pct,same_value
-2,24,400,299,255,386,25.2500,36.2500,3.5000,True
-3,24,1446,828,646,1299,42.7386,55.3250,10.1660,True
-4,24,4821,1750,1165,3318,63.7005,75.8349,31.1761,True
-5,24,17044,4321,2640,10771,74.6480,84.5107,36.8047,True

@@ -1,5 +1,8 @@
 # Development plan: Smart City Delivery Control Tower (CS-370 semester project)
 
+> This is the plan as it was written before the work started. The folders were simplified at the end (D-33): `report/project/` is now `report/`, `docs/project/` is `docs/`, `tests/project/` is `tests/`,
+> `--project-only` is the default of `run_all.py`, `--viva-project` is `--viva`, and OEL files that the project does not use were removed.
+
 This is the plan we follow while building the project. Work goes stage by stage, in order.
 Each stage follows the repo's working style (CLAUDE.md): research, plan, implement, test, debug, review, then document and commit.
 

@@ -547,7 +547,7 @@ def comparison_chart(root):
 
 
 def page_results():
-    root = C.ROOT / "report" / "project"
+    root = C.ROOT / "report"
     st.markdown("The measured results of the report: 30 simulated days, 120 rival games, 10 + 6 dispatcher requests.")
     if (root / "tables" / "T4_config_comparison.csv").exists():
         st.subheader("Does planning help?")
@@ -557,7 +557,7 @@ def page_results():
     figs = [e for e in RI.entries("figures", task) if (root / "figures" / f"{e[2]}.png").exists()]
     tabs = [e for e in RI.entries("tables", task) if (root / "tables" / f"{e[2]}.md").exists()]
     if not tabs:
-        st.info("No saved results yet: run `python run_all.py --project-only`.")
+        st.info("No saved results yet: run `python run_all.py`.")
         return
     _, title, stem = st.selectbox("Table", tabs, format_func=lambda e: e[1], key=f"table_{task}")
     st.markdown((root / "tables" / f"{stem}.md").read_text(encoding="utf-8").replace(C.stamp(), "", 1))
