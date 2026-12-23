@@ -45,3 +45,14 @@ def test_time_factor_returns_the_measured_points_exactly():
 
 def test_every_task_has_a_section_in_the_one_command():
     assert [n for n in run_all.NAMES if n[0] == "t"] == ["t0_city", "t1_rival", "t2_csp", "t3_risk", "t4_days", "t4_dispatcher", "t5_report"]
+
+
+def test_project_run_writes_its_own_complete_log(tmp_path, monkeypatch):
+    """--project-only is a complete run of the project (log run_log.txt); with --only it is a partial one."""
+    monkeypatch.setattr(run_all, "ROOT", tmp_path)
+    monkeypatch.setattr(run_all, "run_section", lambda *a: (0, 0.0, []))
+    out = tmp_path / "report" / "project"
+    assert run_all.main(["--project-only", "--only", "t0_city"]) == 0
+    assert (out / "run_log_partial.txt").exists() and not (out / "run_log.txt").exists()
+    assert run_all.main(["--project-only"]) == 0
+    assert (out / "run_log.txt").exists()

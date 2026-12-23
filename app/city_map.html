@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<!-- The animated city map of the UI (Part E). src/ui_backend.py city_html() replaces the data marker below with a JSON payload.
+     Nothing is computed here: every position, cost and fuel value comes from Python. This page only draws and plays it back. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --ink:#17262b; --soft:#5a6b70; --line:#d5dee0; --sign:#00664b; --amber:#f2a900; --red:#c8352b; --panel:#ffffff; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:Bahnschrift,"DIN Alternate","Segoe UI",Arial,sans-serif; color:var(--ink); background:transparent; font-size:14px; }
+  #app { display:flex; gap:14px; height:100vh; padding:2px; }
+  #left { flex:0 1 708px; min-width:0; display:flex; flex-direction:column; gap:10px; }
+  #mapbox { position:relative; flex:none; aspect-ratio:1; border-radius:10px; overflow:hidden; background:#fff; border:1px solid var(--line); }
+  canvas#map { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  canvas#map.drag { cursor:grabbing; }
+  #views { display:flex; }
+  #views button { border-radius:7px 0 0 7px; padding:6px 9px; } #views button + button { border-radius:0 7px 7px 0; border-left:0; }
+  #tip { position:absolute; pointer-events:none; background:rgba(23,38,43,.93); color:#fff; padding:5px 9px; border-radius:6px; font-size:12.5px; white-space:nowrap; display:none; }
+  button { font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:7px; padding:6px 11px; cursor:pointer; }
+  button:hover { border-color:var(--sign); color:var(--sign); }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--amber); outline-offset:1px; }
+  button.on, button.main { background:var(--sign); border-color:var(--sign); color:#fff; }
+  #controls { display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+  #controls button.main { min-width:78px; }
+  #seek { flex:1; min-width:60px; accent-color:var(--sign); }
+  #speed { width:80px; accent-color:var(--sign); }
+  #controls label { display:flex; align-items:center; gap:6px; color:var(--soft); font-size:12.5px; }
+  #side { flex:1 1 262px; min-width:250px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
+  h2 { font-size:17px; font-weight:600; line-height:1.25; }
+  h3 { font-size:13px; font-weight:600; color:var(--soft); margin-bottom:6px; }
+  #event { min-height:40px; padding:9px 11px; border-radius:7px; background:#eaf2ef; line-height:1.35; }
+  #event.bad { background:#fbe6e3; } #event.warn { background:#fdf1d2; } #event.good { background:#d9f0e2; }
+  #stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px 8px; }
+  #stats b { display:block; font-size:21px; font-weight:600; font-variant-numeric:tabular-nums; }
+  #stats span { color:var(--soft); font-size:12.5px; }
+  #tank { height:13px; border-radius:7px; background:#e3eaeb; overflow:hidden; }
+  #tank i { display:block; height:100%; width:100%; background:var(--sign); }
+  .parcel { display:flex; align-items:center; gap:8px; padding:3px 0; }
+  .parcel i { flex:0 0 20px; height:20px; border-radius:50%; background:#6a3fa0; color:#fff; font-style:normal; font-size:12px; text-align:center; line-height:20px; }
+  .parcel.fragile i { background:var(--red); } .parcel.done i { background:#1c8a4c; }
+  .parcel em { margin-left:auto; font-style:normal; color:var(--soft); font-size:12.5px; }
+  #legend { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; font-size:12.5px; }
+  #legend div { display:flex; align-items:center; gap:7px; }
+  #legend canvas { width:24px; height:24px; border-radius:5px; flex:none; }
+  #logbox { flex:1; min-height:90px; display:flex; flex-direction:column; }
+  #log { flex:1 1 0; min-height:60px; overflow-y:auto; font-size:13px; }
+  #log button { display:flex; gap:10px; width:100%; text-align:left; border:0; border-radius:5px; padding:4px 6px; }
+  #log button:hover { background:#eaf2ef; } #log b { flex:0 0 26px; font-weight:600; color:var(--soft); }
+  #log .good b { color:#1c8a4c; } #log .bad b { color:var(--red); } #log .warn b { color:#a87400; }
+  #stamp { font-size:11px; color:var(--soft); line-height:1.4; text-align:center; }
+  @media (max-width:700px) { #app { flex-direction:column; height:auto; } #mapbox { flex:none; height:92vw; } #side { flex:none; } #controls { flex-wrap:wrap; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="left">
+    <div id="mapbox">
+      <canvas id="map" aria-label="City map with the delivery van"></canvas>
+      <div id="tip"></div>
+    </div>
+    <div id="controls">
+      <button id="play" class="main">Play</button>
+      <button id="back" aria-label="One turn back">&minus;1</button>
+      <button id="next" aria-label="One turn forward">+1</button>
+      <input id="seek" type="range" min="0" value="0" aria-label="Turn">
+      <button id="end">End</button>
+      <label>Speed <input id="speed" type="range" min="1" max="12" value="4"></label>
+      <div id="views"><button id="vAll">Whole city</button><button id="vFollow">Follow van</button></div>
+    </div>
+    <div id="stamp"></div>
+  </div>
+  <div id="side">
+    <h2 id="title"></h2>
+    <div id="event" aria-live="polite"></div>
+    <div id="stats"></div>
+    <div id="fuelbox"><h3 id="fueltext"></h3><div id="tank"><i></i></div></div>
+    <div><h3>Parcels</h3><div id="parcels"></div></div>
+    <div><h3>On the map</h3><div id="legend"></div></div>
+    <div id="logbox"><h3>Trip log</h3><div id="log"></div></div>
+  </div>
+</div>
+<script>
+"use strict";
+const D = /*CITY_DATA*/null/*END*/;
+const N = D.grid.length, S = 48;                 // S = pixels per cell in the pre-drawn city picture
+const ROAD = 0, GRASS = 1, MUD = 2, FORD = 3, BLOCKED = -1;
+const $ = id => document.getElementById(id);
+const F = D.frames, LAST = F.length - 1;          // frame = {p:[row,col], rival, ev, cost, fuel, replans, wp, aim}
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const at = (r, c) => (r < 0 || c < 0 || r >= N || c >= N) ? BLOCKED : D.grid[r][c];
+const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+
+// ------------------------------------------------------------------ small drawing helpers
+// a random generator that depends only on the cell, so the city looks the same every time
+function rng(r, c) { let s = (r * 73856093) ^ (c * 19349663) ^ 0x5bd1e995;
+  return () => { s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d); s = Math.imul(s ^ (s >>> 12), 0x297a2d39); s ^= s >>> 15; return (s >>> 0) / 4294967296; }; }
+function box(g, x, y, w, h, rad) { g.beginPath(); g.roundRect(x, y, w, h, rad); }
+function blob(g, x, y, rx, ry, col) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }
+const SIDES = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+
+// ------------------------------------------------------------------ one painter per terrain (g is moved to the cell corner)
+function paintRoad(g, r, c, R) {
+  g.fillStyle = "#5b6066"; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 26; i++) { g.fillStyle = R() < .5 ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.10)"; g.fillRect(R() * S, R() * S, 2, 2); }
+  g.strokeStyle = "rgba(255,255,255,.62)"; g.lineWidth = 2.4; g.setLineDash([7, 6]);
+  SIDES.forEach(([dr, dc]) => { if (at(r + dr, c + dc) === ROAD) { g.beginPath(); g.moveTo(S / 2, S / 2); g.lineTo(S / 2 + dc * S / 2, S / 2 + dr * S / 2); g.stroke(); } });
+  g.setLineDash([]);
+}
+function paintGrass(g, r, c, R) {
+  g.fillStyle = "#86b85e"; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 5; i++) blob(g, R() * S, R() * S, 6 + R() * 8, 4 + R() * 5, R() < .5 ? "rgba(255,255,190,.10)" : "rgba(40,90,30,.12)");
+  g.lineWidth = 1.5;
+  for (let i = 0; i < 15; i++) { const x = 4 + R() * 40, y = 8 + R() * 38; g.strokeStyle = R() < .5 ? "#5f9440" : "#a4d078";
+    g.beginPath(); g.moveTo(x - 2, y - 5); g.lineTo(x, y); g.lineTo(x + 2.5, y - 6); g.stroke(); }
+  if (R() < .45) for (let i = 0; i < 3; i++) blob(g, 6 + R() * 36, 6 + R() * 36, 1.9, 1.9, R() < .5 ? "#fff" : "#ffd84d");
+}
+function paintMud(g, r, c, R) {
+  g.fillStyle = "#87603f"; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 9; i++) blob(g, R() * S, R() * S, 4 + R() * 9, 3 + R() * 5, R() < .55 ? "rgba(70,42,22,.35)" : "rgba(196,152,108,.25)");
+  g.strokeStyle = "rgba(62,37,20,.45)"; g.lineWidth = 4; g.setLineDash([4, 3]);            // old tyre tracks
+  const y = 13 + R() * 8; for (const d of [0, 14]) { g.beginPath(); g.moveTo(0, y + d); g.quadraticCurveTo(S / 2, y + d + R() * 10 - 5, S, y + d); g.stroke(); }
+  g.setLineDash([]);
+  if (R() < .6) { const x = 12 + R() * 24, q = 12 + R() * 24; blob(g, x, q, 9, 5, "#5d4129"); blob(g, x - 2, q - 1, 5, 2, "rgba(215,225,225,.42)"); }
+}
+function paintFord(g, r, c, R) {
+  g.fillStyle = "#3f9ccc"; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 4; i++) blob(g, R() * S, R() * S, 8 + R() * 10, 5 + R() * 5, "rgba(20,90,140,.20)");
+  SIDES.forEach(([dr, dc]) => { if (at(r + dr, c + dc) !== FORD) { g.fillStyle = "#dcc793";                 // sandy bank
+    dr ? g.fillRect(0, dr < 0 ? 0 : S - 4, S, 4) : g.fillRect(dc < 0 ? 0 : S - 4, 0, 4, S); } });
+  for (let i = 0; i < 3; i++) { const x = 9 + R() * 30, y = 9 + R() * 30; blob(g, x + 1, y + 2, 4, 3, "rgba(0,50,90,.35)"); blob(g, x, y, 4, 3, "#a9b0b0"); }
+}
+function tree(g, x, y, k) { blob(g, x + 3 * k, y + 4 * k, 9 * k, 8 * k, "rgba(0,0,0,.25)"); blob(g, x, y, 9 * k, 9 * k, "#2f6b3c"); blob(g, x - 2 * k, y - 2.5 * k, 6 * k, 5.5 * k, "#4a8f4e"); blob(g, x - 3.5 * k, y - 4 * k, 2.6 * k, 2.2 * k, "#79b867"); }
+function paintBlocked(g, r, c, R) {
+  const kind = R();
+  if (kind < .24) {                                                  // a small park with trees
+    g.fillStyle = "#5c8f4b"; g.fillRect(0, 0, S, S); tree(g, 14, 15, 1.15); tree(g, 34, 19, 1); tree(g, 21, 35, 1.1); if (R() < .6) tree(g, 38, 38, .75); return;
+  }
+  g.fillStyle = "#b9b8ae"; g.fillRect(0, 0, S, S);                    // pavement around the building
+  g.fillStyle = "rgba(0,0,0,.27)"; box(g, 8, 9, 38, 37, 3); g.fill();
+  if (kind < .66) {                                                   // house: tiled roof with a ridge, front wall below
+    const [a, b] = [["#b5523b", "#96402c"], ["#c7794a", "#a65f34"], ["#5d7487", "#485c6d"], ["#8c5a4b", "#704538"]][Math.floor(R() * 4)];
+    g.fillStyle = "#efe6d2"; g.fillRect(6, 30, 36, 13);
+    g.fillStyle = "#6d4a33"; g.fillRect(21, 33, 6, 10); g.fillStyle = "#7fb4cf"; g.fillRect(10, 33, 7, 6); g.fillRect(31, 33, 7, 6);
+    g.fillStyle = a; g.fillRect(4, 4, 40, 14); g.fillStyle = b; g.fillRect(4, 18, 40, 13);
+    g.strokeStyle = "rgba(0,0,0,.14)"; g.lineWidth = 1; for (let y = 8; y < 31; y += 4) { g.beginPath(); g.moveTo(4, y); g.lineTo(44, y); g.stroke(); }
+    g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(4, 17, 40, 1.5); g.fillStyle = "#7a4a3a"; g.fillRect(33, 6, 6, 7);
+  } else {                                                            // office block: flat roof, a front full of windows
+    const wall = ["#d3c7b2", "#a9b8c0", "#c9a184", "#96a7a0"][Math.floor(R() * 4)];
+    g.fillStyle = wall; g.fillRect(4, 3, 40, 41); g.fillStyle = "rgba(255,255,255,.30)"; g.fillRect(4, 3, 40, 21);
+    g.strokeStyle = "rgba(0,0,0,.28)"; g.lineWidth = 1.5; g.strokeRect(6, 5, 36, 17);
+    g.fillStyle = "#838d90"; g.fillRect(11, 9, 9, 8); blob(g, 15.5, 13, 3, 3, "#5d676a"); g.fillStyle = "#6f8791"; g.fillRect(28, 10, 9, 6);
+    for (let y = 27; y < 42; y += 8) for (let x = 8; x < 40; x += 8) { g.fillStyle = R() < .3 ? "#ffe39a" : "#48697a"; g.fillRect(x, y, 5, 5); }
+  }
+}
+const PAINT = { [ROAD]: paintRoad, [GRASS]: paintGrass, [MUD]: paintMud, [FORD]: paintFord, [BLOCKED]: paintBlocked };
+
+function paintDepot(g) {
+  g.fillStyle = "#6a7075"; g.fillRect(0, 0, S, S); g.fillStyle = "rgba(0,0,0,.3)"; box(g, 5, 6, 41, 39, 3); g.fill();
+  g.fillStyle = "#00664b"; box(g, 3, 3, 41, 27, 3); g.fill(); g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 1.5;
+  for (let x = 9; x < 44; x += 6) { g.beginPath(); g.moveTo(x, 4); g.lineTo(x, 29); g.stroke(); }
+  g.fillStyle = "#e9ece6"; g.fillRect(3, 30, 41, 13); g.fillStyle = "#51606a"; g.fillRect(8, 33, 13, 10); g.fillRect(26, 33, 13, 10);
+  g.fillStyle = "#fff"; g.font = "bold 12px Bahnschrift,Arial"; g.textAlign = "center"; g.fillText("DEPOT", 23.5, 21);
+}
+function paintStation(g) {                                            // charging station: canopy with a lightning bolt
+  g.fillStyle = "rgba(0,0,0,.3)"; box(g, 9, 9, 35, 35, 6); g.fill(); g.fillStyle = "#f2a900"; box(g, 5, 5, 36, 36, 6); g.fill();
+  g.strokeStyle = "#fff"; g.lineWidth = 2.5; box(g, 8, 8, 30, 30, 4); g.stroke();
+  g.fillStyle = "#17262b"; g.beginPath(); [[25, 10], [14, 25], [22, 25], [19, 36], [32, 20], [24, 20]].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill();
+}
+function paintArrow(g, from, to) {                                    // one-way street: a white arrow painted across the border of the two cells
+  g.save(); g.translate(((from[1] + to[1]) / 2 + .5) * S, ((from[0] + to[0]) / 2 + .5) * S); g.rotate(Math.atan2(to[0] - from[0], to[1] - from[1]));
+  g.beginPath(); [[-11, -2.6], [2, -2.6], [2, -7.5], [12, 0], [2, 7.5], [2, 2.6], [-11, 2.6]].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+  g.fillStyle = "#fff"; g.strokeStyle = "rgba(20,30,35,.55)"; g.lineWidth = 1.6; g.stroke(); g.fill(); g.restore();
+}
+// the whole city is drawn once into this hidden picture; every animation frame only copies it
+const city = document.createElement("canvas"); city.width = city.height = N * S;
+(function () {
+  const g = city.getContext("2d");
+  const cell = (r, c, f) => { g.save(); g.translate(c * S, r * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); f(g, r, c, rng(r, c)); g.restore(); };
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cell(r, c, PAINT[D.grid[r][c]]);
+  // natural edges: grass and mud spill a little over the border into the next cell (buildings and water keep a clean edge)
+  const spill = (type, colours, onto) => { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (at(r, c) === type) { const R = rng(r + 50, c + 50);
+    SIDES.forEach(([dr, dc]) => { if (r + dr < 0 || c + dc < 0 || r + dr >= N || c + dc >= N || !onto.includes(at(r + dr, c + dc))) return;
+      for (let i = 0; i < 9; i++) { const along = R() * S, depth = S / 2 + R() * 3; blob(g, (c + .5) * S + dc * depth + (dr ? along - S / 2 : 0), (r + .5) * S + dr * depth + (dc ? along - S / 2 : 0), 3 + R() * 3.5, 3 + R() * 3.5, colours[i % colours.length]); } }); } };
+  spill(MUD, ["#87603f", "#7a5437"], [ROAD]); spill(GRASS, ["#86b85e", "#79ab52", "#93c46a"], [ROAD, MUD]);
+  g.strokeStyle = "rgba(20,30,20,.09)"; g.lineWidth = 1;
+  for (let i = 0; i <= N; i++) { g.beginPath(); g.moveTo(i * S, 0); g.lineTo(i * S, N * S); g.moveTo(0, i * S); g.lineTo(N * S, i * S); g.stroke(); }
+  D.one_way.forEach(([a, b]) => paintArrow(g, a, b));
+  D.stations.forEach(([r, c]) => cell(r, c, paintStation));
+  cell(D.start[0], D.start[1], paintDepot);
+})();
+
+// ------------------------------------------------------------------ vehicles, pins (g is centred on them, u = size in pixels)
+function vehicle(g, u, angle, rival, moving, time) {
+  g.save(); g.rotate(angle); g.scale(u / 100, u / 100);
+  g.fillStyle = "rgba(0,0,0,.30)"; box(g, -46, -22, 100, 56, 12); g.fill();
+  g.fillStyle = "#1b2226"; [[-34, -29], [20, -29], [-34, 21], [20, 21]].forEach(([x, y]) => { box(g, x, y, 19, 8, 3); g.fill(); });
+  g.lineWidth = 3; g.strokeStyle = rival ? "#4d0f0b" : "#17262b";
+  g.fillStyle = rival ? "#c8352b" : "#ffffff"; box(g, -50, -25, 100, 50, 10); g.fill(); g.stroke();
+  if (rival) { g.fillStyle = "#2a2f33"; box(g, -44, -19, 52, 38, 4); g.fill(); g.fillStyle = "#f2a900"; for (let x = -40; x < 4; x += 14) g.fillRect(x, -19, 6, 38); }
+  else { g.fillStyle = "#00664b"; g.fillRect(-49, -7, 62, 14); g.fillStyle = "#c98f4e"; g.fillRect(-34, -18, 16, 36); g.fillStyle = "#e8c48f"; g.fillRect(-28, -18, 4, 36); }
+  g.fillStyle = "#23404f"; box(g, 18, -20, 15, 40, 5); g.fill(); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(21, -16, 3, 14);
+  g.fillStyle = "#ffe98a"; g.fillRect(45, -21, 5, 10); g.fillRect(45, 11, 5, 10);
+  if (rival) { g.fillStyle = Math.floor(time / 260) % 2 ? "#ffd34d" : "#ffffff"; box(g, 9, -8, 7, 16, 3); g.fill(); }
+  g.restore();
+}
+function pin(g, u, label, colour, done) {                             // u = height of the pin; the tip is at (0, 0)
+  g.save(); g.scale(u / 60, u / 60); blob(g, 0, 0, 10, 4, "rgba(0,0,0,.35)");
+  g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-6, -16, -21, -22, -21, -38); g.arc(0, -38, 21, Math.PI, 0); g.bezierCurveTo(21, -22, 6, -16, 0, 0);
+  g.fillStyle = done ? "#1c8a4c" : colour; g.fill(); g.lineWidth = 3; g.strokeStyle = "#fff"; g.stroke();
+  g.fillStyle = "#fff"; g.font = "bold 26px Bahnschrift,Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(done ? "\u2713" : label, 0, -37); g.restore();
+}
+
+// ------------------------------------------------------------------ playback state and camera
+let turn = 0, frac = 0, playing = false;          // the van is between frame `turn` and `turn + 1`; frac = how far (0..1)
+let follow = D.follow, cam = null, zoomBy = 1, pan = [0, 0];
+const map = $("map"), g = map.getContext("2d");
+let W = 0, H = 0, gliding = true;                  // gliding = the view is still moving to where it should be
+new ResizeObserver(() => { const k = devicePixelRatio || 1; W = $("mapbox").clientWidth; H = $("mapbox").clientHeight; map.width = W * k; map.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); cam = null; gliding = true; }).observe($("mapbox"));
+
+const ease = t => t * t * (3 - 2 * t);
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+function heading(get, i) {                         // direction of the last real move up to frame i (radians, 0 = right)
+  for (let k = Math.min(i, LAST); k > 0; k--) { const a = get(k - 1), b = get(k); if (a && b && !same(a, b)) return Math.atan2(b[0] - a[0], b[1] - a[1]); }
+  for (let k = 1; k <= LAST; k++) { const a = get(k - 1), b = get(k); if (a && b && !same(a, b)) return Math.atan2(b[0] - a[0], b[1] - a[1]); }
+  return 0;
+}
+function turnTo(a, b, t) { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + d * t; }
+const vanAt = i => F[i].p, rivalAt = i => F[i].rival;
+function placeOf(get) {                            // position and angle of a vehicle right now
+  const a = get(turn), b = get(Math.min(turn + 1, LAST)); if (!a) return null;
+  const t = ease(frac); return { p: mix(a, b || a, t), angle: turnTo(heading(get, turn), heading(get, Math.min(turn + 1, LAST)), Math.min(1, t * 2.5)) };
+}
+function camera(van) {
+  const fit = Math.min(W, H) / (N + 2.6);             // 1.3 cells of margin on every side for the row and column numbers
+  const z = (follow ? Math.max(fit, Math.min(W, H) / 12) : fit) * zoomBy;
+  let x = (follow ? van.p[1] + .5 : N / 2) + pan[1], y = (follow ? van.p[0] + .5 : N / 2) + pan[0];
+  const hw = W / z / 2, hh = H / z / 2;
+  x = hw * 2 >= N ? N / 2 : Math.max(hw, Math.min(N - hw, x)); y = hh * 2 >= N ? N / 2 : Math.max(hh, Math.min(N - hh, y));
+  if (!cam) cam = { x, y, z };                     // glide towards the wanted view instead of jumping
+  const k = calm ? 1 : .16; cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k; cam.z += (z - cam.z) * k;
+  gliding = Math.abs(x - cam.x) + Math.abs(y - cam.y) > .004 || Math.abs(z - cam.z) > .02;
+  if (!gliding) cam = { x, y, z };                // arrived: stand still
+}
+const sx = c => (c + .5 - cam.x) * cam.z + W / 2, sy = r => (r + .5 - cam.y) * cam.z + H / 2;
+
+function line(points, colour, width, dash, shift) {
+  if (points.length < 2) return;
+  g.beginPath(); points.forEach((p, i) => i ? g.lineTo(sx(p[1]), sy(p[0])) : g.moveTo(sx(p[1]), sy(p[0])));
+  g.lineJoin = g.lineCap = "round"; g.setLineDash(dash || []); g.lineDashOffset = shift || 0; g.strokeStyle = colour; g.lineWidth = width; g.stroke(); g.setLineDash([]);
+}
+const fords = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (D.grid[r][c] === FORD) fords.push([r, c]);
+
+// how many times cell p was reached up to frame i (a stop is delivered on the first visit)
+const firstVisit = D.stops.map(s => { const k = F.findIndex(f => same(f.p, s.p)); return k < 0 ? Infinity : k; });
+
+// The background (city, frame, numbers) for the current view. Scaling the big city picture is the slow part, so the result is kept
+// in `still` and only made again when the view moved.
+const still = document.createElement("canvas"); let stillKey = "";
+function background() {
+  const key = [cam.x, cam.y, cam.z, map.width, map.height].join();
+  if (key !== stillKey) {
+    stillKey = key; still.width = map.width; still.height = map.height;
+    const b = still.getContext("2d"), k = map.width / W; b.scale(k, k);
+    b.fillStyle = "#fff"; b.fillRect(0, 0, W, H);
+    const c0 = Math.max(0, cam.x - W / cam.z / 2), r0 = Math.max(0, cam.y - H / cam.z / 2), c1 = Math.min(N, cam.x + W / cam.z / 2), r1 = Math.min(N, cam.y + H / cam.z / 2);
+    b.imageSmoothingQuality = "high"; b.drawImage(city, c0 * S, r0 * S, (c1 - c0) * S, (r1 - r0) * S, sx(c0 - .5), sy(r0 - .5), (c1 - c0) * cam.z, (r1 - r0) * cam.z);   // only the visible part
+    const x0 = sx(-.5), y0 = sy(-.5), x1 = sx(N - .5), y1 = sy(N - .5);                                // frame and row / column numbers, as on a map sheet
+    b.strokeStyle = "#17262b"; b.lineWidth = 2; b.strokeRect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2);
+    b.fillStyle = "#5a6b70"; b.font = "11px Bahnschrift,Arial"; b.textAlign = "center"; b.textBaseline = "middle";
+    for (let i = 0; i < N; i += 3) { b.fillText(i, sx(i), y0 - 12); b.fillText(i, sx(i), y1 + 12); b.fillText(i, x0 - 13, sy(i)); b.fillText(i, x1 + 13, sy(i)); }
+  }
+  g.drawImage(still, 0, 0, W, H);
+}
+function draw(time) {
+  if (!W || !H) return;
+  const van = placeOf(vanAt), rival = placeOf(rivalAt), px = v => Math.max(v[0], v[1] * cam.z);
+  camera(van);
+  background();
+  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = Math.max(1, cam.z / 26);                     // moving ripples on the water
+  g.beginPath(); fords.forEach(([r, c]) => { const x = sx(c), y = sy(r), z = cam.z; if (x < -z || y < -z || x > W + z || y > H + z) return;
+    for (const d of [-.2, .16]) { const o = calm ? 0 : Math.sin(time / 700 + r + c * 1.7 + d * 9) * .1; g.moveTo(x + (o - .22) * z, y + d * z); g.quadraticCurveTo(x + (o - .1) * z, y + (d - .09) * z, x + (o + .02) * z, y + d * z); g.quadraticCurveTo(x + (o + .12) * z, y + (d + .08) * z, x + (o + .22) * z, y + d * z); } }); g.stroke();
+
+  if (D.route) { const w = Math.max(3, cam.z * .15); line(D.route, "rgba(255,255,255,.9)", w + 3); line(D.route, "#1767c9", w); line(D.route, "rgba(255,255,255,.85)", w * .35, [w, w * 1.8], calm ? 0 : -time / 40); }
+  const trail = F.slice(0, turn + 1).map(f => f.p).concat([van.p]);
+  line(trail, "rgba(40,25,0,.45)", Math.max(4, cam.z * .17)); line(trail, "#ffb30f", Math.max(2.5, cam.z * .11));
+
+  const f = F[turn], goal = f.wp;
+  if (goal && !D.route) { g.strokeStyle = "#fff"; g.lineWidth = 3; const q = cam.z * (.62 + (calm ? 0 : .08 * Math.sin(time / 250))); g.beginPath(); g.arc(sx(goal[1]), sy(goal[0]), q, 0, 7); g.stroke(); }
+  D.stops.forEach((s, i) => { const done = turn >= firstVisit[i], up = calm || done ? 0 : Math.abs(Math.sin(time / 480 + i)) * 4;
+    g.save(); g.translate(sx(s.p[1]), sy(s.p[0]) - up); pin(g, px([34, 1.15]), String(i + 1), s.fragile ? "#c8352b" : "#6a3fa0", done); g.restore(); });
+  const size = px([27, .8]), nf = F[Math.min(turn + 1, LAST)];
+  if (rival) { g.save(); g.translate(sx(rival.p[1]), sy(rival.p[0])); vehicle(g, size, rival.angle, true, playing, time); g.restore(); }
+  const skid = nf.ev === "slip" && frac > 0 ? Math.sin(frac * Math.PI) * 1.4 : 0;                      // the van spins while it slips
+  g.save(); g.translate(sx(van.p[1]), sy(van.p[0])); vehicle(g, size, van.angle + skid, false, playing, time); g.restore();
+  const shown = frac > .25 ? nf : f, word = { slip: "SLIP!", wait: "WAIT" }[shown.ev];
+  if (word) { const x = sx(van.p[1]), y = sy(van.p[0]) - size * .85; g.font = "bold 15px Bahnschrift,Arial"; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(word).width + 16;
+    g.fillStyle = shown.ev === "slip" ? "#c8352b" : "#17262b"; box(g, x - w / 2, y - 12, w, 24, 6); g.fill(); g.fillStyle = "#fff"; g.fillText(word, x, y + 1); }
+}
+
+// ------------------------------------------------------------------ side panel
+const cellName = p => `(${p[0]}, ${p[1]})`;
+function describe(i) {                              // [sentence, colour class] for the event box
+  const f = F[i], prev = F[i - 1];
+  if (i === LAST && D.outcome) return [D.outcome.text, { win: "good", draw: "warn", loss: "bad" }[D.outcome.kind]];
+  if (i === 0) return [D.route || LAST ? "The van is at the depot. Press Play to start." : "No route to drive with these settings.", ""];
+  const s = firstVisit.indexOf(i);
+  if (f.ev === "slip") return [`Slipped to ${cellName(f.p)}` + (f.aim ? ` instead of ${cellName(f.aim)}. The route is planned again.` : "."), "bad"];
+  if (s >= 0) return [`Parcel ${s + 1} delivered at ${cellName(f.p)}.`, "good"];
+  if (f.ev === "wait") return ["The van waits one turn.", "warn"];
+  if (f.fuel !== null && f.fuel > prev.fuel) return ["Tank filled at the charging station.", "good"];
+  return [`Driving on ${D.names[at(f.p[0], f.p[1])]} at ${cellName(f.p)}. This step cost ${f.cost - prev.cost}.`, ""];
+}
+// turns worth a line in the trip log; several waits in a row become one line
+const events = [];
+for (let i = 1; i <= LAST; i++) {
+  if (F[i].ev === "wait" && i < LAST) { let k = i; while (k + 1 < LAST && F[k + 1].ev === "wait") k++; events.push({ i, text: `Waited ${k - i + 1} turn${k > i ? "s" : ""}.`, cls: "warn" }); i = k; continue; }
+  const [text, cls] = describe(i); if (cls) events.push({ i, text, cls });
+}
+function panel() {
+  const f = F[turn], n = ev => F.slice(1, turn + 1).filter(x => x.ev === ev).length;
+  const [text, cls] = describe(turn); $("event").textContent = text; $("event").className = cls;
+  const done = firstVisit.filter(k => k <= turn).length;
+  const rows = [["Turn", `${turn}/${LAST}`], ["Cost", f.cost], ["Delivered", `${done}/${D.stops.length}`]];
+  if (D.game) rows.push(["Slips", n("slip")], ["Replans", f.replans], ["Waits", n("wait")]);
+  $("stats").innerHTML = rows.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
+  $("fuelbox").hidden = f.fuel === null;
+  if (f.fuel !== null) { const q = Math.max(0, f.fuel / D.capacity); $("fueltext").textContent = `Fuel ${f.fuel} of ${D.capacity}`;
+    const bar = document.querySelector("#tank i"); bar.style.width = 100 * q + "%"; bar.style.background = q < .15 ? "var(--red)" : q < .35 ? "var(--amber)" : "var(--sign)"; }
+  $("parcels").innerHTML = D.stops.map((s, i) => { const ok = firstVisit[i] <= turn;
+    return `<div class="parcel ${ok ? "done" : s.fragile ? "fragile" : ""}"><i>${ok ? "&#10003;" : i + 1}</i>Stop ${i + 1}${s.fragile ? ", fragile" : ""}<em>${ok ? "delivered" : cellName(s.p)}</em></div>`; }).join("");
+  const seen = events.filter(e => e.i <= turn);                                                        // newest first; a click jumps to that turn
+  if ($("log").childElementCount !== seen.length || !seen.length) $("log").replaceChildren(...(seen.length ? seen.slice().reverse().map(e => { const b = document.createElement("button"), n = document.createElement("b"); b.className = e.cls; n.textContent = e.i; b.append(n, e.text); b.onclick = () => { playing = false; go(e.i); }; return b; }) : [document.createTextNode("Deliveries, refuels and slips appear here.")]));
+  $("seek").value = turn; $("play").textContent = playing ? "Pause" : turn === LAST && LAST ? "Replay" : "Play";
+}
+function legend() {
+  const add = (name, f) => { const d = document.createElement("div"), c = document.createElement("canvas"); c.width = c.height = S; f(c.getContext("2d")); d.append(c, name); $("legend").append(d); };
+  [ROAD, GRASS, MUD, FORD].forEach(t => add(`${D.names[t]}, cost ${D.costs[t]}`, q => PAINT[t](q, -9, -9, rng(3, t + 5))));
+  add("building", q => paintBlocked(q, 0, 0, (i => () => [.5, .1, .5][i++] ?? .5)(0))); add("one-way", q => { paintRoad(q, -9, -9, rng(1, 1)); q.translate(-S / 2, 0); paintArrow(q, [0, 0], [0, 1]); });
+  if (D.stations.length) add("charging", paintStation);
+  add("depot", paintDepot);
+  add("our van", q => { q.fillStyle = "#5b6066"; q.fillRect(0, 0, S, S); q.translate(S / 2, S / 2); vehicle(q, 42, 0, false, false, 0); });
+  if (F[0].rival) add("rival", q => { q.fillStyle = "#5b6066"; q.fillRect(0, 0, S, S); q.translate(S / 2, S / 2); vehicle(q, 42, 0, true, false, 0); });
+}
+
+// ------------------------------------------------------------------ controls
+function go(i) { turn = Math.max(0, Math.min(LAST, i)); frac = 0; panel(); }
+function setPlay(on) { if (on && turn === LAST) go(0); playing = on && LAST > 0; panel(); }
+$("play").onclick = () => setPlay(!playing);
+$("next").onclick = () => { playing = false; go(turn + 1); };
+$("back").onclick = () => { playing = false; go(frac > 0 ? turn : turn - 1); };
+$("end").onclick = () => { playing = false; go(LAST); };
+$("seek").oninput = e => { playing = false; go(+e.target.value); };
+function view(on) { follow = on; zoomBy = 1; pan = [0, 0]; $("vFollow").className = on ? "on" : ""; $("vAll").className = on ? "" : "on"; }
+$("vAll").onclick = () => view(false); $("vFollow").onclick = () => view(true);
+document.addEventListener("keydown", e => { if (e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
+  if (e.key === " ") { e.preventDefault(); setPlay(!playing); } if (e.key === "ArrowRight") $("next").click(); if (e.key === "ArrowLeft") $("back").click(); });
+
+let grab = null;                                    // drag to move, Ctrl + wheel to zoom (a plain wheel still scrolls the page), hover for the cell
+map.onpointerdown = e => { grab = [e.offsetX, e.offsetY, pan[0], pan[1]]; map.setPointerCapture(e.pointerId); map.className = "drag"; };
+map.onpointerup = map.onpointercancel = () => { grab = null; map.className = ""; };
+map.onpointermove = e => {
+  if (!cam) return;
+  if (grab) { pan = [grab[2] - (e.offsetY - grab[1]) / cam.z, grab[3] - (e.offsetX - grab[0]) / cam.z]; $("tip").style.display = "none"; return; }
+  const c = Math.floor((e.offsetX - W / 2) / cam.z + cam.x), r = Math.floor((e.offsetY - H / 2) / cam.z + cam.y), tip = $("tip");
+  if (r < 0 || c < 0 || r >= N || c >= N) { tip.style.display = "none"; return; }
+  const t = at(r, c), stop = D.stops.findIndex(s => same(s.p, [r, c])), extra = stop >= 0 ? `, stop ${stop + 1}` : D.stations.some(s => same(s, [r, c])) ? ", charging station" : same(D.start, [r, c]) ? ", depot" : "";
+  tip.textContent = `Row ${r}, column ${c}: ` + (t === BLOCKED ? "building, cannot enter" : `${D.names[t]}, cost ${D.costs[t]}`) + extra;
+  tip.style.display = "block"; tip.style.left = Math.min(e.offsetX + 14, W - tip.offsetWidth - 6) + "px"; tip.style.top = Math.max(6, e.offsetY - 32) + "px";
+};
+map.onpointerleave = () => { $("tip").style.display = "none"; };
+map.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); zoomBy = Math.max(1, Math.min(6, zoomBy * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); }, { passive: false });
+map.ondblclick = () => { zoomBy = zoomBy > 1 ? 1 : 2; };
+
+let before = 0, drawn = 0;
+function tick(time) {
+  const dt = Math.min(100, time - before); before = time;
+  if (playing) { frac += dt / 1000 * +$("speed").value; while (frac >= 1 && turn < LAST) { frac -= 1; turn++; panel(); } if (turn >= LAST) { frac = 0; playing = false; panel(); } }
+  if (playing || grab || gliding || time - drawn > 90) { draw(time); drawn = time; }                   // paused: about 11 pictures per second are enough
+  requestAnimationFrame(tick);
+}
+$("title").textContent = D.title; $("stamp").textContent = D.stamp; $("seek").max = LAST; if (!LAST) $("controls").style.display = "none";
+legend(); view(follow); panel(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

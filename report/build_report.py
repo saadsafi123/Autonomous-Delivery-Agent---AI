@@ -1,6 +1,6 @@
 """Build the IEEE-style report (two columns, 10 pt Times) from the generated tables and figures.
 
-    python report/build_report.py            # writes report/report/OEL_report.docx, converts to PDF if Word is installed
+    python report/build_report.py            # writes report/report/AI_OEL_report.docx, converts to PDF if Word is installed
     python report/build_report.py --no-pdf   # docx only
 
 No number in the text is typed by hand: each one is read from report/tables/*.md (via mdtables.py),
@@ -83,7 +83,8 @@ def add_runs(p, txt, size=10, bold=False, italic=False):
             set_font(r, size, bold=bold, italic=italic)
             r.font.subscript = True
         elif part.startswith("<c>"):
-            set_font(p.add_run(part[3:-4]), size - 1.5, name="Courier New", bold=bold)
+            code = re.sub(r"(?<=[/_])(?=\w)", "\u200b", part[3:-4])      # invisible break points, so long file names do not stretch a justified line
+            set_font(p.add_run(code), size - 1.5, name="Courier New", bold=bold)
         else:
             set_font(p.add_run(part), size, bold=bold, italic=italic)
 
@@ -325,6 +326,10 @@ def load_numbers() -> dict:
     d["wA"] = [dict(zip(h[2].head, r)) for r in h[2].rows]
     d["mem"] = [dict(zip(h[3].head, r)) for r in h[3].rows]
     d["viol_text"] = text("B_heuristic_comparison")
+    wait = [dict(zip(tables("C_wait_cost_study")[0].head, r)) for r in tables("C_wait_cost_study")[0].rows]
+    for w in ("0", "8"):                                     # win / draw / loss at slip 0 for each price of waiting
+        row = next(r for r in wait if float(r["wait cost"]) == float(w) and float(r["slip"]) == 0)
+        d["wait" + w] = " / ".join(f"{float(row[k]):.0f}" for k in ("win", "draw", "loss"))
     return d
 
 
@@ -346,6 +351,10 @@ def trace_lines(path: Path) -> list:
 def run_log_timings() -> tuple:
     log = (ROOT / "report" / "run_log.txt").read_text(encoding="utf-8", errors="replace")
     sec = {m.group(1): float(m.group(2)) for m in re.finditer(r"^\s{2}(\w+)\s+exit 0\s+([\d.]+) s", log, re.M)}
+    # logs written before the sections were renamed use the old short names
+    new = {'game': 'c_game', 'ablation': 'e_ablation', 'partb': 'e_scenarios', 'partc': 'e_game', 'heuristic': 'b_heuristic', 'search': 'b_search',
+           'diagnose': 'c_diagnose', 'twists': 'a_twists', 'world': 'a_world', 'llm': 'd_llm', 'fault': 'd_fault', 'failure': 'e_failure'}
+    sec = {new.get(k, k): v for k, v in sec.items()}
     total = float(re.search(r"total\s+([\d.]+) s \(([\d.]+) min\)", log).group(2))
     return sec, total
 
@@ -355,7 +364,7 @@ def crop_screenshot() -> Path:
     src = ROOT / "report" / "screenshots" / "ui_plan.png"
     dst = OUT_DIR / "ui_plan_cropped.png"
     im = Image.open(src)
-    im.crop((370, 340, 1430, 1215)).save(dst)
+    im.crop((372, 304, 1418, 1242)).save(dst)
     return dst
 
 
@@ -496,7 +505,7 @@ def build() -> Report:
         f"The tank of {D['cap']} is smaller than the {D['need']} units any tour needs, so the twist binds and the agent must refuel. "
         f"<i>Fragile cargo</i> (our approved third twist) changes the cost function: while the fragile stop is undelivered, entering mud or ford costs twice as much. "
         f"It adds no state, because the surcharge is a function of the delivered set. It raises the optimum from {D['off359']} to {D['opt']}; "
-        f"with the fragile stop at (27, 23) the optimal order changes ({D['f2723_changed']}) and the optimum is {D['f2723_on']}.")
+        f"with the fragile stop at (27, 23) the optimal order {'changes' if D['f2723_changed'] == 'True' else 'stays the same'} and the optimum is {D['f2723_on']}.")
 
     # ================= III. Part A =================
     R.h1("Part A: World Model and Agent")
@@ -665,19 +674,21 @@ def build() -> Report:
             [[r[0], r[1], short.get(r[2], r[2]), r[3], r[4].replace("nan", "–"), r[5].replace("nan", "–"), r[6], r[10], r[11].replace("_", " ")] for r in rq.rows],
             "D_llm_requests.md",
             f"Model gemini-3.5-flash-lite, validator on, temperature 0. d = difficulty 1 to 5. The direct planner is an oracle with the gold specification. "
-            f"Infeasible requests (8, 9, 18) and refusals (19, 20) count as success when the agent says so.",
+            f"Infeasible requests (8, 9, 18) and refusals (19, 20) count as success when the agent says so. A request also fails if the final plan left out a constraint or the final answer contradicts the tool result.",
             widths=[0.3, 0.25, 0.9, 0.3, 0.4, 0.4, 0.45, 0.5, 0.9], fs=6.5)
-    R.p(f"{llm['agent']}: success {llm['success']}, mean cost gap to the optimum {llm['mean cost gap to optimum']} (only the request that asks for greedy search is not optimal), "
+    R.p(f"{llm['agent']}: success {llm['success']}, mean cost gap to the optimum {llm['mean cost gap to optimum']} over the successful routes (only the request that asks for greedy search is not optimal), "
         f"{llm['mean tool calls']} tool calls per request against {direct['mean tool calls']} for the direct planner. "
         f"In {val_on['wrong-tool runs']} runs the model called a tool nobody asked for (an extra <c>simulate</c> or <c>check_fragile_exposure</c>), "
         f"in {val_on['invented-argument runs']} it invented an argument name (request 9), and in {val_on['ignored-constraint runs']} it ignored a constraint. "
+        "<b>The three failures</b> are all in the model's last step, not in the planner. In request 10 it planned correctly under the 400-fuel limit, then planned again without the limit and told the user that 359 fuel is “above 400”. "
+        "In request 14 the route is optimal (cost 472, fuel 380), but the model compared the cost 472 with the fuel limit 450 and reported a violation. In request 19 it wrote a tool call as text instead of an answer. "
         "The model often calls a tool without writing a Thought, which our traces show as <c>Thought: (none)</c>. "
         "A second model (<c>gemini-3.5-flash</c>) answered only one request because the free keys were rate limited, so we make no model comparison.")
     R.figure(FIG / "D_llm_requests.png", "LLM dispatcher results over the 20 requests")
     R.h2("Validator and fault injection")
     R.p(f"On the real data the validator shows <b>no gain</b>: success is {val_off['success']} with the validator off and {val_on['success']} with it on. It blocked the one typo "
         "(request 9), but the lenient tool without it would have dropped the argument and echoed the applied constraints, from which the model corrected itself. "
-        "With 20 requests, one invented argument and a strong model, real data cannot show a gain. "
+        "The three failures have valid arguments, so an argument checker cannot stop them. With 20 requests and one invented argument, real data cannot show a gain. "
         "Its benefit is shown <b>only by a controlled fault-injection experiment</b>, which is not LLM behaviour: a perfect mock dispatcher is wrapped so that each tool call "
         "is corrupted with probability 0.3 (10 seeds × 20 requests, identical faults in both arms).")
     R.table("Validator fault injection (controlled, mock LLM)",
@@ -693,10 +704,10 @@ def build() -> Report:
 
     # ================= VII. UI and reproducibility =================
     R.h1("UI and Reproducibility")
-    R.p("The Streamlit interface (<c>streamlit run app/streamlit_app.py</c>) has six tabs: Route planning, Play vs rival (one seeded episode, stepped or autoplayed, with the outcome rules shown), Algorithm comparison, LLM dispatcher (cached replay), Saved results (tables and figures grouped by Part A to E) and About (the instance facts and a line per tab), under the names banner. "
+    R.p("The Streamlit interface (<c>streamlit run app/streamlit_app.py</c>) has six tabs: Route planning, Play vs rival (one seeded episode played on an animated city map, with the outcome rules shown), Algorithm comparison, LLM dispatcher (cached replay), Saved results (tables and figures grouped by Part A to E) and About (the instance facts and a line per tab), under the names banner. "
         "Sliders and checkboxes for slip, stops, twist flags, fuel capacity, rival depth and patience feed one configuration object; changes to slip or rival reuse the cached plan. "
         "The group stamp is shown on every screen, and infeasible settings produce a message instead of a route (Fig. " + str(R.fn + 1) + ").")
-    R.figure(crop_screenshot(), "Screenshot of the Route planning tab: A* route, metrics and fuel profile on the assigned instance")
+    R.figure(crop_screenshot(), "Screenshot of the Route planning tab: the city map with the A* route, and the search metrics, on the assigned instance")
     viva_range = grab((ROOT / "README.md").read_text(encoding="utf-8"), r"measured (\d+ to \d+ s)")
     R.p(f"<b>One command.</b> <c>python run_all.py</c> regenerates every table and figure from the CMS IDs in {len(sec)} sections, each in its own process, with a timing log "
         f"(full run on the development machine: {total_min:.0f} min; slowest sections {', '.join(k for k, _ in sorted(sec.items(), key=lambda kv: -kv[1])[:3])}). "
@@ -757,10 +768,10 @@ def build() -> Report:
         "<b>Fuel stranding</b> is the dominant failure. The optimal plan uses almost the whole tank (depot to the first station is 119 of 160 units), one slip burns about 13, and after two or three slips no station is reachable. "
         "Fix (not tried): plan with an expected-slip fuel margin or prefer routes through more stations.",
         "<b>Rival standoffs</b> in one-way corridors with a patient rival: waits priced at 8 become a rolling blockade. Fix (not tried): rival-aware global replanning and pricing waiting as time. "
-        "A diagnostic run with wait cost 0 gave 19 wins, 8 draws and 3 losses at slip 0 against 11, 2 and 17 (<c>C_wait_cost_study.md</c>).",
+        f"With wait cost 0 the game agent has {D['wait0']} wins, draws and losses at slip 0, against {D['wait8']} at wait cost 8 (<c>C_wait_cost_study.md</c>).",
         "<b>IDS and DLS</b> hit the caps on the full problem: branching up to 4, no global closed set. IDA* would keep the memory and cut the search, but the assignment asks for IDS itself.",
         "<b>Greedy and weighted A*</b> trade optimality for speed and returned worse plans, as shown in Section VIII.",
-        "<b>The LLM</b> called unneeded tools, once invented an argument and never ignored a constraint; the validator caught the one invented argument and cannot catch a valid but wrong value or a wrong intent.",
+        "<b>The LLM</b> failed 3 of 20 requests: it dropped a fuel limit once, confused cost with fuel, and once printed a tool call instead of an answer. The validator caught the one invented argument but not these, because their arguments are valid. Fix (not tried): let the program write the cost and fuel part of the answer and compare the last plan with the stated limits.",
     ], 9.5)
     R.p("<b>What the experiments do not show.</b> One map and one rival type; the outcome definition was changed after a diagnosis; the evaluation weights are weakly determined; "
         "the game agent never beat the naive follower; runs that hit a cap are excluded from means; the LLM evidence is 20 requests on one model replayed from a cache; "
@@ -784,7 +795,7 @@ def build() -> Report:
     # ================= XI. Conclusion =================
     R.h1("Conclusion")
     R.p(f"We built and measured a complete agent stack on one seeded instance and {pbr['UCS']['scenarios']} generated scenarios. Our heuristic keeps A* optimal with about {own['expanded']} expansions against {ucs0['expanded']} for UCS, "
-        f"and it finished {pbr['A* own h']['finished']} of {pbr['A* own h']['scenarios']} scenarios where UCS finished {pbr['UCS']['finished']}. The LLM dispatcher answered all 20 requests, with a validator whose value is shown by a controlled experiment and not by real data. "
+        f"and it finished {pbr['A* own h']['finished']} of {pbr['A* own h']['scenarios']} scenarios where UCS finished {pbr['UCS']['finished']}. The LLM dispatcher succeeded on {llm['success'].split(' (')[0]} requests, with a validator whose value is shown by a controlled experiment and not by real data. "
         "The adversarial part is the weak spot: the game agent never beat a naive follower against a patient rival, the agents strand at high slip, the primary outcome definition was changed after a diagnosis, "
         "and the tuned weights are weakly determined. Future work is slip-aware fuel planning, rival-aware global replanning and a time-priced wait cost.")
 
@@ -861,11 +872,11 @@ def to_pdf(docx: Path, pdf: Path) -> int | None:
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     R = build()
-    docx = OUT_DIR / "OEL_report.docx"
+    docx = OUT_DIR / "AI_OEL_report.docx"
     R.save(docx)
     print("wrote", docx)
     if "--no-pdf" not in sys.argv:
-        pages = to_pdf(docx, OUT_DIR / "OEL_report.pdf")
+        pages = to_pdf(docx, OUT_DIR / "AI_OEL_report.pdf")
         print("pages (counted by Word):", pages)
         if pages is not None and not 8 <= pages <= 12:
             print("WARNING: page count outside 8-12")

@@ -3,6 +3,7 @@
 The app is run once per module; the tests change widgets in order and put them back. Every tab must show the full stamp
 (all four full names and CMS IDs), parameter changes must rerun without an exception, and an infeasible setting must show a message.
 """
+import json
 from pathlib import Path
 
 import pytest
@@ -62,6 +63,40 @@ def test_backend_plans_and_draws_with_the_stamp():
         assert C.stamp() in [t.get_text() for t in fig.texts]
 
 
+def _payload(html):
+    """The JSON that city_html() put into the page."""
+    return json.loads(html.split("const D = ", 1)[1].split(";\n", 1)[0])
+
+
+def test_city_map_shows_exactly_the_planned_route():
+    cfg = U.make_config(U.default_params())
+    ctx, _ = U.get_context_safe(cfg)
+    res = U.run_algorithm(ctx.problem, "A*", memory=False)
+    html = U.city_html(U.city_payload(cfg, ctx.problem, U.route_frames(ctx.problem, res.path), "A* </script>", route=res.path))
+    assert U.CITY_MARK not in html and html.count("</script>") == 1              # data filled in, and text in the data cannot end the script
+    d = _payload(html)
+    assert d["stamp"] == C.stamp() and d["title"] == "A* </script>" and d["grid"] == C.INSTANCE.grid.tolist()
+    assert [f["p"] for f in d["frames"]] == [list(c) for c in res.path]
+    assert (d["frames"][-1]["cost"], d["frames"][-1]["fuel"], d["costs"]) == (418, 14, [5, 7, 8, 9])
+    assert len(d["one_way"]) == 314 and len(d["stations"]) == 5 and [s["fragile"] for s in d["stops"]] == [False, False, True]
+    ow = ctx.problem.stack.get("one_way_streets")
+    assert all((tuple(a), tuple(b)) not in ow.forbidden and (tuple(b), tuple(a)) in ow.forbidden for a, b in d["one_way"])   # arrows point the legal way
+
+
+def test_city_map_plays_exactly_the_recorded_game():
+    from src.sim import NaiveAgent, rival_start_for, run_episode
+    cfg = U.make_config(U.default_params())
+    ctx, _ = U.get_context_safe(cfg)
+    start = rival_start_for(cfg, "ui:0")
+    r = run_episode(cfg, NaiveAgent, start, None, "ui:0", True, trace=True)
+    fr = _payload(U.city_html(U.city_payload(cfg, ctx.problem, U.episode_frames(cfg, r.trace, start), "game", game=True)))["frames"]
+    assert len(fr) == r.turns + 1 and fr[0]["p"] == list(cfg.start) and fr[0]["rival"] == list(start)
+    assert fr[-1]["cost"] == r.cost and fr[-1]["fuel"] == r.fuel_left and fr[-1]["replans"] == r.replans
+    assert sum(f["ev"] == "slip" for f in fr) == r.slips and sum(f["ev"] == "wait" for f in fr) == r.waits
+    seen = {tuple(f["p"]) for f in fr}
+    assert sum(tuple(s) in seen for s in cfg.stops) == r.delivered
+
+
 # ---------------------------------------------------------------- the app, headless
 @pytest.fixture(scope="module")
 def at():
@@ -73,7 +108,7 @@ def at():
 
 def _stamp_everywhere(at):
     assert [t.label for t in at.tabs] == TABS
-    banners = [e.value for e in at.info if C.stamp() in e.value]          # the stamp banner sits above the tabs: once per page
+    banners = [e.value for e in at.markdown if C.stamp() in e.value]      # the sign with the stamp sits above the tabs: once per page
     assert len(banners) == 1, len(banners)
     for name, cms in C.MEMBERS:
         assert name in banners[0] and cms in banners[0], name
@@ -126,27 +161,16 @@ def test_no_stops_shows_a_message(at):
     assert not at.error
 
 
-def test_play_tab_steps_through_the_episode(at):
-    at.tabs[1].button(key="next").click().run()
-    assert not at.exception
-    assert any(m.label == "Turn" and m.value == "1" for m in at.tabs[1].metric)
-    at.tabs[1].button(key="rewind").click().run()
-    assert any(m.label == "Turn" and m.value == "0" for m in at.tabs[1].metric)
-
-
-def test_play_panel_is_replaced_not_stacked_and_explains_the_outcome(at):
-    """Autoplay must update ONE set of numbers (empty slot), not append a new set per turn; the end shows how the result is decided."""
-    at.tabs[1].slider(key="speed").set_value(10)
-    at.tabs[1].button(key="last").click().run()
-    assert not at.exception
-    assert sum(1 for m in at.tabs[1].metric if m.label == "Turn") == 1
-    assert any("How the result is decided" in c.value for c in at.tabs[1].caption)
-    at.tabs[1].button(key="rewind").click().run()
-    at.tabs[1].button(key="play").click().run()                  # autoplay through the whole episode
-    assert not at.exception
-    assert sum(1 for m in at.tabs[1].metric if m.label == "Turn") == 1
-    assert sum(1 for m in at.tabs[1].metric if m.label == "Slips so far") == 1
-    at.tabs[1].button(key="rewind").click().run()
+def test_play_tab_shows_one_map_and_explains_the_outcome(at):
+    play = at.tabs[1]
+    assert len(play.get("iframe")) == 1 and len(at.tabs[0].get("iframe")) == 1
+    assert any("How the result is decided" in c.value for c in play.caption)
+    first = {m.label: m.value for m in play.metric}
+    assert first["Result"] in ("WIN", "DRAW", "LOSS")
+    at.tabs[1].toggle(key="with_rival").set_value(False).run()                   # without the rival it is another game
+    assert not at.exception and {m.label: m.value for m in at.tabs[1].metric} != first
+    at.tabs[1].toggle(key="with_rival").set_value(True).run()
+    assert {m.label: m.value for m in at.tabs[1].metric} == first                # same seed, same game
 
 
 def test_about_tab_holds_the_instance_text_and_the_first_screen_is_short(at):

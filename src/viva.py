@@ -35,6 +35,8 @@ def params_from_args(a):
         p["slip"] = a.slip
     if a.stops:
         p["stops"] = [_cell(t) for t in a.stops.split(";") if t.strip()]
+    if a.start:
+        p["start"] = _cell(a.start)
     if a.fragile_stop:
         p["fragile_stop"] = _cell(a.fragile_stop)
     if a.capacity is not None:
@@ -84,7 +86,7 @@ def run_viva(a):
         return 2
     cfg = make_config(p)
     print(f"VIVA MODE, instance {C.INSTANCE.instance_id}; changed from the assigned instance: {_diff(cfg) or 'nothing'}")
-    print(f"slip {cfg.slip_probability}, rival {cfg.rival_type} depth {cfg.rival_depth} stay {cfg.rival_max_stay}, stops {list(cfg.stops)}, "
+    print(f"slip {cfg.slip_probability}, rival {cfg.rival_type} depth {cfg.rival_depth} stay {cfg.rival_max_stay}, start {cfg.start}, stops {list(cfg.stops)}, "
           f"fragile {cfg.fragile_stop}, fuel {'on, tank ' + str(cfg.fuel_capacity) if cfg.fuel_limit else 'off'}, "
           f"one-way {'on' if cfg.one_way_streets else 'off'}, fragile cargo {'on' if cfg.fragile_enabled else 'off'}", flush=True)
 

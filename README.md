@@ -41,6 +41,8 @@ Instance `b4af44b6`: 34x34 grid, 3 delivery stops, blocker rival (search depth 5
 stations. Our third twist: fragile cargo with rough-terrain damage. Everything the viva might change (slip, stops, twist flags, rival depth, tank size ...) is one `Config`
 in `src/config.py`.
 
+New here? Read `docs/oel/START_HERE.md` first: the whole project in simple words.
+
 ## 1. Setup
 
 ```
@@ -75,7 +77,7 @@ so a failure in one section does not hide the others; the log with the timings i
 
 | Mode | Command | What it does | Time (development machine) |
 |---|---|---|---|
-| full | `python run_all.py` | every section, 30 scenarios, 30-game batches | about 2.5 to 3 hours (the exact timings of the last run are in `report/run_log.txt`) |
+| full | `python run_all.py` | every section, 30 scenarios, 30-game batches | about 3.3 hours (the exact timings of the last run are in `report/run_log.txt`) |
 | quick | `python run_all.py --quick` | reduced seeds, scenarios and caps; writes to `report/quick/` | about 10 to 15 minutes |
 | one or more sections | `python run_all.py --only b_search,e_scenarios` | only those sections (`python run_all.py --list` shows the names and rough times) | see `--list` |
 | viva | `python run_all.py --viva --slip 0.5` | plan + algorithm comparison + a short game batch for the changed parameter; **under 5 minutes** | measured 35 to 102 s |
@@ -84,7 +86,7 @@ Sections: `a_world` (Part A benchmark), `a_twists` (twist verification), `b_sear
 `c_game` (Part C: pruning, tuning, 30-game paired outcomes, slip study), `c_diagnose` (Part C loss-diagnosis grid), `d_llm` and `d_fault` (Part D, replay from the committed cache, no key needed),
 `e_scenarios`, `e_ablation`, `e_game` (30 generated scenarios each, mean ± 95% CI / Wilson CIs), `e_failure` (failure summary table).
 
-The report (`report/report/OEL_report.docx`, PDF through Word on Windows) is built from those tables with `python report/build_report.py` (needs `python-docx`, listed in requirements.txt; `--no-pdf` skips the Word step).
+The report (`report/report/AI_OEL_report.docx`, PDF through Word on Windows) is built from those tables with `python report/build_report.py` (needs `python-docx`, listed in requirements.txt; `--no-pdf` skips the Word step).
 
 The scenario generator (`experiments/scenarios.py`) keeps the grid and all three twists and varies the number of stops (3 to 5), the stops, the depot, the fragile stop, the
 charging-station draw and the slip and rival-start seeds; infeasible candidates are discarded and counted. The resolved scenarios are cached in `experiments/scenarios_cache.json`
@@ -109,16 +111,16 @@ prints a sentence and exits with code 2. Exact commands, measured runtimes and t
 streamlit run app/streamlit_app.py
 ```
 
-Open the URL Streamlit prints (default http://localhost:8501). The full stamp is in one banner at the top of the page (above the tabs, so it is on every screen) and inside every figure and table.
+Open the URL Streamlit prints (default http://localhost:8501). The full stamp is in the green sign at the top of the page (above the tabs, so it is on every screen), under the city map and inside every figure and table.
 
 **Sidebar** (changing anything reruns the affected tab; "Reset to instance" restores the assigned instance): algorithm (BFS, UCS, DLS, IDS, Greedy, A*, weighted A*), heuristic (own,
 baseline 1, baseline 2), weight, DLS limit, node and time caps, slip probability, one-way / fuel / fragile switches, fuel capacity, return to depot, delivery stops (any free cell),
 fragile stop, rival type, rival depth, rival max stay, seed / game number.
 
-**First screen:** the four names and CMS IDs, the instance facts (id, grid, costs, stops, rival, slip, the three twists) and one line per tab.
+**City map:** roads, grass, mud, fords, buildings, one-way arrows, charging stations, the van and the rival, drawn by `app/city_map.html`. Play / -1 / +1 / End and the slider move through the turns; *Follow van* zooms in, dragging moves the view, Ctrl + wheel zooms, hovering shows the terrain and cost of a cell, and a click on a line of the trip log jumps to that turn.
 
-**Tabs:** *Route planning* (34x34 map with terrain, one-way arrows, stations, depot, numbered stops, the planned route; metrics table; fuel-over-route chart; "did not finish within cap" for a capped run),
-*Play vs rival* (one seeded episode with slips and the rival, then a step-through of the trace), *Algorithm comparison* (all algorithms side by side), *LLM dispatcher* (replay of the cached runs; a live run only if keys exist),
+**Tabs:** *Route planning* (the city map with the planned route, which the van can drive; metrics; fuel-over-route chart; "did not finish within cap" for a capped run),
+*Play vs rival* (one seeded game with slips and the rival, played on the city map), *Algorithm comparison* (all algorithms side by side), *LLM dispatcher* (replay of the cached runs; a live run only if keys exist),
 *Saved results* (every saved table and figure, grouped by Part A to E with readable titles) and *About* (the instance facts and one line per tab). Measured: A* plan about 1 s, UCS about 5 s, a UI rerun about 4 s uncached; the first world build is about 8 s.
 
 ## 6. What needs API keys
@@ -158,6 +160,7 @@ report/                  tables, figures, traces (run_all writes here; report/qu
 
 | Part | File | What it is |
 |---|---|---|
+| all | `docs/oel/START_HERE.md` | simple overview, how to use everything, what to read first |
 | A | `docs/oel/part_a_peas.md` | PEAS description of the agent for our instance |
 | A | `docs/oel/part_a_environment_and_agent_type.md` | environment classification, agent type, why a reflex agent fails |
 | A | `docs/oel/part_a_world_model_explained.md`, `docs/oel/part_a_twists_explained.md` | plain-language code walk-throughs + viva questions (world model, twists) |
@@ -173,4 +176,4 @@ report/                  tables, figures, traces (run_all writes here; report/qu
 | all | `docs/oel/viva_guide.md` | the viva question bank with answers |
 
 Known limits (also in the checklist): the instance has 3 stops (the PDF says 4 to 6; the script yields 3 to 6 and was not changed); the game agent does not beat the naive follower; the LLM
-evidence comes from one model; the IEEE report is Part E.
+evidence comes from one model.

@@ -1,6 +1,6 @@
 fault,injected,caught by validator,with validator: request still succeeded,without validator: reached a tool,what the tool did,without validator: request succeeded
-bad_stop_index,18,18/18,18/18,15/15,13 x bad stop silently ignored; 2 x tool answered infeasible,11/15
+bad_stop_index,18,18/18,18/18,15/15,13 x bad stop silently ignored; 2 x tool answered infeasible,10/15
 bad_terrain,15,15/15,15/15,9/9,9 x unknown terrain silently ignored,9/9
 unknown_algorithm,18,18/18,18/18,13/13,10 x silently replaced by astar; 3 x tool answered infeasible,11/13
-bad_fuel,16,16/16,16/16,14/14,10 x tool answered infeasible; 4 x accepted as given,4/14
+bad_fuel,16,16/16,16/16,14/14,10 x tool answered infeasible; 4 x accepted as given,3/14
 unknown_parameter,20,20/20,20/20,13/13,13 x unknown parameter silently dropped,12/13

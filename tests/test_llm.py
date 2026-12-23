@@ -366,7 +366,7 @@ def test_requests_file_has_20_ramped_requests_with_hidden_gold_matching_the_plan
         assert need in cats
     for r in reqs:                                                    # the model-facing text never contains the gold
         assert "gold" not in r["text"].lower()
-    assert "gold" not in system_prompt().lower() and "avoid_terrains" in system_prompt() is False or True
+    assert "gold" not in system_prompt().lower() and "expected" not in system_prompt().lower()
 
 
 # ------------------------------------------------------------ mock-LLM agent runs
@@ -380,8 +380,8 @@ def test_oracle_mock_solves_all_20_and_evaluation_agrees(reqs):
         assert e["thought_ok"] in (None, 1.0)
         evs.append(e)
     s = summarise_evals(evs)
-    assert s["success"] == 20 and s["mean_gap_pct"] == pytest.approx(
-        100 * sum((r["expected"]["cost"] - r["expected"]["optimal_cost"]) / r["expected"]["optimal_cost"] for r in reqs if r["id"] == 5) / 14, abs=0.5) or True
+    n_routes = sum(r["gold"]["expect"] == "route" for r in reqs)
+    assert s["success"] == 20 and s["mean_gap_pct"] == pytest.approx(100 * (437 - 418) / 418 / n_routes)      # only the greedy request has a gap
     assert evs[4]["gap"] == pytest.approx((437 - 418) / 418)           # greedy request: valid but not optimal
 
 
@@ -502,3 +502,51 @@ def test_fault_injection_table_is_stamped():
     p = ROOT / "report" / "tables" / "D_validator_fault_injection.md"
     t = p.read_text(encoding="utf-8")
     assert C.stamp() in t and "NOT real LLM behaviour" in t
+
+
+def test_replay_writes_traces_under_the_committed_names(tmp_path):
+    """The file names of the traces are the ones the docs and the report use, and the trace shows the thoughts."""
+    from src.llm import run as R
+    req = next(r for r in __import__("src.llm.make_requests", fromlist=["load"]).load() if r["id"] == 10)
+    from src.llm.agent import run_request
+    from src.llm.evaluate import evaluate_run
+    from src.llm.keypool import ModelPool
+    rec = run_request(req, ModelPool(R.models_from_env(), None, mode="replay"), True)
+    name = R.save_trace(rec, req, evaluate_run(req, rec), tmp_path, "failure")
+    assert name == "D_trace_request10_failure.md"
+    assert "(none)" not in (tmp_path / "traces" / name).read_text(encoding="utf-8")
+
+
+def _scripted(req, *responses):
+    return evaluate_run(req, run_request(req, ScriptedLLM(list(responses)), True))
+
+
+def _plan(**args):
+    return LLMResponse("Thought: plan", [{"name": "plan_route", "args": args}])
+
+
+def test_a_constraint_left_out_of_the_last_plan_is_a_failure(reqs):
+    """Request 10 asks for at most 400 fuel. The unconstrained route burns 359, so it fits by luck, but the request was still ignored."""
+    good = _scripted(reqs[9], _plan(max_fuel=400), LLMResponse("Cost 418, fuel 359, which does not exceed 400."))
+    assert good["success"] and not good["events"]
+    dropped = _scripted(reqs[9], _plan(max_fuel=400), _plan(), LLMResponse("Cost 418, fuel 359."))
+    assert not dropped["success"] and [k for k, _ in dropped["events"]] == ["ignored_constraint"]
+
+
+def test_a_false_final_answer_is_a_failure(reqs):
+    wrong = _scripted(reqs[9], _plan(max_fuel=400), LLMResponse("It burns 359 fuel, which is above 400, so this is infeasible."))
+    assert not wrong["success"] and [k for k, _ in wrong["events"]] == ["misreport"]
+    leaked = _scripted(reqs[18], LLMResponse("Thought: there are only 3 stops. call: default_api:plan_route(stop_order=[5])"))
+    assert not leaked["success"] and [k for k, _ in leaked["events"]] == ["misreport"]
+    assert _scripted(reqs[18], LLMResponse("Stop 5 does not exist, there are only 3 stops."))["success"]
+
+
+def test_cached_gemini_runs_have_the_three_documented_failures(reqs):
+    """Replay of the committed answers: requests 10, 14 and 19 fail, for the reasons given in the docs and the report."""
+    from src.llm import run as R
+    from src.llm.keypool import ModelPool
+    pool = ModelPool(R.models_from_env(), None, mode="replay")
+    evs = {r["id"]: evaluate_run(r, run_request(r, pool, True)) for r in reqs}
+    assert {i for i, e in evs.items() if not e["success"]} == {10, 14, 19}
+    kinds = {i: {k for k, _ in evs[i]["events"]} for i in (10, 14, 19)}
+    assert kinds == {10: {"ignored_constraint", "misreport"}, 14: {"misreport"}, 19: {"misreport"}}

@@ -177,3 +177,27 @@ def test_viva_rejects_a_blocked_stop_with_exit_code_2():
     blocked = tuple(int(x) for x in np.argwhere(C.INSTANCE.grid == C.BLOCKED)[0])
     r = _run("--viva", "--stops", f"{blocked[0]},{blocked[1]};14,24")
     assert r.returncode == 2 and "blocked" in r.stdout
+
+
+def test_viva_start_override_moves_the_depot_and_bad_cells_are_rejected():
+    from types import SimpleNamespace
+    from src import config as C
+    from src.ui_backend import make_config, param_problems
+    from src.viva import params_from_args
+    base = dict(slip=None, stops=None, start=None, fragile_stop=None, capacity=None, no_fuel=False, no_one_way=False, no_fragile=False,
+                rival_depth=None, stay=None)
+    p = params_from_args(SimpleNamespace(**{**base, "start": "10,10"}))
+    assert make_config(p).start == (10, 10)
+    assert make_config(params_from_args(SimpleNamespace(**base))) == C.DEFAULT
+    assert param_problems(params_from_args(SimpleNamespace(**{**base, "start": "99,3"})))          # outside the grid
+    assert param_problems(params_from_args(SimpleNamespace(**{**base, "stops": "50,50"})))
+
+
+def test_partial_run_does_not_touch_the_full_run_log(tmp_path, monkeypatch):
+    import run_all
+    monkeypatch.setattr(run_all, "ROOT", tmp_path)
+    monkeypatch.setattr(run_all, "run_section", lambda *a: (0, 0.0, []))
+    (tmp_path / "report").mkdir()
+    (tmp_path / "report" / "run_log.txt").write_text("full run", encoding="utf-8")
+    assert run_all.main(["--only", "a_world"]) == 0
+    assert (tmp_path / "report" / "run_log.txt").read_text(encoding="utf-8") == "full run"

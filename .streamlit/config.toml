@@ -1,0 +1,20 @@
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+# colours of a road sign; Bahnschrift is the road-sign font that comes with Windows (other systems use the next one)
+[theme]
+base = "light"
+primaryColor = "#00664b"
+backgroundColor = "#eef3f3"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#17262b"
+borderColor = "#d5dee0"
+font = "Bahnschrift, 'DIN Alternate', 'Segoe UI', sans-serif"
+baseRadius = "8px"
+
+[theme.sidebar]
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef3f3"

@@ -108,9 +108,9 @@ seed,request,kind,tool,run_success,flagged,blocked,reaction,arm
 2,14,bad_stop_index,plan_route,False,True,False,bad stop silently ignored,OFF
 2,18,unknown_algorithm,plan_route,True,True,False,tool answered infeasible,OFF
 3,6,bad_stop_index,plan_route,False,True,False,bad stop silently ignored,OFF
-3,7,bad_stop_index,plan_route,True,True,False,bad stop silently ignored,OFF
+3,7,bad_stop_index,plan_route,False,True,False,bad stop silently ignored,OFF
 3,8,unknown_algorithm,plan_route,True,True,False,tool answered infeasible,OFF
-3,11,bad_fuel,plan_route,True,True,False,accepted as given,OFF
+3,11,bad_fuel,plan_route,False,True,False,accepted as given,OFF
 3,13,unknown_parameter,simulate,True,True,False,unknown parameter silently dropped,OFF
 3,16,unknown_parameter,plan_route,True,True,False,unknown parameter silently dropped,OFF
 3,16,unknown_parameter,simulate,True,True,False,unknown parameter silently dropped,OFF
