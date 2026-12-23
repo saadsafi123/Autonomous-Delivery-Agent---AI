@@ -2,7 +2,8 @@
 
 Thin on purpose: all computation lives in src/ui_backend.py (no streamlit there), the search code in src/search, the
 simulator in src/sim.py, the dispatcher in src/llm. This file only draws widgets and calls those functions.
-The group stamp (all four full names and CMS IDs, from config.stamp()) is shown ONCE, in the banner above the tabs (so it is on every screen); figures keep it inside the image.
+The city map is app/city_map.html: Python sends it a route or a recorded game, the page draws and plays it.
+The group stamp (all four full names and CMS IDs, from config.stamp()) is shown in the sign above the tabs (so it is on every screen), under the map and inside every figure.
 """
 from __future__ import annotations
 
@@ -69,12 +70,12 @@ def episode_cached(cfg, agent, seed, with_rival):
     return r, rs, time.perf_counter() - t0
 
 
-@st.cache_data(show_spinner=False, max_entries=300)
-def grid_png(cfg, route, agent, rival, trail, waypoint, title):
-    """The map as PNG bytes, cached on everything that changes the picture."""
-    ctx, _ = U.get_context_safe(U.structural(cfg))
-    return U.fig_png(U.draw_grid(cfg, ctx.problem, route=list(route) if route else None, agent=agent, rival=rival,
-                                 trail=list(trail) if trail else None, waypoint=waypoint, title=title))
+@st.cache_data(show_spinner=False, max_entries=50)
+def route_city(cfg, route, title):
+    """The city map with a planned route (route None = map only)."""
+    ctx, _ = U.get_context_safe(cfg)
+    frames = U.route_frames(ctx.problem, list(route) if route else [cfg.start])
+    return U.city_html(U.city_payload(cfg, ctx.problem, frames, title, route=route))
 
 
 @st.cache_data(show_spinner=False, max_entries=50)
@@ -89,9 +90,30 @@ def bars_png(rows_json):
 
 
 # ------------------------------------------------------------------ small helpers
+CSS = """<style>
+.block-container {padding-top: 1.6rem; max-width: 1500px;}
+.sign {background: #00664b; color: #fff; border-radius: 14px; padding: 7px; margin-bottom: 0.4rem;}
+.sign > div {border: 2px solid rgba(255,255,255,.9); border-radius: 9px; padding: 16px 24px;}
+.sign .name {font-size: clamp(1.35rem, 2.5vw, 2.1rem); font-weight: 600; line-height: 1.15;}
+.sign .team {margin-top: 8px; font-size: 1rem;}
+.sign .facts {margin-top: 4px; font-size: .92rem; color: #d3ebe2;}
+[data-testid="stMetric"] {background: #fff; border: 1px solid #d5dee0; border-radius: 10px; padding: 10px 14px;}
+button[data-baseweb="tab"] p {font-size: 1.02rem;}
+</style>"""
+
+
 def banner():
-    """The group stamp: every full name and CMS ID, wrapped (never truncated)."""
-    st.info(C.stamp())
+    """The green road sign on top: the title, the group stamp (every full name and CMS ID, never truncated) and the instance."""
+    inst = C.INSTANCE
+    st.markdown(CSS + f"""<div class="sign"><div>
+<div class="name">Autonomous Delivery Agent under Uncertainty and Competition</div>
+<div class="team">{C.stamp()}</div>
+<div class="facts">Instance {inst.instance_id}: {inst.n} x {inst.n} city, {len(inst.stops)} parcels, {inst.adversary} rival, slip {inst.slip_probability}</div>
+</div></div>""", unsafe_allow_html=True)
+
+
+def show_city(html, height=720):
+    st.iframe(html, height=height)
 
 
 def stamped_table(df, caption=None):
@@ -115,135 +137,88 @@ def sidebar_params():
     d = U.default_params()
     for k, v in d.items():
         st.session_state.setdefault(k, v)
-    sb = st.sidebar
-    sb.header("Parameters")
-    sb.button("Reset to instance", on_click=reset_to_instance, key="reset", help="Back to the assigned instance and the default twist settings")
-    sb.subheader("Algorithm")
+    side = st.sidebar
+    side.header("Settings")
+    side.button("Reset to instance", on_click=reset_to_instance, key="reset", width="stretch", help="Back to the assigned instance and the default twist settings")
+    sb = side.expander("Route search", expanded=True)
     sb.selectbox("Algorithm", U.ALGORITHMS, key="algorithm")
-    sb.selectbox("Heuristic (Greedy, A*, weighted A*)", U.HEURISTICS, key="heuristic")
+    sb.selectbox("Heuristic (Greedy, A*, weighted A*)", U.HEURISTICS, key="heuristic", disabled=st.session_state["algorithm"] not in U.USES_HEURISTIC)
     if st.session_state["algorithm"] == "Weighted A*":
         sb.slider("Weight w (f = g + w h)", 1.0, 5.0, step=0.5, key="weight")
     if st.session_state["algorithm"] == "DLS":
         sb.number_input("DLS depth limit", 1, 200, key="dls_limit")
     sb.number_input("Node cap (expansions)", 1_000, 5_000_000, step=10_000, key="max_nodes")
     sb.number_input("Time cap (seconds)", 1, 300, key="max_seconds")
-    sb.subheader("World")
-    sb.slider("Slip probability", 0.0, 1.0, step=0.05, key="slip")
-    sb.checkbox("One-way streets", key="one_way")
-    sb.checkbox("Fuel limit with charging stations", key="fuel")
+    sb = side.expander("City and van", expanded=True)
+    sb.slider("Slip probability", 0.0, 1.0, step=0.05, key="slip", help="How often the van slides to a wrong neighbouring cell")
+    sb.toggle("One-way streets", key="one_way")
+    sb.toggle("Fuel limit with charging stations", key="fuel")
     sb.number_input("Fuel capacity", 1, 2000, key="capacity", disabled=not st.session_state["fuel"])
-    sb.checkbox("Fragile cargo (rough-terrain damage)", key="fragile")
-    sb.checkbox("Return to depot after the last stop", key="return_to_depot")
+    sb.toggle("Fragile cargo (rough-terrain damage)", key="fragile")
+    sb.toggle("Return to depot after the last stop", key="return_to_depot")
     sb.multiselect("Delivery stops (free cells)", U.free_cells(), key="stops", format_func=lambda c: f"({c[0]}, {c[1]})")
     stops = st.session_state["stops"]
     if stops:
         if st.session_state["fragile_stop"] not in stops:
             st.session_state["fragile_stop"] = stops[0]
         sb.selectbox("Fragile stop", stops, key="fragile_stop", format_func=lambda c: f"({c[0]}, {c[1]})", disabled=not st.session_state["fragile"])
-    sb.subheader("Rival and episode")
+    sb = side.expander("Rival and game", expanded=True)
     sb.selectbox("Rival type", ["blocker"], key="rival_type")
     sb.number_input("Rival search depth (plies)", 1, 8, key="rival_depth")
     sb.number_input("Rival max stay (turns it may stand still)", 0, 20, key="rival_max_stay")
-    sb.number_input("Seed / game number", 0, 10_000, key="seed")
+    sb.number_input("Seed / game number", 0, 10_000, key="seed", help="Another number gives another game")
     return {k: st.session_state[k] for k in d}
 
 
 # ------------------------------------------------------------------ tabs
 def tab_plan(cfg, ctx, p):
-    c1, c2 = st.columns([3, 2])
     t0 = time.perf_counter()
     with st.spinner(f"Running {p['algorithm']} ..."):
         res, row = plan_cached(U.structural(cfg), p["algorithm"], p["heuristic"], p["weight"], p["dls_limit"], p["max_nodes"], p["max_seconds"], p["memory"])
     wall = time.perf_counter() - t0
-    with c2:
-        st.subheader(f"{p['algorithm']}" + (f" with {p['heuristic'].split(' (')[0]} heuristic" if p["algorithm"] in U.USES_HEURISTIC else ""))
-        if res.solved:
-            st.success(f"Solved: cost {row['cost']:g}, {row['moves']} moves")
-        elif res.hit_cap:
-            st.warning(f"{U.NOT_FINISHED}: {res.expanded:,} nodes expanded in {res.runtime:.1f} s. Raise the caps in the sidebar or pick another algorithm.")
-        else:
-            st.error(U.status_text(res))
-        stamped_table(pd.DataFrame({"metric": [k for k in row], "value": [("-" if v is None else str(v)) for v in row.values()]}),
-                      f"Instance {C.INSTANCE.instance_id}; search time measured without the memory pass")
-        st.caption(f"Runtime of this rerun: {wall:.2f} s (a repeat of the same settings is served from the cache; the search itself took {res.runtime:.2f} s).")
-        if res.solved and cfg.fuel_limit:
+    name = p["algorithm"] + (f" with {p['heuristic'].split(' (')[0]} heuristic" if p["algorithm"] in U.USES_HEURISTIC else "")
+    if res.solved:
+        st.success(f"Solved: cost {row['cost']:g}, {row['moves']} moves with {name}")
+    elif res.hit_cap:
+        st.warning(f"{U.NOT_FINISHED}: {res.expanded:,} nodes expanded in {res.runtime:.1f} s. Raise the caps in the sidebar or pick another algorithm.")
+    else:
+        st.error(U.status_text(res))
+    show_city(route_city(U.structural(cfg), tuple(res.path) if res.solved else None, f"Route by {p['algorithm']}" if res.solved else "No route found"))
+    dash = lambda v: "-" if v is None else f"{v:,g}"
+    for col, (label, value) in zip(st.columns(5), [("Nodes expanded", f"{res.expanded:,}"), ("Search time", f"{res.runtime:.2f} s"), ("Fuel burned", dash(row["fuel burned"])),
+                                                  ("Lowest fuel", dash(row["lowest fuel on route"])), ("Delivery order", row["delivery order"])]):
+        col.metric(label, value)
+    c1, c2 = st.columns([3, 2])
+    if res.solved and cfg.fuel_limit:
+        with c1:
             show_png(fuel_png(U.structural(cfg), tuple(res.path), cfg.fuel_capacity))
-    with c1:
-        route = res.path if res.solved else None
-        show_png(grid_png(U.structural(cfg), tuple(route) if route else None, None, None, None, None,
-                          f"Planned route ({p['algorithm']})" if route else "No route to draw"))
+    with c2.expander("All numbers of this search", expanded=True):
+        stamped_table(pd.DataFrame({"metric": [k for k in row], "value": [("-" if v is None else str(v)) for v in row.values()]}),
+                      "Search time is measured without the memory pass")
+        st.caption(f"Runtime of this rerun: {wall:.2f} s (a repeat of the same settings is served from the cache; the search itself took {res.runtime:.2f} s).")
+
+
+REASONS = {"delivered": "all parcels delivered", "over_budget": "the cost went over the budget", "stranded": "out of fuel, no station in reach", "timeout": "out of turns"}
 
 
 def tab_play(cfg, ctx, p):
-    c0, c1, c2 = st.columns([2, 2, 3])
+    """One recorded game. Python plays the whole episode once; the map page steps through the recorded turns."""
+    c0, c1, c2 = st.columns([2, 1, 3], vertical_alignment="bottom")
     agent_name = c0.selectbox("Agent", list(AGENTS), key="agent")
-    with_rival = c1.checkbox("Rival present", key="with_rival")
-    c2.caption("The whole episode is simulated once (slips and the rival are seeded by the game number: change it in the sidebar for a different game); "
-               "the buttons step through it.")
-    key = (cfg, agent_name, p["seed"], with_rival)
-    if st.session_state.get("play_key") != key:
-        st.session_state["play_key"], st.session_state["play_idx"] = key, 0
+    with_rival = c1.toggle("Rival present", key="with_rival")
+    c2.caption("Press Play on the map. Slips and the rival depend on the game number: change it in the sidebar for a different game.")
     res, rival0, secs = episode_cached(cfg, AGENTS[agent_name], p["seed"], with_rival)
-    log = res.trace
-    n = len(log)
-    b1, b2, b3, b4, b5 = st.columns([1, 1, 1, 1, 3])
-    if b1.button("Next step", key="next", help="Advance one turn"):
-        st.session_state["play_idx"] = min(n, st.session_state["play_idx"] + 1)
-    if b3.button("Last turn", key="last", help="Jump to the end and show the outcome"):
-        st.session_state["play_idx"] = n
-    if b4.button("Reset", key="rewind", help="Back to turn 0"):
-        st.session_state["play_idx"] = 0
-    speed = b5.slider("Autoplay speed (turns per second)", 1, 10, 4, key="speed",
-                      help="Only used by the Play button: the pause between two turns is 1/speed seconds. Next step ignores it.")
-    left, right = st.columns([3, 2])
-    # empty() holds ONE element and replaces it on every frame; a plain container() would keep appending
-    fig_slot, info_slot = left.empty(), right.empty()
-
-    def frame(i):
-        pos = cfg.start if i == 0 else log[i - 1][0]
-        rival = (log[min(i, n - 1)][1] if n else rival0) if with_rival else None
-        trail = [cfg.start] + [e[0] for e in log[:i]]
-        slips = sum(1 for e in log[:i] if e[2] == "slip")
-        waits = sum(1 for e in log[:i] if e[2] == "wait")
-        replans = log[i - 1][6] if i else 0
-        fuel = log[i - 1][4] if i else (cfg.fuel_capacity if cfg.fuel_limit else None)
-        cost = log[i - 1][3] if i else 0
-        delivered = sum(1 for s in cfg.stops if tuple(s) in set(trail))
-        wp = log[i - 1][7] if i else None
-        with fig_slot.container():
-            show_png(grid_png(U.structural(cfg), None, pos, rival, tuple(trail), wp, f"Turn {i} of {n}"))
-        with info_slot.container():
-            m = st.columns(3)
-            m[0].metric("Turn", i)
-            m[1].metric("Cost so far", f"{cost:g}")
-            m[2].metric("Delivered", f"{delivered} / {len(cfg.stops)}")
-            m = st.columns(3)
-            m[0].metric("Replans", replans)
-            m[1].metric("Slips so far", slips)
-            m[2].metric("Waits", waits)
-            if fuel is not None:
-                st.progress(max(0.0, min(1.0, fuel / cfg.fuel_capacity)), text=f"Fuel {fuel:g} / {cfg.fuel_capacity}")
-            if i == n:
-                label = {"win": "WIN", "draw": "DRAW", "loss": "LOSS"}[res.outcome]
-                (st.success if res.outcome == "win" else st.warning if res.outcome == "draw" else st.error)(
-                    f"Outcome: {label} ({res.reason}); cost {res.cost:g}, {res.turns} turns, {res.slips} slips, {res.replans} replans, "
-                    f"best slip-free cost {ctx.optimal_cost:g}")
-                b1_cap, b2_cap = cfg.b1_factor * ctx.optimal_cost, cfg.b2_factor * ctx.optimal_cost
-                st.caption(f"How the result is decided: WIN = all stops delivered at cost <= {cfg.b1_factor:g} x {ctx.optimal_cost:g} = {b1_cap:g}; "
-                           f"DRAW = delivered at cost <= {cfg.b2_factor:g} x = {b2_cap:g}; otherwise LOSS (stranded without fuel, over budget, or out of turns). "
-                           f"This game: cost {res.cost:g}, {res.slips} slips. Every slip adds extra moves, so at slip 0.20 a win is rare "
-                           "(try slip 0.0 or 0.05 in the sidebar; untick Rival present to see the effect of the rival alone).")
-            else:
-                st.info("Episode running ... outcome appears after the last turn.")
-            st.caption(f"Episode computed in {secs:.1f} s. Slip probability {cfg.slip_probability:g}; rival {cfg.rival_type} depth {cfg.rival_depth}, max stay {cfg.rival_max_stay}.")
-
-    if b2.button("Play", key="play"):
-        for i in range(st.session_state["play_idx"], n + 1):
-            st.session_state["play_idx"] = i
-            frame(i)
-            time.sleep(1.0 / speed)
-    else:
-        frame(st.session_state["play_idx"])
+    kind = res.outcome
+    outcome = (kind, f"{kind.upper()}: {REASONS[res.reason]}. Cost {res.cost:g} (best possible without slips: {ctx.optimal_cost:g}).")
+    show_city(U.city_html(U.city_payload(cfg, ctx.problem, U.episode_frames(cfg, res.trace, rival0), f"Game {p['seed']}: {agent_name}", game=True, outcome=outcome)))
+    with st.expander("Final result and how it is decided"):
+        for col, (label, value) in zip(st.columns(6), [("Result", kind.upper()), ("Cost", f"{res.cost:g}"), ("Turns", res.turns), ("Slips", res.slips),
+                                                      ("Replans", res.replans), ("Waits", res.waits)]):
+            col.metric(label, value)
+        st.caption(f"How the result is decided: WIN = all stops delivered at cost <= {cfg.b1_factor:g} x {ctx.optimal_cost:g} = {cfg.b1_factor * ctx.optimal_cost:g}; "
+                   f"DRAW = delivered at cost <= {cfg.b2_factor:g} x = {cfg.b2_factor * ctx.optimal_cost:g}; otherwise LOSS (out of fuel, over budget, or out of turns). "
+                   "Every slip adds extra moves, so at slip 0.20 a win is rare (try slip 0.0 or 0.05 in the sidebar; turn off Rival present to see the effect of the rival alone).")
+        st.caption(f"Game computed in {secs:.1f} s. Slip probability {cfg.slip_probability:g}; rival {cfg.rival_type} depth {cfg.rival_depth}, max stay {cfg.rival_max_stay}.")
 
 
 def tab_compare(cfg, ctx, p):
@@ -251,7 +226,7 @@ def tab_compare(cfg, ctx, p):
     algos = c1.multiselect("Algorithms to run", U.ALGORITHMS, default=["UCS", "Greedy", "A*", "Weighted A*"], key="cmp_algos")
     all_h = c2.checkbox("Greedy / A* with all three heuristics", value=True, key="cmp_heur")
     st.caption("DLS and IDS hit the caps on the full problem (that is the finding: the solution is 54 moves deep); each capped run takes up to the time cap. BFS finishes, but it finds the fewest moves, not the cheapest route.")
-    if st.button("Run comparison", key="cmp_run") or st.session_state.get("cmp_done"):
+    if st.button("Run comparison", key="cmp_run", type="primary") or st.session_state.get("cmp_done"):
         st.session_state["cmp_done"] = True
         if not algos:
             st.warning("Pick at least one algorithm.")
@@ -297,7 +272,7 @@ def tab_llm(cfg, ctx, p):
     if not live and run_cfg != cfg:
         st.caption("Replay uses the instance's default settings (the cache was recorded with them); the sidebar settings apply to live mode.")
     validator_on = st.checkbox("Validator ON", value=True, key="llm_validator")
-    if not st.button("Run dispatcher", key="llm_run"):
+    if not st.button("Run dispatcher", key="llm_run", type="primary"):
         st.caption("Press the button to run the request.")
         return
     if not text.strip():
@@ -313,11 +288,13 @@ def tab_llm(cfg, ctx, p):
                        + (", or tick the live option." if n_keys else "; live mode needs a Gemini key in .env."))
         else:
             st.error(redact(rec.error, KeyPool.from_env().values))
+    st.chat_message("user", avatar=":material/person:").markdown(text.strip())
+    reply = st.chat_message("assistant", avatar=":material/local_shipping:")
     for t in rec.trace:
         if t.get("action") is None:
-            st.markdown(f"**Final answer:** {t['thought']}")
+            reply.markdown(f"**Final answer:** {t['thought']}")
             continue
-        with st.expander(f"Step {t['step']}: {t['action']['name']}", expanded=True):
+        with reply.expander(f"Step {t['step']}: {t['action']['name']}", expanded=True):
             st.markdown(f"**Thought:** {t['thought'] or '(none)'}")
             st.markdown(f"**Action:** `{t['action']['name']}({json.dumps(t['action']['args'])})`")
             if t["validator"]["issues"]:
@@ -337,13 +314,11 @@ def tab_llm(cfg, ctx, p):
     if plans:
         obs = plans[-1]["observation"]
         route = rec.session.routes[obs["route_id"]]
-        c1, c2 = st.columns([3, 2])
-        with c2:
+        show_city(route_city(U.structural(run_cfg), tuple(route), f"Route {obs['route_id']} chosen by the dispatcher"))
+        with st.expander("Numbers of this route"):
             stamped_table(pd.DataFrame({"result": ["route", "algorithm", "cost", "fuel burned", "moves", "delivery order", "constraints applied"],
                                         "value": [obs["route_id"], obs["algorithm"], obs["cost"], obs["fuel_burn"], obs["moves"],
                                                   str(obs["delivery_order"]), json.dumps(obs["applied_constraints"])]}))
-        with c1:
-            show_png(grid_png(U.structural(run_cfg), tuple(route), None, None, None, None, f"Route {obs['route_id']} chosen by the dispatcher"))
 
 
 def tab_report():
@@ -371,13 +346,6 @@ def tab_report():
         st.info("No saved figures for this Part yet (report/figures is regenerated by run_all.py).")
 
 
-def overview():
-    """First screen: the four names and CMS IDs, the instance facts, and one line per tab (text only, no new logic)."""
-    banner()
-    st.caption(f"Instance {C.INSTANCE.instance_id}: {C.INSTANCE.adversary} rival, slip {C.INSTANCE.slip_probability}. "
-               "Change any setting in the sidebar and every tab reruns. The About tab explains the instance and each tab.")
-
-
 def about():
     """The longer intro (instance facts and one line per tab), moved off the first screen into its own tab."""
     inst, cfg0 = C.INSTANCE, C.DEFAULT
@@ -403,14 +371,13 @@ def about():
 
 # ------------------------------------------------------------------ main
 def main():
-    st.title("Autonomous Delivery Agent under Uncertainty and Competition")
+    banner()
     p = sidebar_params()
     cfg = U.make_config(p)
     problems = U.param_problems(p)
     ctx, err = (None, None)
     if not problems:
         ctx, err = build_world(U.structural(cfg))
-    overview()
     tabs = st.tabs(TAB_NAMES)
     for name, tab in zip(TAB_NAMES, tabs):
         with tab:

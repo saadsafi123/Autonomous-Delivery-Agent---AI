@@ -364,7 +364,7 @@ def crop_screenshot() -> Path:
     src = ROOT / "report" / "screenshots" / "ui_plan.png"
     dst = OUT_DIR / "ui_plan_cropped.png"
     im = Image.open(src)
-    im.crop((370, 340, 1430, 1215)).save(dst)
+    im.crop((372, 304, 1418, 1146)).save(dst)
     return dst
 
 
@@ -704,10 +704,10 @@ def build() -> Report:
 
     # ================= VII. UI and reproducibility =================
     R.h1("UI and Reproducibility")
-    R.p("The Streamlit interface (<c>streamlit run app/streamlit_app.py</c>) has six tabs: Route planning, Play vs rival (one seeded episode, stepped or autoplayed, with the outcome rules shown), Algorithm comparison, LLM dispatcher (cached replay), Saved results (tables and figures grouped by Part A to E) and About (the instance facts and a line per tab), under the names banner. "
+    R.p("The Streamlit interface (<c>streamlit run app/streamlit_app.py</c>) has six tabs: Route planning, Play vs rival (one seeded episode played on an animated city map, with the outcome rules shown), Algorithm comparison, LLM dispatcher (cached replay), Saved results (tables and figures grouped by Part A to E) and About (the instance facts and a line per tab), under the names banner. "
         "Sliders and checkboxes for slip, stops, twist flags, fuel capacity, rival depth and patience feed one configuration object; changes to slip or rival reuse the cached plan. "
         "The group stamp is shown on every screen, and infeasible settings produce a message instead of a route (Fig. " + str(R.fn + 1) + ").")
-    R.figure(crop_screenshot(), "Screenshot of the Route planning tab: A* route, metrics and fuel profile on the assigned instance")
+    R.figure(crop_screenshot(), "Screenshot of the Route planning tab: the city map with the A* route, and the search metrics, on the assigned instance")
     viva_range = grab((ROOT / "README.md").read_text(encoding="utf-8"), r"measured (\d+ to \d+ s)")
     R.p(f"<b>One command.</b> <c>python run_all.py</c> regenerates every table and figure from the CMS IDs in {len(sec)} sections, each in its own process, with a timing log "
         f"(full run on the development machine: {total_min:.0f} min; slowest sections {', '.join(k for k, _ in sorted(sec.items(), key=lambda kv: -kv[1])[:3])}). "

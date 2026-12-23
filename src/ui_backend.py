@@ -7,10 +7,12 @@
   fuel_profile(...)        fuel (and delivered mask) after every move of a route
   draw_grid(...)           the 34x34 map: terrain, blocked, one-way arrows, stations, depot, stops, route, agent, rival
   draw_fuel(...)           fuel-over-route chart
+  city_html(...)           the animated city map (app/city_map.html) filled with a route or a recorded game
 Every figure carries the group stamp (C.stamp()).
 """
 from __future__ import annotations
 
+import json
 import time
 
 import matplotlib
@@ -217,6 +219,56 @@ def metrics_row(problem, res, algorithm, heuristic=None, with_route=True):
             "delivery order": " > ".join(map(str, f["delivery_order"])) if f else "-"}
 
 
+# ------------------------------------------------------------------ the animated city map
+CITY_TEMPLATE = C.ROOT / "app" / "city_map.html"
+CITY_MARK = "/*CITY_DATA*/null/*END*/"
+
+
+def route_frames(problem, path):
+    """A planned route as playback frames: position, cost so far and fuel after every move (costs come from the search problem itself)."""
+    state, cost = problem.initial_state(), 0
+    frames = [{"p": state[0], "rival": None, "ev": "", "cost": 0, "fuel": state[2]}]
+    for cell in path[1:]:
+        for nxt, step in problem.successors(state):
+            if nxt[0] == tuple(cell):
+                state, cost = nxt, cost + step
+                break
+        else:
+            raise ValueError(f"route step to {tuple(cell)} is not a legal move")
+        frames.append({"p": state[0], "rival": None, "ev": "move", "cost": cost, "fuel": state[2]})
+    return frames
+
+
+def episode_frames(cfg, log, rival0):
+    """A recorded game (EpisodeResult.trace) as playback frames. The trace stores the rival BEFORE its reply to a move,
+    so the rival after turn i is the one stored with move i + 1."""
+    n = len(log)
+    frames = [{"p": cfg.start, "rival": log[0][1] if n else rival0, "ev": "", "cost": 0, "fuel": cfg.fuel_capacity if cfg.fuel_limit else None,
+               "replans": 0, "wp": log[0][7] if n else None}]
+    for i, (pos, _, outcome, cost, fuel, aim, replans, wp) in enumerate(log, start=1):
+        frames.append({"p": pos, "rival": log[min(i, n - 1)][1], "ev": outcome, "cost": cost, "fuel": fuel, "replans": replans, "wp": wp,
+                       "aim": aim if outcome == "slip" else None})
+    return frames
+
+
+def city_payload(cfg, problem, frames, title, route=None, game=False, outcome=None):
+    """Everything app/city_map.html needs. outcome = (kind, sentence) shown on the last turn of a game."""
+    ow, fuel = problem.stack.get("one_way_streets"), problem.stack.get(FUEL_NAME)
+    streets = [] if ow is None else sorted((b, a) for a, b in ow.forbidden if (b, a) not in ow.forbidden)      # open only from b to a
+    names = ["road", "grass", "mud", "ford"]
+    return {"grid": C.INSTANCE.grid.tolist(), "names": names, "costs": [C.INSTANCE.terrain_cost[k] for k in names],
+            "start": cfg.start, "stops": [{"p": s, "fragile": cfg.fragile_enabled and tuple(s) == tuple(cfg.fragile_stop)} for s in cfg.stops],
+            "stations": [] if fuel is None else sorted(c for c in fuel.stations if c != tuple(cfg.start)),
+            "one_way": streets, "capacity": cfg.fuel_capacity, "route": route, "frames": frames, "title": title, "game": game, "follow": game,
+            "outcome": outcome and {"kind": outcome[0], "text": outcome[1]}, "stamp": C.stamp()}
+
+
+def city_html(payload):
+    """The page with the payload inside. '<' is escaped so that no text in the data can end the script tag."""
+    text = json.dumps(payload, default=int, separators=(",", ":")).replace("<", "\\u003c")
+    return CITY_TEMPLATE.read_text(encoding="utf-8").replace(CITY_MARK, text)
+
+
 # ------------------------------------------------------------------ drawing
 def _cmap():
     return ListedColormap([BLOCKED_COLOUR] + [TERRAIN_COLOURS[i] for i in range(4)])
@@ -284,7 +336,9 @@ def draw_fuel(problem, path, capacity, title="Fuel along the route"):
     prof = fuel_profile(problem, path)
     fuels = [s[2] for s in prof]
     fig, ax = plt.subplots(figsize=(8, 3))
-    ax.plot(range(len(fuels)), fuels, color="#1f4e9c", lw=1.8)
+    ax.fill_between(range(len(fuels)), fuels, color="#00664b", alpha=0.12)
+    ax.plot(range(len(fuels)), fuels, color="#00664b", lw=2)
+    ax.spines[["top", "right"]].set_visible(False)
     delivered = [i for i in range(1, len(prof)) if prof[i][1] != prof[i - 1][1]]
     ax.scatter(delivered, [fuels[i] for i in delivered], marker="*", s=140, c="#8e44ad", edgecolors="black", zorder=5, label="delivery")
     refuel = [i for i in range(1, len(prof)) if fuels[i] > fuels[i - 1]]
@@ -305,10 +359,11 @@ def draw_bars(rows, title="Nodes expanded per algorithm (log scale)"):
     names = [r["algorithm"] for r in rows][::-1]
     rows_r = rows[::-1]
     vals = [max(1, r["nodes expanded"]) for r in rows_r]
-    cols = ["#2a9d8f" if r["status"] == "solved" else "#e76f51" for r in rows_r]
+    cols = ["#00664b" if r["status"] == "solved" else "#c8352b" for r in rows_r]
     fig, ax = plt.subplots(figsize=(8, max(2.6, 0.45 * len(rows) + 1.4)))
     ax.barh(names, vals, color=cols)
     ax.set_xscale("log")
+    ax.spines[["top", "right"]].set_visible(False)
     ax.set_xlabel("nodes expanded (log scale)")
     ax.tick_params(axis="y", labelsize=8)
     for y, (v, r) in enumerate(zip(vals, rows_r)):             # the value at the end of each bar

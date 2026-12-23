@@ -55,6 +55,7 @@ src/heuristics.py    own heuristic + 2 baselines + admissibility proof checks + 
 src/sim.py           stochastic simulator (slip, replan trigger counting)
 src/game/            reduced rival game, minimax.py, alphabeta.py, evaluation.py, game_experiments.py (Part C tables/figures), paired.py, diagnose.py
 src/llm/             tools.py, agent.py, validator.py, keypool.py (Gemini), requests_20.json, traces/
+app/city_map.html    animated city map page used by the UI
 app/streamlit_app.py UI (first screen: names, instance facts, tab guide; tabs named by Part)
 src/results_index.py readable titles of every saved table/figure, grouped by Part A-E (used by the UI 'Saved results' tab)
 experiments/         scenarios, ablation, CI stats, failure analysis
@@ -87,6 +88,9 @@ Keep CLAUDE.md up to date as we go. At the end of every step, update the Status 
 Last updated: after the full review against the PDF ("Review: ..." commit). Everything below was written Part by Part; tag `pre-cleanup` = the old file layout.
 
 Review (latest, wins over older lines below)
+- UI redesign: app/city_map.html (plain HTML + canvas, no library) draws the city (road, grass, mud, ford, buildings, van, rival) and plays routes and games client-side; it computes nothing.
+  Data comes from ui_backend.route_frames / episode_frames / city_payload / city_html. Theme in .streamlit/config.toml. The stamp is in the green sign above the tabs and under the map.
+  The old Next step / Last turn / autoplay loop in the app is gone; draw_grid (matplotlib) is still used by `--viva`.
 - All 278 tests pass (slow ones included), viva rerun with a new start took 91 s.
 - New: docs/START_HERE.md (simple overview, read first), .streamlit/config.toml, tests for the scoring, `--viva --start` and partial run logs. report/figures is committed now.
 - Report renamed: report/report/AI_OEL_report.{docx,pdf} (9 pages). `run_all.py --only ...` writes report/run_log_partial.txt, never the full-run log that the report reads.

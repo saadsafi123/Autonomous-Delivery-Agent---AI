@@ -33,8 +33,8 @@ Open a terminal in the project folder and run `.venv\Scripts\activate` first.
 | Rebuild the report | `python report/build_report.py` |
 
 In the app:
-1. **Route planning:** choose an algorithm on the left and see the route, its cost and the fuel graph.
-2. **Play vs rival:** press *Play* or *Next step* to watch one game with slips and the rival. *Last turn* jumps to the result. Set slip to 0 to see the van finish.
+1. **Route planning:** choose an algorithm on the left and see the route, its cost and the fuel graph. Press *Play* to watch the van drive it.
+2. **Play vs rival:** press *Play* to watch the van drive one game with slips and the rival. *+1* moves one turn, *End* jumps to the result, *Whole city* / *Follow van* change the view. Set slip to 0 to see the van finish.
 3. **Algorithm comparison:** press *Run comparison* for a table of all the chosen algorithms.
 4. **LLM dispatcher:** pick one of the 20 requests and press *Run dispatcher*. It replays saved answers, so it needs no internet.
 5. **Saved results:** every table and figure used in the report.
