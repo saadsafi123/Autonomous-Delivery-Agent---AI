@@ -6,7 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from src.project import city, parcels  # noqa: E402
+from src.project import api, city, parcels  # noqa: E402
 from src.project.fleet import day_sim as S  # noqa: E402
 from src.project.fleet.baseline import round_robin  # noqa: E402
 from src.project.fleet.compare import t_ci  # noqa: E402
@@ -138,3 +138,29 @@ def test_the_audit_notices_manipulated_days(full_day):
     assert broken(lambda r: r.events.append((11 * r.slot, "V0 delivers parcel 0 (standard) on time")))   # a broken van delivers
     assert broken(lambda r: r.delivered.pop(pid))                                                        # a delivery is missing
     assert broken(lambda r: r.delivered.__setitem__(pid, 10 ** 6))                                       # a late parcel counted as on time
+
+
+def test_tape_is_the_same_day_as_the_trace():
+    """The recording behind the animated map: same moves, no gap or overlap in time, every delivery at the right place, rival on streets."""
+    r = S.run_day(0, S.C2, trace=True)
+    ct, tape = api.city(), r.tape
+    assert [(round(e, 1), v, c, f, o) for _, e, v, c, f, o, *_ in tape.steps] == [x[:5] for x in r.trace]
+    for v in range(3):
+        mine = [x for x in tape.steps if x[2] == v]
+        assert all(a[1] <= b[0] + 1e-9 for a, b in zip(mine, mine[1:]))
+        assert mine[-1][6] <= r.route_cost and all(a[6] <= b[6] for a, b in zip(mine, mine[1:]))
+        times = [t for t, w, *_ in tape.phases if w == v]
+        assert times == sorted(times)
+        for t, w, cells in tape.plans:                                                  # a plan starts where the van is and follows the streets
+            if w == v:
+                assert all(b in ct.out[a] for a, b in zip(cells, cells[1:]))
+    assert sum(x[7] for x in tape.steps) == r.interceptions and sum(x[5] == "slip" for x in tape.steps) > 0
+    broke = next(t for t, e in r.events if "breaks down" in e)
+    assert [p for t, v, p, _ in tape.phases if v == 0 and t >= broke] == ["down"]
+    pos = r.rival_start
+    for _, what in tape.rival:                                                          # one cell per move, two moves per turn after the swarm
+        for c in (what if isinstance(what, tuple) else ()):
+            assert c == pos or c in ct.out[pos]
+            pos = c
+    assert max(len(w) for _, w in tape.rival if isinstance(w, tuple)) == 2
+    assert S.run_day(0, S.C2).tape is None                                              # nothing is recorded unless asked for

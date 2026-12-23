@@ -209,6 +209,7 @@ class Rival(BlockerRival):
     def __init__(self, ctx, cfg, pos):
         super().__init__(ctx, cfg)
         self.pos, self.stay, self.left = tuple(pos), 0, HUNT
+        self.steps = []                                     # the cells of its last reply (for the animated map)
 
     @property
     def active(self):
@@ -219,14 +220,16 @@ class Rival(BlockerRival):
         self.ctx = van.ctx
         if max(abs(self.pos[0] - van.pos[0]), abs(self.pos[1] - van.pos[1])) <= self.cfg.window_size // 2:
             self.left -= 1                                  # one reply of the hunt budget is used up near the van
+        self.steps = []
         for _ in range(moves):
             van.rival_step(self.choose(van, wp))
+            self.steps.append(van.rival)
         self.pos, self.stay = van.rival, van.rival_stay
 
 
 def play_drive(cfg, a, b, rival_start, rng, use_game=True, model=api.PLAIN, slip=None, max_turns=600, canister=CANISTER, log=None):
     """One game: drive a -> b. Returns the van and the driver after arrival (or after max_turns).
-    log: a list that receives (van cell, rival cell, what happened, cost, fuel) per turn (for the dashboard)."""
+    log: a list that receives (van cell, rival cell, ok | slip | wait, cost, fuel, intercepted?, replans, next waypoint) per turn (for the dashboard)."""
     ctx = drive_context(model, cfg_key(cfg), canister)
     van = Van(ctx, rng, cfg.slip_probability if slip is None else slip, cfg, pos=a)
     van.target = tuple(b)
@@ -252,7 +255,7 @@ def play_drive(cfg, a, b, rival_start, rng, use_game=True, model=api.PLAIN, slip
         if rival and van.pos != van.target:
             rival.reply(van, driver.wps[0] if driver.wps else van.target)
         if log is not None:
-            log.append((van.pos, rival.pos if rival else None, "intercepted" if now else out, van.cost, van.fuel))
+            log.append((van.pos, rival.pos if rival else None, out, van.cost, van.fuel, now, driver.replans, driver.wps[0] if driver.wps else van.target))
     van.interceptions = hits
     return van, driver
 

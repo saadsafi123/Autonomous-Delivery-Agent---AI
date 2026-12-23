@@ -79,6 +79,16 @@ class VanState:
 
 
 @dataclass
+class Tape:
+    """The recording for the animated map of the dashboard (kept only with trace=True). Nothing here is used by the simulation itself."""
+    steps: list = field(default_factory=list)       # (start, end, vid, cell, fuel, ok | slip | wait, route cost of the van so far, intercepted?, delayed?)
+    phases: list = field(default_factory=list)      # (clock, vid, depot | queue | loading | driving | door | help | down, parcels on board)
+    plans: list = field(default_factory=list)       # (clock, vid, planned cells to the next customer), whenever the plan changes
+    rival: list = field(default_factory=list)       # (clock, cells it moves through | "rest" | "hunt")
+    seen: dict = field(default_factory=dict)        # vid -> last plan written down
+
+
+@dataclass
 class DayResult:
     setup: Setup
     day: int
@@ -96,6 +106,8 @@ class DayResult:
     schedules: list                 # (clock, method, status, {pid: (vid, slot)})
     delay_time: float               # clock time lost to delays, all vans
     trace: list                     # (clock after the move, vid, cell, fuel, ok | slip | wait, rival cell) if asked for
+    tape: Tape | None = None        # the same day in more detail, for the animated map
+    rival_start: tuple | None = None
 
     def on_time(self, pid) -> bool:
         p = next(q for q in self.parcels if q.pid == pid)
@@ -133,6 +145,7 @@ class DaySim:
         self.cond = risk_costs.day_conditions(day, pcfg.horizon_slots, pcfg.seed_tag)
         self.closed, self.rival_moves = frozenset(), 1
         self.events, self.schedules, self.trace, self.keep_trace = [], [], [], trace
+        self.tape = Tape() if trace else None
         self.delivered, self.by_van, self.late, self.unservable = {}, {}, [], []
         self.reschedules, self.now = 0, 0.0
         self.bays = [0.0] * pcfg.charging_bays
@@ -147,6 +160,7 @@ class DaySim:
         if setup.rival:
             cells = sorted(api.city(pcfg.oel).cells - api.city(pcfg.oel).stations)
             self.rival = Rival(ctx, self.cfg, cells[int(C.derived_rng(f"{tag}:rival").integers(len(cells)))])
+        self.rival_start = self.rival.pos if self.rival else None
         self.prey, self.rival_slot = None, -1
         self.todo = sorted(pcfg.disruptions, key=lambda d: d.slot) if setup.disruptions else []
         self._assign_morning()
@@ -157,6 +171,19 @@ class DaySim:
 
     def log(self, clock, text):
         self.events.append((float(clock), text))
+
+    def film(self, vs: VanState, phase, clock=None):
+        """Write down what a van does from `clock` on (animated map only)."""
+        if self.tape:
+            self.tape.phases.append((vs.van.clock if clock is None else clock, vs.vid, phase, tuple(vs.on_board)))
+
+    def film_plan(self, vs: VanState):
+        """Write down the van's planned cells if they are not just the rest of the plan we already have."""
+        if self.tape:
+            cells, old = tuple(vs.driver.cells), self.tape.seen.get(vs.vid, ())
+            if cells and old[-len(cells):] != cells:
+                self.tape.seen[vs.vid] = cells
+                self.tape.plans.append((vs.van.clock, vs.vid, cells))
 
     def closed_for(self, vs: VanState) -> frozenset:
         """Closed cells as this van sees them: a van already on the road when it closes may drive off it first (some cells of the
@@ -253,6 +280,9 @@ class DaySim:
             if vs.state != "down":
                 self.log(self.now, f"slot {d.slot}: V{vs.vid} breaks down" + (f" with parcels {vs.on_board} on board (towed to the depot)" if vs.on_board else ""))
                 vs.state, vs.on_board, vs.trips = "down", [], []
+                if self.tape:                                                   # it may have been loading: forget what it would have done later
+                    self.tape.phases = [x for x in self.tape.phases if x[1] != vs.vid or x[0] <= self.now]
+                    self.film(vs, "down", self.now)
                 if self.prey is vs:
                     self.prey = None
         elif d.kind == "rival_swarm":
@@ -279,10 +309,13 @@ class DaySim:
         else:
             k = min(range(len(self.bays)), key=lambda i: self.bays[i])        # queue for the depot bay
             begin = max(vs.van.clock, self.bays[k])
+            self.film(vs, "queue")
+            self.film(vs, "loading", begin)
             self.bays[k] = vs.van.clock = begin + LOAD_SLOTS * self.slot
         vs.van.fuel = vs.van.ctx.capacity
         vs.state = "driving"
         vs.leaving = True
+        self.film(vs, "driving")
         self._head_for_next(vs)
         return True
 
@@ -290,23 +323,27 @@ class DaySim:
         vs.van.target = self.by_pid[vs.on_board[0]].dest if vs.on_board else self.pcfg.depot
         vs.slot_seen = self.slot_of(vs.van.clock)
         vs.driver.start(vs.van, drive_context(self.model_for(vs), self.key), fresh)
+        self.film_plan(vs)
 
     def _arrive(self, vs: VanState):
         van = vs.van
         while vs.state == "driving" and van.pos == van.target:
             if not vs.on_board:
                 vs.state = "depot"
+                self.film(vs, "depot")
                 self.log(van.clock, f"V{vs.vid} is back at the depot")
                 return
             pid = vs.on_board[0]
             p = self.by_pid[pid]
-            if van.clock < p.first * self.slot:                                # early: wait at the door. The parcel is handed over when this van's
+            if van.clock < p.first * self.slot:
+                self.film(vs, "door")                                          # early: wait at the door. The parcel is handed over when this van's
                 van.clock = p.first * self.slot                                # turn comes at that time, so a breakdown in between still counts
                 return
             vs.on_board.pop(0)
             self.delivered[pid], self.by_van[pid] = van.clock, vs.vid
             late = van.clock > (p.last + 1) * self.slot
             self.log(van.clock, f"V{vs.vid} delivers parcel {pid} ({p.cls}) {'LATE' if late else 'on time'}")
+            self.film(vs, "driving")
             self._head_for_next(vs)
 
     def _hunt(self, vs: VanState):
@@ -314,6 +351,8 @@ class DaySim:
         r = self.rival
         s = self.slot_of(vs.van.clock)
         if s > self.rival_slot:                                                 # a new slot: new strength, new prey
+            if self.tape and not r.active:
+                self.tape.rival.append((vs.van.clock, "hunt"))
             self.rival_slot, r.left, self.prey = s, HUNT, None
         if not r.active:
             return
@@ -324,6 +363,10 @@ class DaySim:
             self.prey = min(driving, key=lambda v: (v.van.ctx.distance_field(v.van.pos).get(r.pos, 10 ** 9), v.vid))
         if self.prey is vs and vs.van.pos != vs.van.target:
             r.reply(vs.van, vs.driver.wps[0] if vs.driver.wps else vs.van.target, self.rival_moves)
+            if self.tape:
+                self.tape.rival.append((vs.van.clock, tuple(r.steps)))
+                if not r.active:
+                    self.tape.rival.append((vs.van.clock, "rest"))
 
     def _step(self, vs: VanState):
         van, drv = vs.van, vs.driver
@@ -342,12 +385,15 @@ class DaySim:
                 van.rival = None
         if van.ctx.is_stranded(van.pos, 0, van.fuel):
             self.log(van.clock, f"V{vs.vid} ran out of range and waits for fuel")
+            self.film(vs, "help")
             van.roadside_help()
+            self.film(vs, "driving")
             vs.route_cost += HELP_TIME
             drv._replan(van, count=False)
         move = drv.choose(van)
         blocked = drv.blocked(van)
-        vs.interceptions += blocked and not vs.was_blocked
+        hit = blocked and not vs.was_blocked
+        vs.interceptions += hit
         vs.was_blocked = blocked
         before = van.clock
         out = van.move(move, self.slow(vs))
@@ -359,6 +405,9 @@ class DaySim:
             drv.on_slip(van)
         if self.keep_trace:
             self.trace.append((round(van.clock, 1), vs.vid, van.pos, van.fuel, out, self.rival.pos if self.rival and self.rival.active else None))
+            delayed = out != "wait" and van.clock - before > van.ctx.ct.terrain[van.pos]
+            self.tape.steps.append((before, van.clock, vs.vid, van.pos, van.fuel, out, vs.route_cost, hit, delayed))
+            self.film_plan(vs)
         if van.pos == van.target:
             self._arrive(vs)
         if self.rival is not None and vs.state == "driving":
@@ -392,7 +441,8 @@ class DaySim:
         helps = sum(vs.van.helps for vs in self.vans)
         return DayResult(self.setup, self.day, self.parcels, dict(self.delivered), dict(self.by_van), self.slot, sum(vs.route_cost for vs in self.vans),
                          sum(vs.interceptions for vs in self.vans), sum(vs.driver.replans for vs in self.vans), helps, self.reschedules,
-                         list(self.unservable), sorted(self.events, key=lambda e: e[0]), list(self.schedules), sum(vs.delay_time for vs in self.vans), list(self.trace))
+                         list(self.unservable), sorted(self.events, key=lambda e: e[0]), list(self.schedules), sum(vs.delay_time for vs in self.vans), list(self.trace),
+                         self.tape, self.rival_start)
 
 
 def run_day(day=0, setup: Setup = C2, pcfg: ProjectConfig = PROJECT, trace=False) -> DayResult:
