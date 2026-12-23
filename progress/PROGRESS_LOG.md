@@ -2,10 +2,22 @@
 
 Newest entries at the top. Each entry says what was done, where, and what comes next.
 
+## 2026-12-23: Final check against the project PDF
+
+Every instruction of the PDF was read again and tested. `tests/project/test_requirements.py` now has one check per instruction. Gaps found and closed:
+- **Evaluation function**: tuning had switched two of the five features off, so only three counted; the PDF asks for at least four. New selection rule D-31, all five are active.
+- **Stress instance**: one day cannot hold 149 parcels. Postponed parcels now continue on the next day; min-conflicts delivers all 149 in 4 days (`T2_stress_days`).
+- **Names and IDs** were missing on the console output of `run_all.py --list` and of the report builder.
+- **Ethics** filled only a quarter of a page. It is now half a page and includes a measured check per district (`T4_by_district`).
+- **Justification** of the evaluation features and of the network's numbers added to the report. Node counts now start at depth 1. The report is part of `run_all.py` (section `t5_report`).
+- **Live Gemini**: a lost connection blocked the page for minutes and showed a raw error. Calls now time out after 25 s, try another key and model, and end in a clear message.
+- **A claim was wrong**: "Alpha-Beta's losses disappear without the tank" came from 24 games. With 120 games they fall from 11 to 5 (`T1_why_losses`).
+- Dashboard: every control and all 32 dispatcher combinations tried; a mixed column in the schedule table printed errors in the terminal (fixed).
+
 ## 2026-12-23: Stages 4 to 10 (rival, day simulation, comparison, dispatcher, dashboard, one command, report)
 
 Done
-- **Stage 4 (Task 1)** `src/project/rival/`: OEL game code drives the fleet's vans. 120 paired games: Alpha-Beta does not beat the follower; dodging burns fuel.
+- **Stage 4 (Task 1)** `src/project/rival/`: OEL game code drives the fleet's vans. 120 paired games: Alpha-Beta does not beat the follower; its detours cost more than the waits they avoid (`T1_why_losses`).
 - **Stages 5-6 (Task 4)** `src/project/fleet/`: day simulation with slips, rival, delays and the three disruptions; C0/C1/C2 on 30 paired days. C1 is about 14 points better than C0 in punctuality; C2 - C1 shows no measurable difference (explained by `T4_risk_isolated`).
 - **Stage 7** `src/project/dispatcher/`: four tools, validator with an origin check, 10 requests + 6 probes, one live run, answers cached.
 - **Stage 8** `app/control_tower.py`: 8 tabs, `?tab=` links. **Stage 9** `run_all.py --project-only` and `--viva-project` (1-2 min).

@@ -2,16 +2,16 @@
 instance,seed,result,steps,value evaluations,run time s,scheduled,deferred,valid
 daily,0,solved,8,60,0.0100,31,0,True
 daily,1,solved,28,156,0.0300,31,0,True
-daily,2,solved,29,189,0.0500,31,0,True
-daily,3,solved,35,246,0.0300,31,0,True
+daily,2,solved,29,189,0.1300,31,0,True
+daily,3,solved,35,246,0.0800,31,0,True
 daily,4,solved,14,108,0.0200,31,0,True
-daily,5,solved,18,126,0.0400,31,0,True
-daily,6,solved,14,81,0.0600,31,0,True
-daily,7,solved,14,90,0.0600,31,0,True
-daily,8,solved,105,702,0.1300,31,0,True
-daily,9,solved,15,108,0.0500,31,0,True
-stress,0,"valid, 98 deferred",10000,81420,7.3200,51,98,True
-stress,1,"valid, 98 deferred",10000,81590,13.1700,51,98,True
-stress,2,"valid, 98 deferred",10000,81130,12.2700,51,98,True
-stress,3,"valid, 102 deferred",10000,80944,10.9600,47,102,True
-stress,4,"valid, 99 deferred",10000,81600,7.9300,50,99,True
+daily,5,solved,18,126,0.0500,31,0,True
+daily,6,solved,14,81,0.0300,31,0,True
+daily,7,solved,14,90,0.0300,31,0,True
+daily,8,solved,105,702,0.0900,31,0,True
+daily,9,solved,15,108,0.0200,31,0,True
+stress,0,"valid, 98 deferred",10000,81420,5.8700,51,98,True
+stress,1,"valid, 98 deferred",10000,81590,10.8400,51,98,True
+stress,2,"valid, 98 deferred",10000,81130,9.7100,51,98,True
+stress,3,"valid, 102 deferred",10000,80944,8.7200,47,102,True
+stress,4,"valid, 99 deferred",10000,81600,8.4400,50,99,True

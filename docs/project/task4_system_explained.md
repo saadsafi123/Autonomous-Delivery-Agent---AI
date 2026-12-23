@@ -1,6 +1,6 @@
 # Task 4 explained: one simulated day, and C0 / C1 / C2
 
-Regenerate: `python -m src.project.fleet.compare` (about 10 min, 30 days) -> tables `T4_config_*`, `T4_risk_isolated`, `T4_day_log`.
+Regenerate: `python -m src.project.fleet.compare` (about 10 min, 30 days) -> tables `T4_config_*`, `T4_risk_isolated`, `T4_by_district`, `T4_planned_routes`, `T4_day_log`.
 
 ## Files
 - `fleet/day_sim.py`: the day. `fleet/baseline.py`: C0. `fleet/compare.py`: the experiment.
@@ -20,8 +20,10 @@ Regenerate: `python -m src.project.fleet.compare` (about 10 min, 30 days) -> tab
 
 ## Results (30 days; exact numbers in the tables)
 - **C1 against C0**: about 14 percentage points more parcels on time, on disrupted and on normal days, for about 6 % more route cost.
-- **C2 against C1**: no measurable difference in on-time rate. We checked whether the risk layer works at all: without slips, rival and disruptions it reduces the time lost in delays (`T4_risk_isolated`), but only by about 3 %. Slips and the rival are much louder than that, and the 3-slot windows absorb small delays.
-- **Interceptions** differ little. The rival hunts whoever is near; no configuration tries to avoid it when planning.
+- **C2 against C1**: no measurable difference in on-time rate. The risk layer does work: without slips, rival and disruptions it reduces the time lost in delays by about 3 %
+  (`T4_risk_isolated`), and on normal days with everything switched on it also saves some time. The 3-slot windows absorb such small savings, so no extra parcel is on time.
+- **Interceptions**: C1 and C2 are intercepted about 5 times more per disrupted day than C0. No configuration avoids the rival when it plans.
+- **Districts** (`T4_by_district`): we compare the on-time rate per district with and without the risk model (fairness check, used in the ethics section).
 - **Breakdown of V0**: about three cold-chain parcels per day cannot be delivered by anyone. They count as not on time in all configurations.
 
 ## Tests worth showing
@@ -32,7 +34,7 @@ Regenerate: `python -m src.project.fleet.compare` (about 10 min, 30 days) -> tab
 ## Five likely viva questions
 1. **Why does C1 cost more?** Not because of longer plans: the planned routes of C0 and C1 cost the same (`T4_planned_routes`). The extra appears only when slips are simulated,
    and its interval is wide. We first believed that C1 needs many more trips; checking showed that this is not the reason.
-2. **Why does C2 not help?** Few alternative streets, a small effect (about 3 % less delay), and noise from slips and the rival. See `T4_risk_isolated`.
+2. **Why does C2 not deliver more on time?** It saves only a little time (few alternative streets), and the 3-slot windows absorb it. See `T4_risk_isolated`.
 3. **What happens to a van's load when it breaks down?** It is towed to the depot and scheduled again if another van may carry it.
 4. **Why min-conflicts after backtracking?** After a disruption a full schedule may not exist. Min-conflicts then gives the best valid partial one.
 5. **Why Student-t intervals?** 30 days is a small sample and the variance is unknown.

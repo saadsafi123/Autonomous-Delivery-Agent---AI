@@ -3,7 +3,7 @@
     python -m src.project.fleet.compare [--quick] [--days N]        full: 30 days, each with and without the three disruptions
 
 Every configuration plays the same days: same parcels, hidden conditions, delay luck, rival start and slip seeds, so differences are paired.
-Tables   T4_config_comparison, T4_config_differences, T4_config_runs, T4_risk_isolated, T4_planned_routes, T4_day_log      Figure  T4_config_comparison.png
+Tables   T4_config_comparison, T4_config_differences, T4_config_runs, T4_risk_isolated, T4_by_district, T4_planned_routes, T4_day_log      Figure  T4_config_comparison.png
 """
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ import pandas as pd
 from scipy import stats
 
 from src import config as C
+from src.project.city import DISTRICTS
 from src.project.fleet.day_sim import C2, SETUPS, Setup, run_day
 from src.project.output import banner, out_dir, plt, save_fig, save_table
 
@@ -64,6 +65,18 @@ def tables(df):
                 row[lab] = f"{mean:+.1f} ± {h:.1f}" + (" *" if abs(mean) > h else "")
             diffs.append(row)
     return pd.DataFrame(rows), pd.DataFrame(diffs)
+
+
+def by_district(df) -> pd.DataFrame:
+    """Fairness check: does the risk model (C2 against C1) make the deliveries of some district less punctual? Days with the disruptions."""
+    rows = []
+    d = {n: df[(df.config == n) & df.disruptions].sort_values("day") for n in SETUPS}
+    for name in DISTRICTS:
+        x = {n: 100 * d[n][f"on_time_{name}"].to_numpy(float) for n in SETUPS}
+        ok = ~np.isnan(x["C1"])
+        m, h = t_ci(x["C2"][ok] - x["C1"][ok])
+        rows.append({"district": name, **{f"{n} on-time %": "{:.1f} ± {:.1f}".format(*t_ci(x[n][ok])) for n in SETUPS}, "C2 - C1 (points)": f"{m:+.1f} ± {h:.1f}" + (" *" if abs(m) > h else ""), "days": int(ok.sum())})
+    return pd.DataFrame(rows)
 
 
 def _isolated(args):
@@ -146,6 +159,9 @@ def main(argv=None):
                "`time lost in delays` was added after the first run, to explain the C2 - C1 result; the simulation itself did not change.")
     save_table(out, "T4_config_runs", "Every simulated day", df.round(3))
     save_fig(figure(df), out, "T4_config_comparison.png")
+    fair = by_district(df)
+    save_table(out, "T4_by_district", "On-time rate per district: does the risk model disadvantage a neighbourhood?", fair, "Days with the three disruptions. * = the 95 % interval of the paired difference excludes 0.")
+    print(fair.to_string(index=False))
     iso = risk_isolated(range(n))
     save_table(out, "T4_risk_isolated", f"The effect of risk-aware routes alone: {n} days without slips, rival and disruptions", iso)
     save_table(out, "T4_planned_routes", "Morning plans without anything random: trips and route cost", planned_routes(range(n)))

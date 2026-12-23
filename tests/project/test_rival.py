@@ -85,5 +85,7 @@ def test_swarm_gives_the_rival_two_moves():
 def test_outcome_bands_and_tuned_weights_match_the_saved_table():
     assert [E.outcome(c, 100, True) for c in (125, 126, 200, 201)] == ["win", "draw", "draw", "loss"] and E.outcome(50, 100, False) == "loss"
     f = C.ROOT / "report" / "project" / "tables" / "T1_weight_tuning.csv"
-    best = pd.read_csv(f, comment="#").iloc[0]
-    assert {k: float(best[k]) for k in D.TUNED} == D.TUNED
+    t = pd.read_csv(f, comment="#")
+    chosen = t[t.chosen == "yes"]
+    assert len(chosen) == 1 and {k: float(chosen.iloc[0][k]) for k in D.TUNED} == D.TUNED
+    assert chosen.iloc[0]["features used"] >= 4 and all(v > 0 for v in D.TUNED.values())          # the task asks for at least four features

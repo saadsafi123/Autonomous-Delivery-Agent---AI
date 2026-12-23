@@ -44,4 +44,4 @@ def test_time_factor_returns_the_measured_points_exactly():
 
 
 def test_every_task_has_a_section_in_the_one_command():
-    assert [n for n in run_all.NAMES if n[0] == "t"] == ["t0_city", "t1_rival", "t2_csp", "t3_risk", "t4_days", "t4_dispatcher"]
+    assert [n for n in run_all.NAMES if n[0] == "t"] == ["t0_city", "t1_rival", "t2_csp", "t3_risk", "t4_days", "t4_dispatcher", "t5_report"]

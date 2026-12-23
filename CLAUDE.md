@@ -28,6 +28,8 @@ Read this file fully at the start of every session. Two specs, the PDF wins if a
   Commands: `run_all.py --project-only` | `run_all.py --viva-project --slip 0.1` | `streamlit run app/control_tower.py` | `python report/project/build_project_report.py`.
   Pitfalls: cap solvers by COUNT, not seconds, inside the day simulation (reproducibility). Viva changes reach all modules only through the env variables TOWER_CITY / TOWER_PROJECT
   (read once in src/config.py and src/project/instance.py). Changing dispatcher prompts, tool specs or tool results invalidates the LLM cache (needs a --live run).
+  Final check done: tests/project/test_requirements.py = one test per PDF instruction (run it after every change). D-31: evaluation weights rival 1, fuel 0.5, exits 3.
+  Free dispatcher questions are cached in cache_free/ (gitignored); cache/ holds only the test requests.
   Open: the group fills in Team Contributions in the report.
 - Keys: `.env` accepts `GEMINI_API_KEYS=k1,k2` and/or `GEMINI_API_KEY_1=..` .. `GEMINI_API_KEY_7=..` (merged by KeyPool.from_env).
 

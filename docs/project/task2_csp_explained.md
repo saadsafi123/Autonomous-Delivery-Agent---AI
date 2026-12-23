@@ -35,6 +35,7 @@ cuts that to 34. LCV needs *more* (260): it must test every value of a parcel be
 **The stress instance has no full solution**, whatever the solver: with one bay there are at most 3 + 11 = 14 trips of 4 parcels = 56 parcels a day. So
 min-conflicts serves as many as it can and defers the rest. Over five seeds it serves 47 to 51 parcels. At the end, parcels that still break a rule are deferred
 one by one, so the answer is always a valid schedule.
+Postponed parcels continue on the next day: all 149 are delivered in 4 days without breaking a rule (`T2_stress_days`). Fewer than 3 days are impossible.
 
 ## When does each method work better?
 - **Backtracking** when we need certainty: it finds a schedule if one exists and can prove that none exists. It needs MRV and forward checking;

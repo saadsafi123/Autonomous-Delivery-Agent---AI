@@ -212,7 +212,7 @@ with tabs[5]:
 # ---------------------------------------------------------------- dispatcher
 with tabs[6]:
     from src.project.dispatcher import tools as T
-    from src.project.dispatcher.agent import make_pool, run_request
+    from src.project.dispatcher.agent import FREE_CACHE_DIR, make_pool, run_request
     from src.project.dispatcher.run import PROBES, REQUESTS, evaluate
     st.caption(f"The dispatcher works on simulated day {T.DAY} (storm) of our original instance. Test requests replay saved answers and need no key.")
     mode = st.radio("Request", ["Test request (replay)", "My own request (live Gemini)"], horizontal=True)
@@ -224,7 +224,7 @@ with tabs[6]:
     else:
         text = st.text_input("Ask the control tower", "Is the east corridor risky in slot 8?")
         if st.button("Send"):
-            pool = make_pool(True)
+            pool = make_pool(True, FREE_CACHE_DIR)
             if not len(pool.keypool):
                 st.warning("No Gemini key found in .env.")
             else:
@@ -238,7 +238,11 @@ with tabs[6]:
             (st.error if blocked else st.success)(f"{'BLOCKED' if blocked else 'Tool'}: {t['action']['name']}({', '.join(f'{k}={v}' for k, v in t['action']['args'].items())})")
             with st.expander("Observation"):
                 st.json(t["observation"])
-        st.markdown(f"**Dispatcher:** {rec.final_text or rec.error}")
+        if rec.error:
+            st.warning("Gemini could not answer (no connection, or all keys are used up). The test requests above work without a connection.")
+            st.caption(f"Technical detail: {rec.error[:200]}")
+        else:
+            st.markdown(f"**Dispatcher:** {rec.final_text}")
         if req is not None:
             e = evaluate(req, rec)
             st.caption(f"Against the answer key: {'success' if e['success'] else 'FAILED'}. " + "; ".join(f"{k}: {d}" for k, d in e["problems"]))

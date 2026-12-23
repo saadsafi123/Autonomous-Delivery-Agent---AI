@@ -8,6 +8,7 @@ Tables
   T2_csp_methods          the spec table: assignments tried + run time, each method on both instances
   T2_backtracking_ablation plain BT -> +MRV -> +FC -> +LCV, over several seeded daily instances (mean +- 95 % CI)
   T2_min_conflicts_seeds  min-conflicts over seeds (daily: steps to solve; stress: parcels served vs the counting bound)
+  T2_stress_days          all 149 stress parcels over several days (postponed parcels continue tomorrow)
   T2_daily_schedule       the day-0 schedule found by BT+MRV+FC (trips, slots, times, costs)
 Figures
   T2_schedule_gantt.png   vehicles x slots, trips and reload slots
@@ -26,7 +27,10 @@ from src import config as C
 from src.project import api
 from src.project.csp import backtracking as BT
 from src.project.csp import min_conflicts as MC
-from src.project.csp.model import RULES, daily_instance, items_by_vehicle, evaluate_vehicle, stress_instance
+from src.project import parcels as P
+from src.project.csp.checker import replay
+from src.project.csp.model import DEFER, RULES, daily_instance, evaluate_vehicle, items_by_vehicle, make_instance, stress_instance
+from src.project.instance import PROJECT
 from src.project.output import banner, fmt_ci, out_dir, plt, save_fig, save_table
 from src.project.plots import VEHICLE_COLOURS, base_map, draw_parcels
 
@@ -110,6 +114,24 @@ def min_conflicts_table(daily_seeds, stress_seeds, stress_steps):
     return pd.DataFrame(rows), curves, st.max_parcels_bound()
 
 
+def stress_days_table(steps=10_000):
+    """All 149 stress parcels: what min-conflicts postpones today is scheduled again tomorrow, until nothing is left. Every day is replayed."""
+    pcfg = PROJECT
+    left, rows, day = list(P.generate("stress", 0)), [], 0
+    while left:
+        inst = make_instance(left, pcfg, name=f"stress day {day}", allow_defer=True)
+        m = MC.solve(inst, max_steps=steps, max_seconds=600, seed=0)
+        served = {p for p, v in m.assignment.items() if v != DEFER}
+        rows.append({"day": day + 1, "open parcels": len(left), "served": len(served), "of them cold chain": sum(p.cls == "cold_chain" for p in left if p.pid in served),
+                     "trips": m.check.trips, "rules broken": len(m.check.violations), "replay": "ok" if not replay(inst, m.assignment) else "PROBLEMS",
+                     "value evaluations": m.stats.assignments, "run time s": round(m.stats.seconds, 1)})
+        if not served:
+            raise RuntimeError("no progress: some stress parcel cannot be served on any day")
+        left = [p for p in left if p.pid not in served]
+        day += 1
+    return pd.DataFrame(rows)
+
+
 def schedule_table(inst, assignment):
     rows = []
     for vid, items in sorted(items_by_vehicle(assignment).items()):
@@ -117,7 +139,7 @@ def schedule_table(inst, assignment):
         for k, r in enumerate(ve.runs):
             t = r.trip
             rows.append({"vehicle": f"V{vid}", "trip": k + 1, "slots": f"{r.first}-{r.last}",
-                         "reload slot": "-" if r.bay_slot is None else r.bay_slot,
+                         "reload slot": "-" if r.bay_slot is None else str(r.bay_slot),
                          "parcels (visit order)": " ".join(f"{p}({inst.by_pid[p].cls[0]})@{inst.by_pid[p].dest}" for p in t.order),
                          "depart": f"{r.depart:g}", "back": f"{t.back:g}", "deadline": f"{r.deadline:g}", "route cost": f"{t.cost:g}"})
     return pd.DataFrame(rows)
@@ -218,6 +240,11 @@ def main(argv=None):
                                              10_000)
     save_table(out, "T2_min_conflicts_seeds", "Min-conflicts over seeds (daily: steps to a valid schedule; stress: parcels served)", mct,
                f"Stress counting bound: at most {bound} of 149 parcels can be served in one day (14 trips x 4).")
+    sd = stress_days_table(3000 if a.quick else 10_000)
+    bound = stress_instance().max_parcels_bound()
+    save_table(out, "T2_stress_days", "The whole stress instance with min-conflicts: postponed parcels continue on the next day", sd,
+               f"All {sd['served'].sum()} parcels are delivered in {len(sd)} days. No schedule can need fewer than {-(-sd['served'].sum() // bound)} days (at most {bound} parcels per day).")
+    print(sd.to_string(index=False))
     daily = daily_instance(0)
     sol = res["daily_bt"].assignment
     save_table(out, "T2_daily_schedule", "Day-0 schedule (backtracking + MRV + FC), checked by csp/checker.py", schedule_table(daily, sol))

@@ -21,7 +21,7 @@ import pandas as pd
 from src import config as C
 from src.llm.keypool import redact
 from src.project.dispatcher import tools as T
-from src.project.dispatcher.agent import make_pool, run_request
+from src.project.dispatcher.agent import CACHE_DIR, FREE_CACHE_DIR, make_pool, run_request
 from src.project.output import banner, out_dir, save_table
 
 REQUESTS = json.loads((Path(__file__).with_name("requests_10.json")).read_text(encoding="utf-8"))
@@ -108,7 +108,7 @@ def main(argv=None):
     ap.add_argument("--ask")
     a = ap.parse_args(argv)
     banner("Task 4: LLM dispatcher" + (" (live)" if a.live else " (replay)"))
-    pool = make_pool(a.live)
+    pool = make_pool(a.live, FREE_CACHE_DIR if a.ask else CACHE_DIR)
     keys = pool.keypool.values if pool.keypool else ()
     if a.live:
         print(f"{len(pool.keypool)} keys, models {pool.models}")

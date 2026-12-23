@@ -104,13 +104,19 @@ class DayResult:
     def on_time_rate(self):
         return sum(self.on_time(p.pid) for p in self.parcels) / len(self.parcels)
 
+    def on_time_in(self, district) -> float:
+        """On-time rate of the parcels addressed to one district (nan if there is none today)."""
+        ps = [p for p in self.parcels if city.district_of(p.dest) == district]
+        return sum(self.on_time(p.pid) for p in ps) / len(ps) if ps else float("nan")
+
     @property
     def delivered_rate(self):
         return len(self.delivered) / len(self.parcels)
 
     def summary(self) -> dict:
         return {"config": self.setup.name, "day": self.day, "on_time": self.on_time_rate, "delivered": self.delivered_rate, "route_cost": self.route_cost,
-                "interceptions": self.interceptions, "replans": self.replans, "helps": self.helps, "delay_time": self.delay_time, "reschedules": self.reschedules, "unservable": len(self.unservable)}
+                "interceptions": self.interceptions, "replans": self.replans, "helps": self.helps, "delay_time": self.delay_time, "reschedules": self.reschedules, "unservable": len(self.unservable),
+                **{f"on_time_{d}": self.on_time_in(d) for d in city.DISTRICTS}}
 
 
 class DaySim:

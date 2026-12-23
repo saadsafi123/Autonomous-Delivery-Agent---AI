@@ -19,7 +19,7 @@ import mdtables  # noqa: E402
 
 mdtables.TABLE_DIR = ROOT / "report" / "project" / "tables"
 from build_report import Report, to_pdf  # noqa: E402
-from src.config import MEMBERS  # noqa: E402
+from src.config import MEMBERS, stamp  # noqa: E402
 
 HERE = ROOT / "report" / "project"
 FIG, OUT, SHOTS = HERE / "figures", HERE / "report", HERE / "screenshots"
@@ -76,10 +76,13 @@ def build() -> Report:
     dd = lambda x, d="3 disruptions": row("T4_config_differences", days=d, difference=x)            # noqa: E731
     q = lambda s: row("T3_queries", question=s)["exact answer"]                                     # noqa: E731
     fol, ab, tuned = (row("T1_games", agent=a) for a in ("follower", "Alpha-Beta, OEL", "Alpha-Beta, tuned"))
+    wt = tab("T1_why_losses")
+    wl = {(("follow" if x[1] == "follower" else "game"), ("with the tank" if x[0].startswith("with the") else "without")): dict(zip(wt.head, x)) for x in wt.rows}
     n5 = row("T1_node_counts", depth=5)
     s20 = row("T1_replanning", slip="0.2")
     bt, mc = row("T2_csp_methods", instance="daily", method="backtracking"), row("T2_csp_methods", instance="daily", method="min")
     sbt, smc = row("T2_csp_methods", instance="stress", method="backtracking"), row("T2_csp_methods", instance="stress", method="min")
+    sd = tab("T2_stress_days")
     abl = {r[0]: dict(zip(tab("T2_backtracking_ablation").head, r)) for r in tab("T2_backtracking_ablation").rows}
     A = "assignments tried (mean ± 95% CI)"
     served = [int(r[tab("T2_min_conflicts_seeds").col("scheduled")]) for r in tab("T2_min_conflicts_seeds").rows if r[0] == "stress"]
@@ -99,8 +102,8 @@ def build() -> Report:
         f"We extend our single-vehicle delivery agent to a small delivery company with three vans, 31 parcels a day, one depot bay and a rival. The system combines adversarial search, a "
         f"constraint satisfaction scheduler, a Bayesian network for delay risk and an LLM dispatcher; all core algorithms are our own code. Over 30 simulated days with three disruptions "
         f"each, the CSP schedule raises the on-time rate from {dis('C0')['on-time rate %']} % to {dis('C1')['on-time rate %']} % at about "
-        f"{100 * float(dd('C1 - C0')['total route cost'].split(' ')[0]) / float(mean(dis('C0')['total route cost'])):.0f} % more route cost. Risk-aware road costs change routes and slightly reduce the time lost in delays when "
-        f"nothing else is random, but they bring no measurable gain in the full system. Alpha-Beta search does not beat a simple follower, because dodging the rival burns fuel on a map with very little of it to spare. "
+        f"{100 * float(dd('C1 - C0')['total route cost'].split(' ')[0]) / float(mean(dis('C0')['total route cost'])):.0f} % more route cost. Risk-aware road costs change routes and save a little time in delays, "
+        f"but they do not bring measurably more parcels on time. Alpha-Beta search does not beat a simple follower, because its detours cost more than the short waits they avoid. "
         f"The dispatcher solves {on} of {tot} plain-language requests; checking its arguments first stops the values it invents when a request leaves something out.",
         "adversarial search, constraint satisfaction, Bayesian networks, risk-aware planning, LLM agents")
 
@@ -139,10 +142,18 @@ def build() -> Report:
     R.h1("Task 1: Rival Agent")
     R.p("<b>Game.</b> The van and the rival move in turns inside a 7x7 window around the van. The van (MAX) wants a low cost to its next waypoint, the blocker (MIN) a high one. Minimax and Alpha-Beta search five plies. Our evaluation is a cost estimate with five "
         "weighted features: exact distance to the waypoint, rival close to our best path, missing fuel margin, fragile surcharge still ahead, and lack of exits. Our move ordering tries the cheapest continuation first.")
+    tt = tab("T1_weight_tuning")
+    cw = dict(zip(tt.head, next(x for x in tt.rows if x[tt.col("chosen")] == "yes")))
+    R.table("Our evaluation function: five features and why we use them", ["feature", "reason"], [
+        ["exact distance h", "the real remaining cost on the one-way map; Manhattan distance would ignore walls and street directions"],
+        ["rival near our path", "a blocker hurts when it stands on our route, not when it is merely close to the van"],
+        ["missing fuel margin", "a van that cannot reach a station needs expensive help, so a tight tank is a cost"],
+        ["fragile surcharge", "rough cells ahead cost double while a fragile parcel is on board (our own twist)"],
+        ["few exits", "in a dead end or one-way corridor a blocker can trap the van"]], "src/game/evaluation.py", "All features are measured in cost units, so the weights can be compared.", widths=[1.2, 3.6])
     R.table("Formal model of the window game", ["", "Definition"], [
         ["State", "cells of van and rival, player to move, cost so far, fuel, moves the rival has stood still"], ["Moves", "legal steps inside the window; the van may wait (cost 8), the rival may stand still for two turns at most"],
         ["End", "van reaches its waypoint, or five plies"], ["Utility", "-(g + h + 1.0 f<sub>fragile</sub> + w<sub>r</sub> f<sub>rival</sub> + w<sub>f</sub> f<sub>fuel</sub> + w<sub>m</sub> f<sub>exits</sub>)"],
-        ["Tuned", "w<sub>r</sub> = 0, w<sub>f</sub> = 0, w<sub>m</sub> = 3"]], "src/game/game.py, T1_weight_tuning", "g: cost paid so far; h: exact distance to the waypoint.", widths=[0.7, 4])
+        ["Tuned", f"w<sub>r</sub> = {cw['w_rival']}, w<sub>f</sub> = {cw['w_fuel']}, w<sub>m</sub> = {cw['w_mobility']}"]], "src/game/game.py, T1_weight_tuning", "g: cost paid so far; h: exact distance to the waypoint.", widths=[0.7, 4])
     R.p(f"<b>Search effort.</b> At depth 5 Minimax visits {int(n5['Minimax']):,} nodes and Alpha-Beta with our ordering {int(n5['Alpha-Beta + our ordering']):,}, a saving of {n5['saved % (our ordering)']} %; both always return the same value (Table {nxt()}).")
     R.table("Nodes searched at each depth", *pick("T1_node_counts", ["depth", "Minimax", "Alpha-Beta", "Alpha-Beta + our ordering", "saved % (our ordering)"], rename={"Alpha-Beta + our ordering": "AB, our order", "saved % (our ordering)": "saved %"}),
             "T1_node_counts", "Sums over 24 positions.")
@@ -154,11 +165,13 @@ def build() -> Report:
             [[lab, *(d[k].split(" = ")[1] for k in ("win", "draw", "loss")), d["cost / no-rival cost"]] for lab, d in (("Follower", fol), ("Alpha-Beta, OEL weights", ab), ("Alpha-Beta, tuned", tuned))],
             "T1_games", "Win / draw: at most 1.25 / 2.0 times the cost of the same drive without the rival.", widths=[1.5, 1.2, 1.2, 1.1, 1.1])
     R.p(f"<b>Result.</b> The game search is intercepted less often than a follower that simply waits when blocked ({mean(tuned['interceptions'])} against {mean(fol['interceptions'])} times per game), but it is not cheaper: the paired difference in cost ratio is {paired[0]} "
-        f"(better in {paired[1]}, worse in {paired[2]} of {paired[3]} games). On our tuning drives, 13 of its 17 losses were drives in which dodging burned fuel and the van had to be refuelled on the road. Waiting burns none. In a check with the fuel twist switched off (24 games), Alpha-Beta lost none. "
-        "The weights were tuned on 40 separate drives; the best sets differ by less than the noise.")
+        f"(better in {paired[1]}, worse in {paired[2]} of {paired[3]} games). Dodging saves waiting ({wl['game','with the tank']['waiting cost per game']} against {wl['follow','with the tank']['waiting cost per game']} units per game) but adds more driving "
+        f"({wl['game','with the tank']['driving cost per game']} against {wl['follow','with the tank']['driving cost per game']}). It also uses fuel: in {wl['game','with the tank']['losses with roadside help']} of its {wl['game','with the tank']['loss']} losses the van had to be refuelled on the road. "
+        f"Without the fuel twist the same drives give {wl['game','without']['loss']} losses, so the tank explains about half of them. A likely reason for the rest: within five plies the rival answers only twice, and it may stand still both times. The search therefore cannot see that the blocker must then move, and it drives around although waiting would be cheaper.")
 
-    tt = tab("T1_weight_tuning")
-    R.table("Weight tuning: the three best and the worst of 16 weight sets", ["w_rival", "w_fuel", "w_exits", "cost ratio", "W / D / L"], [[*x[:4], " / ".join(x[4:7])] for x in [*tt.rows[:3], tt.rows[-1]]], "T1_weight_tuning", "40 tuning drives, never used for the results above. Lower ratio is better.")
+    keep = [x for i, x in enumerate(tt.rows) if i < 3 or x[tt.col("chosen")] == "yes" or i == len(tt.rows) - 1]
+    R.table("Weight tuning: the best sets, the chosen one and the worst of 16", ["rival", "fuel", "exits", "cost ratio", "difference to best", "chosen"], [[*x[:5], x[tt.col("chosen")]] for x in keep], "T1_weight_tuning",
+            "40 tuning drives, never used for the results above. Several sets cannot be told apart. Among those we chose the one that uses all five features.", widths=[0.6, 0.5, 0.5, 0.8, 1.4, 0.7])
 
     R.h1("Task 2: Fleet Scheduling as a CSP")
     R.p(f"<b>Model.</b> Each parcel p has one variable X<sub>p</sub> = (vehicle, slot). Consecutive slots of a van form one trip: it leaves the depot full and loaded, delivers, and returns. Before its next trip it needs one empty slot at the depot bay. Table {nxt()} lists the constraints. The first two only limit the domain of a variable (9 values, 3 for cold chain); the others concern whole trips.")
@@ -172,9 +185,11 @@ def build() -> Report:
                "    new = domains without values that now break", "          a decided rule                (forward checking)", "    if no domain in new is empty:", "      result = BACKTRACK(assignment + {p: value}, new)", "      if result: return result", "  return failure"])
     R.table("Both methods on both instances", ["instance", "method", "assignments", "time (s)", "result"], [
         ["daily, 31", "backtracking", bt["assignments tried"], bt["run time s"], "solved"], ["daily, 31", "min-conflicts", mc["assignments tried"], mc["run time s"], "solved"],
-        ["stress, 149", "backtracking", sbt["assignments tried"], sbt["run time s"], "no solution exists"], ["stress, 149", "min-conflicts", smc["assignments tried"], smc["run time s"], f"{smc['parcels scheduled']} parcels, no rule broken"]],
+        ["stress, 149", "backtracking", sbt["assignments tried"], sbt["run time s"], "impossible in one day (proved)"], ["stress, 149", "min-conflicts", smc["assignments tried"], smc["run time s"], f"{smc['parcels scheduled']} parcels, no rule broken"]],
         "T2_csp_methods", "Assignments = values tried (backtracking) or evaluated (min-conflicts).", widths=[1, 1.2, 1, 0.7, 1.6])
-    R.p(f"<b>The stress instance has no full schedule.</b> One bay allows at most 3 + 11 trips, so at most 56 of the 149 parcels fit into a day; backtracking confirms it. We therefore let min-conflicts postpone parcels. Over five seeds it serves {min(served)} to {max(served)}.")
+    R.p(f"<b>The stress instance does not fit into one day.</b> One bay allows at most 3 + 11 trips, so at most 56 of the 149 parcels fit into a day; backtracking confirms it. We therefore let min-conflicts postpone parcels. Over five seeds it serves {min(served)} to {max(served)} on the first day. "
+        f"If postponed parcels continue on the next day, it delivers all 149 in {len(sd.rows)} days without breaking a rule (Table {nxt()}); fewer than three days are impossible.")
+    R.table("The whole stress instance with min-conflicts", ["day", "open", "served", "trips", "rules broken"], [[x[sd.col(c)] for c in ("day", "open parcels", "served", "trips", "rules broken")] for x in sd.rows], "T2_stress_days", "Each day was also replayed cell by cell.")
     hh, rr = pick("T2_backtracking_ablation", ["variant", "days solved", A, "run time s (mean ± 95% CI)"], rename={A: "assignments", "run time s (mean ± 95% CI)": "time (s)", "days solved": "solved"})
     R.table("What each part of the backtracking solver contributes (ten days)", hh, rr, "T2_backtracking_ablation", "BT is stopped after 100,000 assignments. FC: forward checking. LCV: least-constraining value first.", widths=[1.5, 0.7, 1.5, 1.1])
     R.p(f"<b>When does each method work better?</b> Over ten daily instances plain backtracking solves {abl['BT']['days solved']} within 100,000 assignments. MRV solves all of them with {mean(abl['BT+MRV'][A])} assignments on average, and forward checking lowers this to {mean(abl['BT+MRV+FC'][A])}. "
@@ -187,6 +202,8 @@ def build() -> Report:
     R.figure(FIG / "T3_network.png", "The Bayesian network. Root nodes show their counted probabilities.")
     R.p(f"<b>Network.</b> Rush hour, public events and bad weather cause congestion; congestion, bad weather and a tired driver cause a delay (Fig. {R.fn}). A simulator with hidden probabilities, which are our own assumptions, produced 5,000 runs, and we estimated each table by counting with add-one smoothing. "
         f"Tables {nxt()} and {nxt(2)} show the two conditional tables. The mean absolute error of the counted congestion table is {mean(row('T3_cpt_error', simulated_runs='5000')['congestion'])}.")
+    R.p("<b>Why these tables?</b> In the simulator each cause adds pressure on a logistic scale, so causes reinforce each other but a probability never exceeds one. Rush hour adds the most to congestion because it affects every street, an event slightly less because it is local, and rain or storm the least. For a delay, congestion counts most; bad weather and a tired driver also slow a van on an empty road. "
+        "Rush hour is likely in slots 2, 3, 8 and 9, fatigue grows during the day, and events are most frequent in the east, where we place the venue.")
     R.p("The network factorises the joint distribution as P(W) P(R) P(E) P(F) P(C | W, R, E) P(D | C, W, F), with weather W, rush hour R, event E, driver fatigue F, congestion C and delay D. An event has no arrow to the delay, because it delays a van only through the congestion it causes.")
     cg = {tuple(re.findall(r"=(\w+)", r[1])): r[3].split("high ")[1] for r in tab("T3_cpts").rows if r[0] == "congestion"}
     R.table("P(congestion = high) counted from the simulation", ["rush hour", "event", "clear", "rain", "storm"],
@@ -229,9 +246,10 @@ def build() -> Report:
     R.table("Paired differences over the same 30 days", hh, [[x[0].replace("3 disruptions", "disrupted").replace("normal day", "normal"), *x[1:]] for x in rr], "T4_config_differences", "* The 95 % interval excludes 0.", widths=[0.8, 0.8, 1.1, 1.3, 1.1])
     R.figure(FIG / "T4_config_comparison.png", "The three configurations with 95 % confidence intervals.")
     R.p(f"<b>Scheduling pays.</b> On disrupted days C1 delivers {dd('C1 - C0')['on-time rate %'].replace(' *', '').strip('+')} percentage points more parcels on time than C0, and {dd('C1 - C0', 'normal')['on-time rate %'].replace(' *', '').strip('+')} on normal days. The price is {dd('C1 - C0')['total route cost'].replace(' *', '').strip('+')} units of route cost. The schedules themselves are not longer: without anything random, the morning plans of C1 cost {pl['paired difference']} units compared with C0 and use {mean(pl_t['C1 CSP'])} instead of {mean(pl_t['C0 round-robin'])} trips. "
-        "The extra cost appears only when slips are simulated, and its interval is wide, so we do not read much into it.")
-    R.p(f"<b>Risk-aware costs do not show an effect.</b> The difference C2 - C1 in on-time rate is {dd('C2 - C1')['on-time rate %']} points. To check that this is not a bug, we switched slips, rival and disruptions off. Then risk-aware routes do lose less time in delays ({iso['time lost in delays']['paired difference']} units, lower on {iso['time lost in delays']['days lower / higher'].split(' / ')[0]} of 30 days). "
-        "The effect is real but small, because most trips have few alternative streets, and in the full system it disappears behind slips and the rival. Windows of three slots also absorb most delays.")
+        "The extra cost appears only when slips are simulated, and its interval is wide, so we do not read much into it. C1 is also intercepted more often ({dd('C1 - C0')['rival interceptions'].replace(' *', '')} per disrupted day); no configuration avoids the rival when it plans, so this is a side effect of driving other routes.")
+    R.p(f"<b>Risk-aware costs save some time, but no deliveries.</b> The on-time rate of C2 differs from C1 by {dd('C2 - C1')['on-time rate %']} points on disrupted days and {dd('C2 - C1', 'normal')['on-time rate %']} on normal days. The time lost in delays changes by {dd('C2 - C1')['time lost in delays'].replace(' *', '')} "
+        f"and {dd('C2 - C1', 'normal')['time lost in delays'].replace(' *', '')} units. To see the effect without other noise, we switched slips, rival and disruptions off: then risk-aware routes lose less time in delays ({iso['time lost in delays']['paired difference']} units, lower on {iso['time lost in delays']['days lower / higher'].split(' / ')[0]} of 30 days). "
+        "The effect is small because most trips have few alternative streets, and delivery windows of three slots absorb it.")
     R.table("Risk-aware routes on their own (no slips, rival or disruptions)", ["", "plain", "risk-aware", "difference"], [[k, v["plain routes (C1)"], v["risk-aware routes (C2)"], v["paired difference"]] for k, v in iso.items()], "T4_risk_isolated", "30 days, mean ± 95 % CI. This check was added after we had seen the result for C2.", widths=[1.1, 1.1, 1.1, 1])
     R.p("<b>The breakdown of V0 is the most serious disruption.</b> No other van may carry cold-chain parcels. The scheduler does not bend this rule; it reports the affected parcels (about three per day) so that the customers can be told.")
     R.figure(crop(), "The dashboard replays a day with disruptions: vans, open parcels, rival, closed road and event log.")
@@ -281,13 +299,20 @@ def build() -> Report:
                "Ten requests and six probes with one language model are a small test. They show which failures occur, not how often."])
 
     R.h1("Ethics")
-    R.p("<b>Who is affected by the risk model?</b> A risk factor makes some neighbourhoods more expensive to enter. If a company used it to decide which customers are served first, areas with many events or broken traffic sensors would systematically wait longer, and the people there would neither know nor have a way to object. The effect could reinforce itself: fewer visits give less data about an area. "
-        "In our system risk changes only the <i>route</i>. It never changes a parcel's window, its priority or whether it is delivered, and the scheduler does not see it. Before real use, we would compare on-time rates between districts regularly and show customers the reason for a delay.")
-    R.p("<b>Who is affected by the dispatcher?</b> A wrong but confident answer can send a van to the wrong place, or make a customer wait for a medicine that no van can carry. Our probes show that the model does invent details. Our safeguards are: every argument is checked before a tool runs; values nobody mentioned are blocked; tools compute the figures, not the model; hard rules such as cold-chain capability are in the scheduler, where no request can switch them off; "
-        "parcels that cannot be delivered are reported openly; and each call is logged. Since the final sentence is not checked, a person must confirm any change to the fleet. The driver also matters: fatigue is an input to our network, and it must be used to plan breaks, not to rank or punish drivers.")
+    R.p("<b>Who is affected if the risk model delays some neighbourhoods?</b> A risk factor makes some areas more expensive to enter. If a company used it to decide who is served first, people in areas with many events or broken traffic sensors would wait longer again and again. They would not know why, and they could not object. The effect can also reinforce itself: fewer visits give less data about an area, and the model stays uncertain about it. "
+        "Some of the people there may depend on deliveries more than others, for example if they cannot travel to a shop themselves.")
+    fd = tab("T4_by_district")
+    R.p("We checked this in our own system (Table " + nxt() + "). For each district we compared the on-time rate with and without the risk model on the same 30 days. " + (
+        "No district shows a measurable disadvantage, but the intervals are wide, so a small one could remain hidden." if not any(x[fd.col("C2 - C1 (points)")].startswith("-") and "*" in x[fd.col("C2 - C1 (points)")] for x in fd.rows) else
+        "At least one district is served measurably worse with the risk model, which a company would have to correct before using it."))
+    R.table("On-time rate per district with and without the risk model", ["district", "C1 %", "C2 %", "C2 - C1"], [[x[0], x[fd.col("C1 on-time %")], x[fd.col("C2 on-time %")], x[fd.col("C2 - C1 (points)")]] for x in fd.rows], "T4_by_district", "Disrupted days, mean ± 95 % CI.", widths=[0.8, 1.1, 1.1, 1.1])
+    R.p("<b>Safeguards.</b> Risk changes only the <i>route</i>. It never changes a parcel's window, its priority or whether it is delivered, and the scheduler does not see it. Before real use, this district check should run every month, and customers should be told the reason for a delay.")
+    R.p("<b>Who is affected by a confident but wrong dispatcher?</b> A wrong answer can send a van to the wrong place, or let a customer wait for medicine that no van can carry. The user cannot see that a figure was invented, because the sentence sounds the same. Our probes show that this happens: the model assumed a time slot and a unit that nobody had given. "
+        "Our safeguards are: every argument is checked before a tool runs, and values nobody mentioned are blocked; the tools compute all figures, not the model; hard rules such as the cold chain are part of the scheduler, where no request can switch them off; parcels that cannot be delivered are reported openly; and every call is logged. The final sentence is not checked, so a person must confirm each change to the fleet.")
+    R.p("<b>Drivers</b> are affected too. Fatigue is an input to our network. It must be used to plan breaks, not to rank or punish people, and drivers should know that it is recorded.")
 
     R.h1("Conclusion")
-    R.p("Combining the four techniques gave a working control tower, but they did not contribute equally. The CSP schedule made a large, clear difference. Alpha-Beta and risk-aware costs behaved as designed, yet limited fuel and random slips left little for them to gain. For the dispatcher, a simple check on where a number came from was the most useful safeguard.")
+    R.p("Combining the four techniques gave a working control tower, but they did not contribute equally. The CSP schedule made a large, clear difference. Alpha-Beta and risk-aware costs work as designed, but the detours of the first cost more than waiting, and the delivery windows absorb the little time that the second saves. For the dispatcher, a simple check on where a number came from was the most useful safeguard.")
     R.h1_plain("Team Contributions")
     R.p("[To be completed by the group: who worked on which task.]")
     R.h1_plain("References")
@@ -301,6 +326,7 @@ def build() -> Report:
 
 
 def main():
+    print(stamp())
     OUT.mkdir(parents=True, exist_ok=True)
     R = build()
     docx = OUT / "Project_report.docx"

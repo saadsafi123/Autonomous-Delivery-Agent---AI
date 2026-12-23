@@ -2,7 +2,7 @@
 
   python run_all.py                       full run (every Part's generator, 30+ scenarios)      -> report/tables, report/figures
   python run_all.py --quick               reduced seeds / scenarios / caps, a few minutes         -> report/quick/...
-  python run_all.py --project-only [--quick]  only the semester project (t0_ ... t4_ sections)            -> report/project/... (15-30 min)
+  python run_all.py --project-only [--quick]  only the semester project (t0_ ... t5_ sections)            -> report/project/... (15-30 min)
   python run_all.py --viva-project [changes]  rerun the project for ONE changed parameter in under 5 minutes (see src/project/viva.py)
   python run_all.py --only b_search,c_game    only some sections (comma separated; --list shows the names)
   python run_all.py --viva [overrides]    the live-viva mode: plan + algorithm comparison + a short game batch for ONE changed
@@ -49,6 +49,7 @@ SECTIONS = [
     ("t3_risk", "src.project.risk.experiments", [], "Task 3: network, tables, queries, sampling, routes changed by risk", 1),
     ("t4_days", "src.project.fleet.compare", [], "Task 4: C0 / C1 / C2 over 30 simulated days, with and without disruptions", 8),
     ("t4_dispatcher", "src.project.dispatcher.run", [], "Task 4: dispatcher, 10 requests + 6 probes, REPLAY from the committed cache (no key)", 1),
+    ("t5_report", "report.project.build_project_report", [], "Report: rebuilt from the tables above (docx; PDF if Word is installed)", 1),
 ]
 NAMES = [s[0] for s in SECTIONS]
 
@@ -116,7 +117,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--quick", action="store_true", help="reduced seeds, scenarios and caps; writes to report/quick/")
     ap.add_argument("--only", default="", help="comma separated section names")
-    ap.add_argument("--project-only", action="store_true", help="only the semester project sections (t0_ ... t4_)")
+    ap.add_argument("--project-only", action="store_true", help="only the semester project sections (t0_ ... t5_)")
     ap.add_argument("--list", action="store_true", help="list the sections and exit")
     ap.add_argument("--viva", action="store_true", help="live-viva mode (essentials only, under 5 minutes)")
     # viva overrides
@@ -133,6 +134,7 @@ def main(argv=None):
     ap.add_argument("--games", type=int, default=6, help="games per agent in the viva batch (default 6)")
     args = ap.parse_args(argv)
     if args.list:
+        print(C.stamp())
         for n, m, a, what, mins in SECTIONS:
             print(f"{n:<14} ~{mins:>3} min  {what}")
         return 0

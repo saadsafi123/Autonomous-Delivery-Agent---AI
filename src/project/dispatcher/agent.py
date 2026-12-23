@@ -10,7 +10,8 @@ from src.llm.keypool import Cache, KeyPool, ModelPool, model_list_from_env
 from src.project.dispatcher import tools as T
 from src.project.dispatcher.validator import format_issues, validate
 
-CACHE_DIR = Path(__file__).resolve().parent / "cache"
+CACHE_DIR = Path(__file__).resolve().parent / "cache"              # answers to the test requests (committed, for replay)
+FREE_CACHE_DIR = Path(__file__).resolve().parent / "cache_free"    # answers to free questions (gitignored)
 DEFAULT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
 MAX_STEPS = 6
 
@@ -35,7 +36,7 @@ Rules:
 
 def make_pool(live=False, cache_dir=CACHE_DIR) -> ModelPool:
     models = [m for m in (model_list_from_env() or DEFAULT_MODELS) if m != "gemini-flash-lite-latest"]       # 404 in the OEL smoke test
-    return ModelPool(models, KeyPool.from_env() if live else None, "live" if live else "replay", Cache(cache_dir))
+    return ModelPool(models, KeyPool.from_env() if live else None, "live" if live else "replay", Cache(cache_dir), unavailable_retries=1)
 
 
 def run_request(request, llm, validator_on=True, day=T.DAY, max_steps=MAX_STEPS, session=None) -> RunRecord:

@@ -26,6 +26,7 @@ python run_all.py --viva-project --slip 0.1       rerun everything for one chang
 streamlit run app/control_tower.py        the dashboard
 python report/project/build_project_report.py     the report from the saved tables (PDF needs Word)
 python -m pytest tests/project -m "not slow"      the project tests
+python -m pytest tests/project/test_requirements.py -v      one check per instruction of the project PDF (about 20 s)
 ```
 Use the Python of the virtual environment for all commands. The dispatcher replays saved answers without a key. For live questions copy `.env.example` to `.env` and
 add Gemini keys (`GEMINI_API_KEY_1=` ...); `.env` is never committed.

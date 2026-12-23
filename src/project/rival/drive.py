@@ -25,7 +25,7 @@ from src.sim import BlockerRival, GameAgent, World
 
 HELP_TIME = 250.0           # about half a slot: a service car has to come out
 CANISTER = 40.0             # emergency fuel on top of the tank: plans never count on it, only slips use it up; refilled at stations
-TUNED = {"w_rival": 0.0, "w_fuel": 0.0, "w_mobility": 3.0}     # best row of T1_weight_tuning (checked by a test)
+TUNED = {"w_rival": 1.0, "w_fuel": 0.5, "w_mobility": 3.0}     # the chosen row of T1_weight_tuning (D-31, checked by a test)
 HUNT = 20                    # rival replies near one van before it gives up (D-24): without it a blocker can hold a van forever
 
 

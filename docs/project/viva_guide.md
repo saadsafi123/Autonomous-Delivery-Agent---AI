@@ -37,6 +37,7 @@ All options: `python run_all.py --viva-project --help`. Slip, lambda, bays, capa
 | Alpha-Beta, depth 5 | 84.5 % fewer nodes than Minimax |
 | C1 against C0 | about +14 points on time, about +6 % route cost |
 | C2 against C1 | no measurable difference |
+| Stress instance | all 149 parcels in 4 days (min-conflicts); at least 3 are needed |
 | Dispatcher | 8/10 requests; probes 6/6 with the validator, 2/6 without |
 
 ## Questions about the whole system

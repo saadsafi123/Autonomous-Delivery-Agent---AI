@@ -26,6 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE_DIR = Path(__file__).resolve().parent / "cache"
+REQUEST_TIMEOUT_MS = 25_000       # one Gemini call; without it a dead connection blocks for minutes
 PLACEHOLDER_KEYS = {"", "key1", "key2", "key3", "your_key_here"}
 
 
@@ -67,7 +68,8 @@ def classify_error(exc):
         return "auth"
     if code == 400 or status == "INVALID_ARGUMENT":
         return "bad_request"
-    if isinstance(exc, (ConnectionError, TimeoutError)):
+    # connection problems, also those wrapped by the http library (httpx.ConnectError, ReadTimeout ... all derive from TransportError)
+    if isinstance(exc, OSError) or any(c.__name__ == "TransportError" for c in type(exc).__mro__):
         return "unavailable"
     return "other"
 
@@ -229,7 +231,8 @@ class GeminiClient:
     def __init__(self, api_key):
         from google import genai
         self._genai = genai
-        self.client = genai.Client(api_key=api_key)
+        from google.genai import types
+        self.client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS))
 
     def generate(self, model, system, turns, tools, temperature=0.0):
         from google.genai import types
