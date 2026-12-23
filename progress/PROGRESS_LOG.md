@@ -2,6 +2,18 @@
 
 Newest entries at the top. Each entry says what was done, where, and what comes next.
 
+## 2026-12-23: Stage 3 done (Task 3, delivery risk)
+- `src/project/risk/`: world_sim (hidden truth), network (structure, counted tables), exact (pgmpy), rejection (own), risk_costs (zones, lambda), experiments. 14 tests. Doc `task3_risk_explained.md`.
+- Explaining away 0.35 -> 0.29. Rejection error ~0.02-0.07 at 1,000 and ~0.002-0.01 at 100,000 samples. pgmpy equals our own full enumeration to 1e-9 (test).
+- Risk moved from districts to 7x7 zones (D-22) because districts changed almost no route; now 4-21 of 31 drives per day change.
+- pgmpy 1.1.2 added to requirements.txt.
+- Next: Stage 4 (Task 1 rival), then the day simulation. Open question for Stage 5: with slip 0.20 the OEL vans often ran dry (tank 160), so the day simulation needs a rule for a stranded van.
+
+## 2026-12-23: Stage 2 done (Task 2, CSP)
+- `src/project/csp/`: model, checker (`check` + independent `replay`), backtracking (MRV, FC, optional LCV), min_conflicts (max-CSP with DEFER), experiments. 35 tests. Docs `task2_csp_model.md`, `task2_csp_explained.md`.
+- Daily: solved with 31 assignments. Stress: no full schedule exists (bound 56 of 149, confirmed by backtracking); min-conflicts serves 45-52.
+- Review found the first pruning rule was not strictly sound; fixed (D-6b) and tested on nine real schedules.
+
 ## 2026-12-22: Stage 1 done (foundation: instance, API, city, parcels)
 
 Done

@@ -20,7 +20,10 @@ Read this file fully at the start of every session. Two specs, the PDF wins if a
 - PROJECT STATUS (update every stage): Stage 0 done (86f9aca, pushed). Stage 1 done: src/project/{instance,api,city,parcels,plots,output,foundation}.py,
   tests/project/test_{generator,foundation}.py, docs/project/foundation_explained.md, T0_city_facts / T0_city_map. Key numbers: plan(depot, OEL stops) = 418
   (4,355 exp, = OEL); fuel network 438/858 cells; slot length L = 495; segments S0..S3 (S2 closed at slot 3); day 0 = 18 std / 7 fragile / 6 cold chain;
-  stress 149 = 102 / 26 / 21. Fast suite 265 passed + 2 skipped (need report/figures from a full run_all). Next: Stage 2 CSP.
+  stress 149 = 102 / 26 / 21. Fast suite 265 passed + 2 skipped (need report/figures from a full run_all).
+  Stage 2 done: src/project/csp/ (T2_*; daily solved with 31 assignments by BT+MRV+FC, stress bound 56 of 149, min-conflicts serves 45-52; prune (d)/(f) only on FINAL trips, D-6b).
+  Stage 3 done: src/project/risk/ (T3_*; 6-node BN from 5,000 runs, pgmpy exact, own rejection sampling, risk per 7x7 zone and slot, D-22; DayConditions is shared with Task 4).
+  Next: Stage 4 rival, Stage 5 day simulation (needs a rule for vans that run dry after slips).
 - Keys: `.env` accepts `GEMINI_API_KEYS=k1,k2` and/or `GEMINI_API_KEY_1=..` .. `GEMINI_API_KEY_7=..` (merged by KeyPool.from_env).
 
 ## Group (this stamp must appear on EVERY plot, table, console log, UI screen and report figure)

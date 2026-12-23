@@ -13,6 +13,9 @@ ROAD SEGMENTS (targets 0-3 of the road_closure disruption)
 
 DISTRICTS (risk areas for Task 3, names for the dispatcher: "is the east corridor risky?")
   north / east / south / west: the four triangles cut by the two diagonals through the grid centre.
+
+ZONES (where traffic actually happens, D-22): 7x7 blocks of cells, the size of the rival window. A jam, an event and a traffic sensor
+  belong to one zone, so a van can drive around a risky zone (a whole district is too large to avoid).
 """
 from __future__ import annotations
 
@@ -48,6 +51,27 @@ def district_of(cell, n=None) -> str:
     if abs(dr) >= abs(dc):
         return "north" if dr < 0 else "south"
     return "east" if dc > 0 else "west"
+
+
+ZONE_SIZE = 7
+
+
+def zone_of(cell) -> tuple:
+    return (cell[0] // ZONE_SIZE, cell[1] // ZONE_SIZE)
+
+
+@lru_cache(maxsize=4)
+def zones(oel_cfg: C.Config = C.DEFAULT) -> dict:
+    """zone -> frozenset of its city cells (zones without any drivable cell are left out)."""
+    out = {}
+    for c in api.city(oel_cfg).cells:
+        out.setdefault(zone_of(c), set()).add(c)
+    return {z: frozenset(v) for z, v in sorted(out.items())}
+
+
+def zone_district(zone) -> str:
+    """The district the zone's centre lies in."""
+    return district_of((zone[0] * ZONE_SIZE + ZONE_SIZE // 2, zone[1] * ZONE_SIZE + ZONE_SIZE // 2))
 
 
 @lru_cache(maxsize=4)

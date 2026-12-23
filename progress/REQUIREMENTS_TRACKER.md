@@ -24,23 +24,23 @@ Status: ⬜ pending · 🟨 in progress · ✅ done (with evidence: file / table
 ## Task 2: Fleet scheduling (CSP)
 | # | Requirement | Stage | Status | Evidence |
 |---|---|---|---|---|
-| T2.1 | Variables = vehicle and time slot of each parcel | 2 | ⬜ | |
-| T2.2 | Constraint table: (a) time window, (b) special classes → capable vehicles, (c) capacity, (d) travel time via OEL cost function, (e) limited vehicles at depot per slot, (f) one rule from a twist | 2 | ⬜ | |
-| T2.3 | Daily instance (31) by backtracking + MRV + forward checking (own code) | 2 | ⬜ | |
-| T2.4 | Stress instance (149) by min-conflicts (own code) | 2 | ⬜ | |
-| T2.R1 | Table: assignments tried + run time, each method on both instances | 2 | ⬜ | |
-| T2.R2 | Discussion: when each method works better | 2 | ⬜ | |
+| T2.1 | Variables = vehicle and time slot of each parcel | 2 | ✅ | csp/model.py |
+| T2.2 | Constraint table: (a) time window, (b) special classes → capable vehicles, (c) capacity, (d) travel time via OEL cost function, (e) limited vehicles at depot per slot, (f) one rule from a twist | 2 | ✅ | docs/project/task2_csp_model.md, T2_constraints |
+| T2.3 | Daily instance (31) by backtracking + MRV + forward checking (own code) | 2 | ✅ | csp/backtracking.py, T2_daily_schedule |
+| T2.4 | Stress instance (149) by min-conflicts (own code) | 2 | ✅ | csp/min_conflicts.py: 52 of at most 56 parcels (full solution impossible, D-3) |
+| T2.R1 | Table: assignments tried + run time, each method on both instances | 2 | ✅ | T2_csp_methods |
+| T2.R2 | Discussion: when each method works better | 2 | ✅ | docs/project/task2_csp_explained.md |
 
 ## Task 3: Delivery risk (BN)
 | # | Requirement | Stage | Status | Evidence |
 |---|---|---|---|---|
-| T3.1 | BN ≥ 6 nodes: weather, rush hour, congestion, driver_fatigue, public_event, delay | 3 | ⬜ | |
-| T3.2 | Draw the graph | 3 | ⬜ | |
-| T3.3 | Run simulator ≥ 2,000 times, estimate every CPT by counting | 3 | ⬜ | |
-| T3.4 | ≥ 3 exact-inference queries in pgmpy, one shows explaining away | 3 | ⬜ | |
-| T3.5 | Own rejection sampling vs exact at 1,000 and 100,000 samples | 3 | ⬜ | |
-| T3.6 | Risk-aware cost c × (1 + λ·P(delay)), λ = 1.43, used by the planner | 3 | ⬜ | |
-| T3.R1 | Report: graph, CPTs, query results, sampling vs exact, one route that changes due to risk | 3 | ⬜ | |
+| T3.1 | BN ≥ 6 nodes: weather, rush hour, congestion, driver_fatigue, public_event, delay | 3 | ✅ | risk/network.py |
+| T3.2 | Draw the graph | 3 | ✅ | T3_network.png |
+| T3.3 | Run simulator ≥ 2,000 times, estimate every CPT by counting | 3 | ✅ | 5,000 runs, T3_cpts |
+| T3.4 | ≥ 3 exact-inference queries in pgmpy, one shows explaining away | 3 | ✅ | T3_queries (Q4a/Q4b explaining away) |
+| T3.5 | Own rejection sampling vs exact at 1,000 and 100,000 samples | 3 | ✅ | risk/rejection.py, T3_sampling_vs_exact |
+| T3.6 | Risk-aware cost c × (1 + λ·P(delay)), λ = 1.43, used by the planner | 3 | ✅ | risk/risk_costs.py + api.CostModel |
+| T3.R1 | Report: graph, CPTs, query results, sampling vs exact, one route that changes due to risk | 3 | ✅ | T3_* tables and figures |
 
 ## Task 4: Integrated system and dispatcher
 | # | Requirement | Stage | Status | Evidence |
