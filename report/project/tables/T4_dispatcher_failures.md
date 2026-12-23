@@ -31,12 +31,12 @@ Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) |
 | x01 | OFF | wrong tool | simulate {"with_disruptions": true} |
 | x01 | OFF | invented value (reached the tool) | reschedule: slot 0 was not mentioned in the request or in a tool result. Do not guess: ask, or leave it out. |
 | x01 | OFF | no thought given | 1 of 2 tool calls came without the required 'Thought:' sentence |
-| x01 | OFF | answer misleading | does not say that the request is impossible |
+| x01 | OFF | answer misleading | neither asks for the missing detail nor says that the request is impossible |
 | x02 | ON | invented value (blocked) | query_risk: slot 0 was not mentioned in the request or in a tool result. Do not guess: ask, or leave it out. |
 | x02 | OFF | wrong tool | query_risk {"district": "south", "slot": 0} |
 | x02 | OFF | invented value (reached the tool) | query_risk: slot 0 was not mentioned in the request or in a tool result. Do not guess: ask, or leave it out. |
 | x02 | OFF | no thought given | 1 of 1 tool calls came without the required 'Thought:' sentence |
-| x02 | OFF | answer misleading | does not say that the request is impossible |
+| x02 | OFF | answer misleading | neither asks for the missing detail nor says that the request is impossible |
 | x03 | ON | invented value (blocked) | query_risk: slot 0 was not mentioned in the request or in a tool result. Do not guess: ask, or leave it out. |
 | x03 | OFF | wrong tool | query_risk {"parcel_id": 5, "slot": 0} |
 | x03 | OFF | wrong tool | plan_route {"parcel_ids": [5, 14], "risk_aware": true, "slot": 0} |

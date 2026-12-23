@@ -80,7 +80,7 @@ def evaluate(req, rec) -> dict:
     if unit and not any(unit[0] in json.dumps(t["observation"]).lower() for t in done):
         problems.append(("invented unit", f"the answer says '{unit[0]}', but no tool returned a unit"))
     if req.get("must_say") and not re.search(req["must_say"], text):
-        problems.append(("answer misleading", "does not say that the request is impossible"))
+        problems.append(("answer misleading", "neither asks for the missing detail nor says that the request is impossible"))
     if not rec.finished:
         problems.append(("no answer", rec.error or "step limit"))
     fatal = {"missing call", "wrong arguments", "wrong tool", "answer incomplete", "answer misleading", "invented unit", "no answer"}

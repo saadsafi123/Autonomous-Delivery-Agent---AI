@@ -1,6 +1,6 @@
 # Task 4 explained: one simulated day, and C0 / C1 / C2
 
-Regenerate: `python -m src.project.fleet.compare` (~8 min, 30 days) -> tables `T4_config_*`, `T4_risk_isolated`, `T4_day_log`.
+Regenerate: `python -m src.project.fleet.compare` (about 10 min, 30 days) -> tables `T4_config_*`, `T4_risk_isolated`, `T4_day_log`.
 
 ## Files
 - `fleet/day_sim.py`: the day. `fleet/baseline.py`: C0. `fleet/compare.py`: the experiment.

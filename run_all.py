@@ -2,7 +2,7 @@
 
   python run_all.py                       full run (every Part's generator, 30+ scenarios)      -> report/tables, report/figures
   python run_all.py --quick               reduced seeds / scenarios / caps, a few minutes         -> report/quick/...
-  python run_all.py --project-only [--quick]  only the semester project (t0_ ... t4_ sections)            -> report/project/... (~15 min)
+  python run_all.py --project-only [--quick]  only the semester project (t0_ ... t4_ sections)            -> report/project/... (15-30 min)
   python run_all.py --viva-project [changes]  rerun the project for ONE changed parameter in under 5 minutes (see src/project/viva.py)
   python run_all.py --only b_search,c_game    only some sections (comma separated; --list shows the names)
   python run_all.py --viva [overrides]    the live-viva mode: plan + algorithm comparison + a short game batch for ONE changed

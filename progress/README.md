@@ -23,4 +23,4 @@ OEL and Project/
 ```
 
 ## Current status
-Planning done. Stage 0 (setup and reorganisation) is next and starts when the user asks to execute the plan.
+All stages of PLAN.md are done (2026-12-23). Open for the group: team contributions in the report, rehearsal. See the top entry of PROGRESS_LOG.md.

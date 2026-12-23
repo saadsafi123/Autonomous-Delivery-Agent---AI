@@ -3,15 +3,34 @@
 Group (shown on every plot, table, console log, UI screen and report figure):
 Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)
 
-> **Project work is in progress on branch `project`.** The plan, the decisions and the status are in [progress/](progress/README.md)
-> (start with [progress/PLAN.md](progress/PLAN.md)). Specs: [docs/specs/](docs/specs/). The OEL below is finished and stays
-> reproducible; its docs moved to [docs/oel/](docs/oel/). Project docs go to [docs/project/](docs/project/).
->
-> Project instance: `python oel_instance.py --project 466810 457366 486682 465967` (fleet 3, capacity 4, 31 parcels/day,
-> stress test 149, 12 slots, 1 charging bay, risk lambda 1.43, disruptions at slots 3 / 4 / 8). LLM keys: copy `.env.example`
-> to `.env` (one key per line `GEMINI_API_KEY_1=` ... or a comma list `GEMINI_API_KEYS=`); `.env` is never committed.
-> Fast installs into the venv only: `python -m venv .venv`, `.venv\Scripts\python -m pip install uv`,
-> `.venv\Scripts\uv pip install --python .venv\Scripts\python.exe -r requirements.txt`.
+A small delivery company in the city of our OEL: three vans, 31 parcels a day, one depot bay, a rival, traffic delays and three disruptions.
+
+| Task | What it does | Code | Explained in |
+|---|---|---|---|
+| Foundation | `plan(start, goals)`, `cost(a, b)`, fuel-aware drives, parcels | `src/project/{api,city,parcels,instance}.py` | [foundation](docs/project/foundation_explained.md) |
+| 1 Rival | Minimax / Alpha-Beta in a 7x7 window, slips, replanning | `src/project/rival/` (uses `src/game/`) | [task 1](docs/project/task1_rival_explained.md) |
+| 2 Scheduling | CSP: backtracking + MRV + forward checking, min-conflicts | `src/project/csp/` | [model](docs/project/task2_csp_model.md), [task 2](docs/project/task2_csp_explained.md) |
+| 3 Risk | Bayesian network, exact inference, rejection sampling, risk-aware costs | `src/project/risk/` | [task 3](docs/project/task3_risk_explained.md) |
+| 4 System | day simulation, disruptions, C0/C1/C2 | `src/project/fleet/` | [system](docs/project/task4_system_explained.md) |
+| 4 Dispatcher | LLM agent with four tools and a validator | `src/project/dispatcher/` | [dispatcher](docs/project/task4_dispatcher_explained.md) |
+
+## Run it
+```
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt       (Linux/macOS: .venv/bin/python)
+
+python run_all.py --project-only          every project table and figure (15 to 30 min) -> report/project/
+python run_all.py --project-only --quick  the same with fewer repetitions
+python run_all.py                         OEL + project (about 3 hours)
+python run_all.py --viva-project --slip 0.1       rerun everything for one changed parameter (1-2 min; --help lists all)
+streamlit run app/control_tower.py        the dashboard
+python report/project/build_project_report.py     the report from the saved tables (PDF needs Word)
+python -m pytest tests/project -m "not slow"      the project tests
+```
+Use the Python of the virtual environment for all commands. The dispatcher replays saved answers without a key. For live questions copy `.env.example` to `.env` and
+add Gemini keys (`GEMINI_API_KEY_1=` ...); `.env` is never committed.
+
+Report: [report/project/report/Project_report.pdf](report/project/report/). Demo script and likely questions: [viva guide](docs/project/viva_guide.md). Decisions, status and log: [progress/](progress/README.md).
 
 ---
 

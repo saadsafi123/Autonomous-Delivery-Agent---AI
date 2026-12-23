@@ -2,6 +2,31 @@
 
 Newest entries at the top. Each entry says what was done, where, and what comes next.
 
+## 2026-12-23: Stages 4 to 10 (rival, day simulation, comparison, dispatcher, dashboard, one command, report)
+
+Done
+- **Stage 4 (Task 1)** `src/project/rival/`: OEL game code drives the fleet's vans. 120 paired games: Alpha-Beta does not beat the follower; dodging burns fuel.
+- **Stages 5-6 (Task 4)** `src/project/fleet/`: day simulation with slips, rival, delays and the three disruptions; C0/C1/C2 on 30 paired days. C1 is about 14 points better than C0 in punctuality; C2 - C1 shows no measurable difference (explained by `T4_risk_isolated`).
+- **Stage 7** `src/project/dispatcher/`: four tools, validator with an origin check, 10 requests + 6 probes, one live run, answers cached.
+- **Stage 8** `app/control_tower.py`: 8 tabs, `?tab=` links. **Stage 9** `run_all.py --project-only` and `--viva-project` (1-2 min).
+- **Stage 10** report builder `report/project/build_project_report.py`, viva guide, explainers for every task.
+
+Mistakes found on the way (all fixed, most have a test)
+- The daily solver stopped after 5 *seconds*, so a busy computer could change a day. Now it counts assignments.
+- A van on a closing road could be trapped there. It may now drive off.
+- With a moved depot some fragile drives had no route and a van waited for ever: `leg()` falls back to the shortest paths (D-29).
+- Min-conflicts got stuck on overloaded trips (the hidden lateness was not counted) and could end one repair short of a valid schedule.
+- The viva mode crashed with the fuel twist off and with a depot on a blocked cell.
+- The first full run took 33 minutes because every worker cached over 1 GB of city tables on an 8 GB computer. Smaller caches fixed that. The built-in way to replace
+  workers (`max_tasks_per_child`) then hung for ever; now each 10 days get a fresh pool (with a regression test).
+- We wrote that C1 costs more because it needs longer routes. Checking (`T4_planned_routes`) showed that this is wrong; the text now says so.
+- The dispatcher evaluation accepted "489 minutes" although no tool returns a unit. It now counts as a failure (8/10 instead of 10/10).
+
+Open for the group
+- Fill in "Team Contributions" in `report/project/build_project_report.py`, then rebuild the report.
+- Read the explainers and rehearse with `docs/project/viva_guide.md`.
+- Optional: a full OEL run (`python run_all.py`, about 3 hours) regenerates the OEL figures, which are not in the repository.
+
 ## 2026-12-23: Stage 3 done (Task 3, delivery risk)
 - `src/project/risk/`: world_sim (hidden truth), network (structure, counted tables), exact (pgmpy), rejection (own), risk_costs (zones, lambda), experiments. 14 tests. Doc `task3_risk_explained.md`.
 - Explaining away 0.35 -> 0.29. Rejection error ~0.02-0.07 at 1,000 and ~0.002-0.01 at 100,000 samples. pgmpy equals our own full enumeration to 1e-9 (test).
@@ -11,7 +36,7 @@ Newest entries at the top. Each entry says what was done, where, and what comes 
 
 ## 2026-12-23: Stage 2 done (Task 2, CSP)
 - `src/project/csp/`: model, checker (`check` + independent `replay`), backtracking (MRV, FC, optional LCV), min_conflicts (max-CSP with DEFER), experiments. 35 tests. Docs `task2_csp_model.md`, `task2_csp_explained.md`.
-- Daily: solved with 31 assignments. Stress: no full schedule exists (bound 56 of 149, confirmed by backtracking); min-conflicts serves 45-52.
+- Daily: solved with 31 assignments. Stress: no full schedule exists (bound 56 of 149, confirmed by backtracking); min-conflicts serves 47-51 (after the repair step of Stage 9).
 - Review found the first pruning rule was not strictly sound; fixed (D-6b) and tested on nine real schedules.
 
 ## 2026-12-22: Stage 1 done (foundation: instance, API, city, parcels)

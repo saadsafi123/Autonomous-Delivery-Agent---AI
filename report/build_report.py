@@ -214,7 +214,7 @@ class Report:
         """Caption above, rule-style table, note with source and the stamp below."""
         self.tn += 1
         roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV",
-                 "XVI", "XVII", "XVIII", "XIX", "XX"][self.tn - 1]
+                 "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII", "XXIII", "XXIV", "XXV", "XXVI", "XXVII", "XXVIII"][self.tn - 1]
         cp = fmt(self.doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER, 4, 2, keep_next=True)
         set_font(cp.add_run(f"TABLE {roman}"), 8, small_caps=False)
         cp2 = fmt(self.doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER, 0, 2, keep_next=True)
