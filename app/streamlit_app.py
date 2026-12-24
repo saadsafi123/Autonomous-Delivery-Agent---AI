@@ -283,29 +283,27 @@ def _llm_pool(live):
 
 
 def llm_explained():
-    """Closed section: how the dispatcher works, what the colours mean, what is saved and what is calculated now."""
-    with st.expander("How does this work?"):
-        st.markdown("Think of a restaurant. **Gemini is the waiter**: it understands what you want and passes on the order. **Our planner is the kitchen**: it does the real work. "
-                    "The waiter never cooks, and Gemini never calculates a route.")
-        st.markdown("**The steps, with the request \"Deliver stop 3 first\"**")
+    """Closed section: the working steps of the dispatcher, its tools, and how to read the result."""
+    from src.llm.agent import MAX_STEPS
+    with st.expander("How the LLM dispatcher works"):
+        st.markdown("The dispatcher is a tool-calling LLM agent. The LLM (Gemini) interprets the request; every route, cost and fuel value is computed by our own planner from Part B.")
+        st.markdown(
+            "1. **Request:** the user enters a delivery request in natural language, for example \"Deliver stop 3 first\".\n"
+            "2. **Thought:** Gemini receives the request with the instance facts (stops, terrain costs, available tools) and decides what is needed.\n"
+            "3. **Action:** Gemini selects a tool and generates its arguments, for example `plan_route(stop_order=[3])`.\n"
+            "4. **Validation:** the validator checks the tool name and arguments against the instance. Invalid arguments are rejected before execution, and the reason is returned to Gemini for correction.\n"
+            "5. **Execution:** our tool runs. `plan_route` searches with A* (or the requested algorithm) under the one-way, fuel and fragile-cargo rules and the constraints of the request.\n"
+            "6. **Observation:** the result (route, cost, fuel, delivery order, or the reason why no route exists) is returned to Gemini.\n"
+            f"7. **Repeat or finish:** Gemini calls another tool or gives the final answer. The loop is limited to {MAX_STEPS} steps.")
+        st.markdown("**Mapping to the Sense-Reason-Act cycle (Lab 3):** Sense = request and Observation, Reason = Thought, Act = Action.")
         stamped_table(pd.DataFrame([
-            ("1", "You", "write a normal sentence", "Deliver stop 3 first"),
-            ("2", "Gemini (Thought, Action)", "chooses a tool and fills in its inputs", "plan_route, stop_order = [3]"),
-            ("3", "Validator", "checks the inputs before the tool runs", "does stop 3 exist? yes"),
-            ("4", "Our planner (Observation)", "calculates the route with A* and our rules", "route, cost, fuel"),
-            ("5", "Gemini (Final answer)", "explains the result in words", "The route is planned ..."),
-        ], columns=["step", "who", "what they do", "example"]))
-        st.markdown("**The three tools:** `plan_route` finds a route, `simulate` drives it once with slips, `check_fragile_exposure` counts the mud and water the fragile parcel crosses.")
-        st.markdown("**What the colours mean**\n"
-                    "- :green[**Green**]: Gemini's answer is correct. \"This is impossible\" can also be a correct answer.\n"
-                    "- :blue[**Blue**]: only a note, for example Gemini used a tool that nobody asked for.\n"
-                    "- :orange[**Yellow**]: the validator stopped a wrong input before it was used.\n"
-                    "- :red[**Red**]: Gemini made a mistake. The app itself is working. We show these mistakes because the assignment asks us to record them.")
-        st.markdown("**Saved or live?**\n"
-                    "- **Saved** (normal): Gemini's words for the 20 requests were recorded once, so this works without internet. The routes, costs and checks are **calculated now** by our own code. "
-                    "If our planner gave another result, the saved words would no longer fit, and the app would say so.\n"
-                    "- **Live** (tick the box): Gemini answers now, so you can write your own sentence. Its words, and its mistakes, can be different each time. "
-                    "The same inputs and settings always give the same route.")
+            ("plan_route", "plans a route with a Part B algorithm", "algorithm, stop_order, avoid_terrains, max_fuel, forbidden_cells"),
+            ("simulate", "executes a route in the stochastic simulator with slips", "route_id, slip_probability, seed"),
+            ("check_fragile_exposure", "custom tool for our third twist: rough cells crossed and damage cost", "route_id"),
+        ], columns=["tool", "purpose", "arguments"]))
+        st.markdown("**Evaluation:** each of the 20 test requests is compared with its known correct result. "
+                    ":green[Green] = correct, :blue[blue] = correct with a remark (such as an unnecessary tool call), :orange[yellow] = argument rejected by the validator, :red[red] = LLM error.")
+        st.markdown("**Execution modes:** in replay mode the recorded Gemini responses are reused, while the validator and all tools run again. In live mode Gemini is called through its API.")
 
 
 def tab_llm(cfg, ctx, p):
@@ -313,7 +311,7 @@ def tab_llm(cfg, ctx, p):
     from src.llm.evaluate import evaluate_run
     from src.llm.keypool import KeyPool, redact
     from src.llm.make_requests import load
-    st.markdown("Write a delivery request in normal words. **Gemini** (an AI) understands the sentence, and **our own planner** finds the route.")
+    st.markdown("Enter a delivery request in natural language. The LLM (**Gemini**) interprets it and calls our tools; **our own planner** computes the route.")
     llm_explained()
     reqs = load()
     n_keys = len(KeyPool.from_env())

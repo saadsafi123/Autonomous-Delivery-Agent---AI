@@ -93,7 +93,7 @@ Review (latest, wins over older lines below)
   The old Next step / Last turn / autoplay loop in the app is gone; draw_grid (matplotlib) is still used by `--viva`.
 - New UI tab "How it works" (tab_how): own h taken apart per turn of the A* route (ui_backend.heuristic_steps / draw_heuristic), live with the sidebar; chart, saved results table and
   algorithm one-liners sit in closed expanders; Play tab has a closed 'two agents' section (agents_explained) (user asked; no viva questions in the UI). heuristics.mst_edges returns the tree links (mst_weight = their sum, same values). After editing src/, restart the app (Streamlit keeps old modules).
-- LLM tab explains itself (llm_explained, closed): waiter/kitchen, 5 steps, colours, saved vs live; tool results and findings in plain words (ui_backend.tool_sentence / event_sentence);
+- LLM tab explains itself (llm_explained, closed): written for the teacher (user asked: technical steps only, no analogies in the UI), 7 steps, Sense-Reason-Act, tools, colours, replay vs live; tool results and findings in plain words (ui_backend.tool_sentence / event_sentence);
   no verdict without an answer key; own sentences get a stable cache id. Live Gemini checked again (one new sentence, 2 calls, flash-lite, correct route cost 493).
 - All 283 tests pass (slow ones included), viva rerun with a new start took 91 s.
 - New: docs/START_HERE.md (simple overview, read first), .streamlit/config.toml, tests for the scoring, `--viva --start` and partial run logs. report/figures is committed now.

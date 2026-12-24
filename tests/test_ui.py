@@ -220,7 +220,7 @@ def test_llm_tab_replays_a_recorded_request_without_network(at):
         assert not at.exception
         return at.tabs[3]
     tab = run(6)                                                                 # right answer, one unneeded tool: green + blue, no red
-    assert any("Step 1" in str(e.label) for e in tab.expander) and any("How does this work" in str(e.label) for e in tab.expander)
+    assert any("Step 1" in str(e.label) for e in tab.expander) and any("How the LLM dispatcher works" in str(e.label) for e in tab.expander)
     assert any("cost 481, fuel 422" in m.value for m in tab.markdown)
     assert tab.success and not tab.error and any("nobody asked for" in i.value for i in tab.info)
     tab = run(9)                                                                 # wrong input name, stopped by the validator: yellow, then right

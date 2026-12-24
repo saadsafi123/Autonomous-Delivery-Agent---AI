@@ -53,7 +53,7 @@ A drawing page in plain HTML + JavaScript with no library. **It calculates no ro
   Under the map, two closed sections open on a click: `agents_explained()` (naive follower and game agent side by side, plus the saved 30-game result read from
   `C_paired_outcomes.csv`) and the final result with the win / draw / loss rule.
 * Algorithm comparison tab: runs the selected algorithms under the same caps (button, because DLS and IDS can each use the whole time cap).
-* LLM tab: `llm_explained()` is a closed section that explains the dispatcher (waiter and kitchen, the five steps, the colours, saved or live). Normal mode replays Gemini's
+* LLM tab: `llm_explained()` is a closed section that explains the dispatcher for the viva (seven steps from request to final answer, Sense-Reason-Act mapping, the three tools, evaluation colours, replay or live mode). Normal mode replays Gemini's
   words from `src/llm/cache` (no key); the tools (planner, simulator, validator) always run now. The live checkbox exists only if `KeyPool.from_env()` finds keys (only the COUNT is shown).
   Every step is shown as Thought / Action / Observation; `ui_backend.tool_sentence()` turns the tool result into words and *Raw tool result* shows the original data. Then the route on the map.
   Colours: green = right answer, blue = a note (`event_sentence()`), yellow = the validator stopped an input, red = Gemini made a mistake. A request without an answer key gets no verdict.
