@@ -4,7 +4,7 @@ Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) |
 
 **CONTROLLED EXPERIMENT. NOT real LLM behaviour.** A perfect mock dispatcher (OracleLLM) is wrapped so that each tool call is corrupted with probability 0.3 (one invalid argument, kinds listed below), 10 seeds x 20 requests, identical corruption in both arms. Nothing here says how often Gemini makes these mistakes; it shows what the validator does WHEN a model does.
 
-**Real LLM result (Part D, Gemini, 20 requests, no injection):** validator OFF 20/20 (100%) [84, 100], validator ON 20/20 (100%) [84, 100]. The real data cannot show a validator gain because the model made 1 invalid argument in 20 requests and corrected it from the tool's echo. The experiment below is the stress test the real data cannot give.
+**Real LLM result (Part D, Gemini, 20 requests, no injection):** validator OFF 17/20 (85%) [64, 95], validator ON 17/20 (85%) [64, 95]. The real data cannot show a validator gain because the model made 1 invalid argument in 20 requests and corrected it from the tool's echo. The experiment below is the stress test the real data cannot give.
 
 | arm | runs | success |
 |---|---|---|
