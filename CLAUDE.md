@@ -97,9 +97,17 @@ Review (latest, wins over older lines below)
   no verdict without an answer key; own sentences get a stable cache id. Live Gemini checked again (one new sentence, 2 calls, flash-lite, correct route cost 493).
 - Saved results tab: 12 KEY_RESULTS first (src/results_index.py: question, finding, how to read, proof strings checked against the tables by a test; if a regenerated table changes, update
   the finding), all 37 tables / 17 figures in one closed section. Algorithm comparison has a closed "How to read this comparison".
+- Saved results audited (all 37 tables, 17 figures; totals, loss causes, optimal costs and ablation agree between tables). Fixed from the saved data, no experiment rerun: C_slip_replanning.png (line ran
+  backwards, old duplicate rows), "58 of 60 losses" -> 58 of 60 GAMES lost to fuel (59 losses), turn-limit column in C_wait_cost_study, legends/labels of three Part C figures, "placeholder" wording in
+  B_algorithm_comparison, note in D_llm_requests that the fallback model answered part of requests 9, 12, 20. C_game_results.png is an OLD figure (no code writes it any more), labelled as old in the index.
+  The +21 % at slip 0.05 (cost 506) is one seed set: other sets of 30 gave 463 to 507.
+- Report finalized against the PDF, 10 pages (the limit): PEAS with sensors, environment table justified by the twists, reason for each evaluation feature, TWO traces labelled
+  SENSE / REASON / ACT (requests 9 and 17), Wilson intervals in the scenario game table, delivered share in the slip table, references in citation order, wide three-panel figures. Wording: the game agent
+  "did not outperform" the naive follower (it was better in 2 game-pairs, worse in 27). Every complete tour burns at least 323 (304 is only the heuristic's lower bound).
+  Open for the group: confirm the Team Contributions text; decide whether to state the use of AI assistance.
 - All 285 tests pass (slow ones included), viva rerun with a new start took 91 s.
 - New: docs/START_HERE.md (simple overview, read first), .streamlit/config.toml, tests for the scoring, `--viva --start` and partial run logs. report/figures is committed now.
-- Report renamed: report/report/AI_OEL_report.{docx,pdf} (9 pages). `run_all.py --only ...` writes report/run_log_partial.txt, never the full-run log that the report reads.
+- Report renamed: report/report/AI_OEL_report.{docx,pdf}. `run_all.py --only ...` writes report/run_log_partial.txt, never the full-run log that the report reads.
 - LLM scoring corrected: 17/20 (failures 10, 14, 19), see Part D below. The app shows the verdict under the answer.
 - Fixed: `--viva --start` was ignored; wait-cost numbers in the report now read from C_wait_cost_study (13/14/3 at wait 0, 12/5/13 at wait 8, slip 0); duplicate rows in C_slip_replanning; Part C docs rewritten.
 - Rechecked in a clean clone: Parts A, B, D and the Part C tables C_minimax_node_counts and C_slip_replanning give the same results (only timings differ). The long Part C games and the 30-scenario runs were NOT rerun.

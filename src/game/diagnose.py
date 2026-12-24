@@ -239,7 +239,7 @@ def main(argv=None):
         print("wait-cost sensitivity", flush=True)
         ws = wait_cost_sensitivity(cfg, n)
         cols = [("wait_cost", "wait cost"), ("slip", "slip"), ("win", "win"), ("draw", "draw"), ("loss", "loss"), ("fuel", "fuel"),
-                ("standoff", "standoff"), ("budget", "budget"), ("mean_cost", "mean cost"), ("mean_turns", "mean turns"),
+                ("limit", "turn limit"), ("standoff", "standoff"), ("budget", "budget"), ("mean_cost", "mean cost"), ("mean_turns", "mean turns"),
                 ("waits_rival_adjacent_share", "waits next to rival")]
         _write(out, "C_wait_cost_study", "SENSITIVITY: price of waiting (rival patience 2, tank 160, counts of 30 games)", ws,
                to_md(ws, cols, {"mean_cost": "{:.0f}", "mean_turns": "{:.0f}", "slip": "{:.2f}", "waits_rival_adjacent_share": "{:.2f}"}))

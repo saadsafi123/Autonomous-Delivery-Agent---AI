@@ -413,7 +413,7 @@ def save_budgets(df, out):
 def save_capacity(df, out):
     d, oc = _outcome_cols(df)
     cols = [("capacity", "tank"), ("fuel_reserve", "reserve"), ("optimal_cost", "slip-free optimum"), ("plan_expansions", "A* expansions"),
-            ("build_seconds", "setup s"), ("reachable_states", "reachable states"), ("stations", "refuel points")] + oc
+            ("build_seconds", "setup s (0.0 = already cached)"), ("reachable_states", "reachable states"), ("stations", "refuel points")] + oc
     _write(out, "C_fuel_capacity_sensitivity", "SENSITIVITY (not the main result): fuel capacity at slip 0.20 (the instance keeps 160)",
            d, to_md(d, cols, {"cost_mean": "{:.0f}", "build_seconds": "{:.1f}", "reachable_states": "{:,}"}))
 
@@ -463,16 +463,17 @@ def save_figures(nodes, tune, patience, robust, slip, out):
         ax.set_title(f"Weight tuning, {len(tune)} sets, tuning seeds")
         finish(fig, "C_weight_tuning.png")
     if patience is not None:
-        fig, ax = plt.subplots(figsize=(15, 7.5))
-        _outcome_bars(ax, patience, [f"({i+1})" for i in range(len(patience))])
+        fig, ax = plt.subplots(figsize=(15, 6))
+        _outcome_bars(ax, patience, [f"{'game agent' if 'alpha' in r.agent else 'naive follower'}\nrival stay {r.rival_max_stay}\nslip {r.slip:g}" for _, r in patience.iterrows()])
         ax.set_title(f"Naive vs game agent, n = {int(patience.n[0])} per group (same seeds)")
-        note = "\n".join(f"({i+1}) slip {r.slip:g}, reserve {r.fuel_reserve:g}, stay {r.rival_max_stay}, {r.agent}" for i, r in patience.iterrows())
-        fig.text(0.01, 0.01, note, fontsize=4.8, va="bottom")
-        finish(fig, "C_rival_patience.png", (0, 0.40, 1, 1))
+        ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0))                  # next to the bars, so no bar is hidden
+        finish(fig, "C_rival_patience.png")
     if robust is not None:
         fig, ax = plt.subplots(1, 2, figsize=(11, 4.6))
         labels = [f"slip {r.slip:g}\nres {r.fuel_reserve:g}" for _, r in robust.iterrows()]
         _outcome_bars(ax[0], robust, labels)
+        ax[0].legend(loc="upper left", fontsize=8)
+        ax[0].set_ylim(0, 1.3)                                                   # room for the legend above the bars
         ax[0].set_title("win / draw / loss")
         bottom = [0] * len(robust)
         for k, col in (("loss_fuel", "#e76f51"), ("loss_limit", "#444444"), ("loss_standoff", "#6a4c93"), ("loss_budget", "#8d99ae"), ("loss_other", "#cccccc")):

@@ -58,7 +58,7 @@ Regenerate everything with `python run_all.py` (section names in the third colum
 | 20 natural-language requests of increasing difficulty | `src/llm/requests_20.json` (difficulty 1 to 5, hidden gold answers) | done |
 | LLM vs planner on success, cost, number of tool calls; record wrong tool / invented arguments / ignored constraints | T: `D_llm_requests`, `D_validator_on_vs_off`, `D_llm_failures`, `docs/part_d_llm_agent.md` | done: 17/20 succeed, 5 unneeded-tool runs, 1 invented argument, 1 ignored constraint; the three failures (requests 10, 14, 19) are analysed in `docs/part_e_failure_analysis.md` section 5 |
 | Validation layer and the improvement it gives | `src/llm/validator.py` (13 error types), T: `D_validator_on_vs_off`, `D_validator_fault_injection` | partial: the gain on real model output is zero (the model self-corrected); the improvement is demonstrated only by controlled fault injection (87/87 caught; 182/200 vs 200/200 successes) |
-| Thought/Action/Observation trace of at least two runs, mapped to Sense-Reason-Act | `report/traces/D_trace_request3_success.md`, `D_trace_request17_full_thoughts.md` and `D_trace_request10_failure.md` (a Thought at every tool call), `D_trace_request14_failure.md`, `D_trace_request19_failure.md`, `D_trace_request9_validator_correction.md`; `docs/part_d_llm_agent.md` (mapping table) | done |
+| Thought/Action/Observation trace of at least two runs, mapped to Sense-Reason-Act | requests 9 and 17 printed in the report (Section VI) with the role of every line; `report/traces/D_trace_request3_success.md`, `D_trace_request17_full_thoughts.md` and `D_trace_request10_failure.md` (a Thought at every tool call), `D_trace_request14_failure.md`, `D_trace_request19_failure.md`, `D_trace_request9_validator_correction.md`; `docs/part_d_llm_agent.md` (mapping table) | done |
 | Keys only in `.env` | `src/llm/keypool.py`, `.gitignore`, test that no key appears in logs/cache/docs | done. The replay (`python -m src.llm.run`) needs no key |
 
 ## Part E: integration, UI, evaluation
@@ -78,7 +78,7 @@ Regenerate everything with `python run_all.py` (section names in the third colum
 | Deliverable | Evidence | Status / note |
 |---|---|---|
 | Source repository with README, requirements file, `run_all.py` | `README.md`, `requirements.txt` (pinned, install tested in a fresh virtual environment), `run_all.py` | done |
-| Report of 8 to 10 pages in IEEE format | `report/report/AI_OEL_report.pdf` (and `.docx`), 9 pages, built by `report/build_report.py` | done |
+| Report of 8 to 10 pages in IEEE format | `report/report/AI_OEL_report.pdf` (and `.docx`), 10 pages, built by `report/build_report.py` | done |
 | Working UI demo | `streamlit run app/streamlit_app.py` | done |
 | Viva with live modification | `docs/viva_guide.md`, `python run_all.py --viva ...` | prepared; every member still has to read `docs/START_HERE.md` and the `*_explained.md` files |
 

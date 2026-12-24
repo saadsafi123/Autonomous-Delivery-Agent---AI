@@ -29,3 +29,5 @@ Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) |
 | 18 | 5 | infeasible fuel | yes | nan | nan | 1 | 0 | infeasible | nan | 1 | - |
 | 19 | 5 | wrong stop number | NO | nan | nan | 0 | 0 | refuse | nan | 0 | misreport |
 | 20 | 5 | refuse (unsupported) | yes | nan | nan | 0 | 0 | refuse | nan | 0 | - |
+
+While the primary model was rate limited, the fallback model answered at least one step of request(s) 9, 12, 20.

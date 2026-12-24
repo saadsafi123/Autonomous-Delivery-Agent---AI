@@ -203,6 +203,7 @@ def save_figure(df, out):
         t = pd.DataFrame({k: d[f"p_{k}_rate"] for k in ("win", "draw", "loss")} | {f"{k}_lo": d[f"p_{k}_lo"] for k in ("win", "draw", "loss")}
                          | {f"{k}_hi": d[f"p_{k}_hi"] for k in ("win", "draw", "loss")})
         _outcome_bars(ax, t, [f"stay {r.rival_max_stay}\nslip {r.slip:g}" for _, r in d.iterrows()])
+        ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0))                  # next to the bars, so no bar is hidden
         ax.set_title(f"{name}: PAIRED outcome (vs the same seed without the rival), n = {int(d.n[0])}")
     fig.text(0.5, 0.005, C.stamp(), ha="center", fontsize=6)
     fig.tight_layout(rect=(0, 0.02, 1, 1))

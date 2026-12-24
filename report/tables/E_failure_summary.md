@@ -4,8 +4,8 @@ Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) |
 
 | failure mode | how often | source table |
 |---|---|---|
-| fuel stranding, slip 0.05 (game agent, 60 games over 2 patience values) | 41 of 60 paired losses are fuel; 40 of them already strand without the rival | E_game_scenarios_games |
-| fuel stranding, slip 0.2 (game agent, 60 games over 2 patience values) | 58 of 60 paired losses are fuel; 58 of them already strand without the rival | E_game_scenarios_games |
+| fuel stranding, slip 0.05 (game agent, 60 games over 2 patience values) | 41 of 60 games are lost because the fuel runs out; 40 of these already strand without the rival | E_game_scenarios_games |
+| fuel stranding, slip 0.2 (game agent, 60 games over 2 patience values) | 58 of 60 games are lost because the fuel runs out; 58 of these already strand without the rival | E_game_scenarios_games |
 | rival standoff (waits >= 30% of turns) | 11 of 240 games (stay 0: 2, stay 2: 9) | E_game_scenarios_games |
 | fuel stranding in the baseline (no rival), assigned instance, 30 seeds | slip 0: 0/30; slip 0.05: 8/30; slip 0.1: 16/30; slip 0.2: 23/30 | C_paired_outcomes |
 | DLS hits the cap | 1 of 2 problems (FULL) | B_algorithm_comparison |

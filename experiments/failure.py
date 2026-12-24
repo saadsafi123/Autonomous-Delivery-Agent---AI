@@ -40,7 +40,7 @@ def rows_for(out):
             nf = int(d.paired_cause.eq("fuel").sum())
             nb = int((~d.base_ok).sum())
             add(f"fuel stranding, slip {slip} (game agent, {len(d)} games over 2 patience values)", "E_game_scenarios_games",
-                f"{_frac(nf, len(d))} paired losses are fuel; {nb} of them already strand without the rival")
+                f"{_frac(nf, len(d))} games are lost because the fuel runs out; {nb} of these already strand without the rival")
         st = g[g.paired_cause == "standoff"]
         add("rival standoff (waits >= 30% of turns)", "E_game_scenarios_games", f"{len(st)} of {len(g)} games (stay 0: {int((st.stay == 0).sum())}, stay 2: {int((st.stay == 2).sum())})")
     else:

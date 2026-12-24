@@ -117,8 +117,8 @@ def save_tables(df, scaling, out=None):
             f.write(f"# {s}\n")
             frame.to_csv(f, index=False, float_format="%.4f")
     L = [f"**{s}**", "", f"Instance {C.INSTANCE.instance_id}. One cap for every algorithm: {CAP_NODES:,} node expansions "
-         f"or {CAP_SECONDS:.0f} s. Placeholder heuristic for A*/Greedy: 5 x Manhattan distance to the farthest "
-         "undelivered stop (Part B replaces it). Peak memory = tracemalloc peak of a second identical run.", ""]
+         f"or {CAP_SECONDS:.0f} s. Simple heuristic for A*/Greedy: 5 x Manhattan distance to the farthest "
+         "undelivered stop (= baseline 2; our own heuristic is in the table B_heuristic_comparison). Peak memory = tracemalloc peak of a second identical run.", ""]
     for prob, g in df.groupby("problem", sort=False):
         L += [f"### {prob}", "",
               "| algorithm | status | cost | gap vs UCS | moves | expanded | generated | time (s) | peak mem (KB) | peak stored | note |",

@@ -1,6 +1,6 @@
 **Saad Safi (466810) | Muhammad Aitazaz Ahsan (457366) | Ehtisham Ahmed (486682) | Hina Mehboob (465967)**
 
-Instance b4af44b6. One cap for every algorithm: 300,000 node expansions or 60 s. Placeholder heuristic for A*/Greedy: 5 x Manhattan distance to the farthest undelivered stop (Part B replaces it). Peak memory = tracemalloc peak of a second identical run.
+Instance b4af44b6. One cap for every algorithm: 300,000 node expansions or 60 s. Simple heuristic for A*/Greedy: 5 x Manhattan distance to the farthest undelivered stop (= baseline 2; our own heuristic is in the table B_heuristic_comparison). Peak memory = tracemalloc peak of a second identical run.
 
 ### FULL: 3 stops, 3 twists + fuel
 

@@ -72,7 +72,7 @@ def main_table(requests, evals, direct_label="direct planner (gold spec)"):
     return pd.DataFrame(rows)
 
 
-def save_main(requests, evals, out, model_label):
+def save_main(requests, evals, out, model_label, recs=None):
     df = main_table(requests, evals)
     n = len(df)
     s = summarise_evals(evals)
@@ -89,6 +89,9 @@ def save_main(requests, evals, out, model_label):
             ("llm_tool_calls", "LLM tool calls"), ("rejections", "validator rejections"), ("direct_status", "direct result"),
             ("direct_cost", "direct cost"), ("direct_tool_calls", "direct tool calls"), ("problems", "problems found")]
     md = to_md(summ, [(c, c) for c in summ.columns]) + "\n" + to_md(df, cols, {"gap_pct": "{:.1f}", "llm_cost": "{:.0f}", "direct_cost": "{:.0f}"})
+    helped = [r["id"] for r, rec in zip(requests, recs or []) if any(t.get("meta", {}).get("fallback") for t in rec.trace)]
+    if helped:                                               # say openly which requests were not answered by the primary model alone
+        md += f"\nWhile the primary model was rate limited, the fallback model answered at least one step of request(s) {', '.join(map(str, helped))}.\n"
     _write(out, "D_llm_requests", f"Part D MAIN table: LLM dispatcher vs the direct planner, {n} requests, primary model {model_label}, validator ON", df, md)
     return df, s
 
@@ -316,7 +319,7 @@ def main(argv=None):
                     per_model[m] = []
             except LLMError:
                 per_model[m] = []
-    save_main(requests, on, out, primary)
+    save_main(requests, on, out, primary, recs_on)
     save_validator(on, off, out, primary)
     if per_model:
         save_models(per_model, out)

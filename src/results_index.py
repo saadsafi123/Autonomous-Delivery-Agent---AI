@@ -66,7 +66,7 @@ FIGURES = [
     ("C", "Slips and replanning", "C_slip_replanning"),
     ("C", "Robustness by slip probability", "C_robustness_by_slip"),
     ("C", "Rival patience", "C_rival_patience"),
-    ("C", "Game results (win / draw / loss)", "C_game_results"),
+    ("C", "Old game results, before the fixes (replaced by Paired outcomes)", "C_game_results"),
     ("C", "Paired outcomes", "C_paired_outcomes"),
     ("D", "LLM dispatcher vs direct planner", "D_llm_requests"),
     ("E", "Heuristic ablation", "E_ablation"),
@@ -123,9 +123,9 @@ KEY_RESULTS = [
      "Ablation = remove one part and measure again. \"Expanded vs full\" shows how much more work A* does without that part.",
      "E_ablation", ["| 2.76 ", "| 2.16 ", "| 1.71 ", "| 1.01 "]),
     ("E", "What goes wrong, and how often?",
-     "Running out of fuel after slips is the main problem: with slip 0.2 it causes 58 of 60 losses of the game agent, and all 58 also happen without the rival.",
+     "Running out of fuel after slips is the main problem: with slip 0.2 the game agent loses 58 of 60 games because the fuel runs out, and all 58 also run out without the rival.",
      "One row per failure type, how often it happened, and the table the number comes from.",
-     "E_failure_summary", ["58 of 60 paired losses are fuel; 58 of them already strand without the rival"]),
+     "E_failure_summary", ["58 of 60 games are lost because the fuel runs out; 58 of these already strand without the rival"]),
 ]
 
 
