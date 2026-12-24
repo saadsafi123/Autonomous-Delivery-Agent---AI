@@ -9,6 +9,7 @@
   draw_fuel(...)           fuel-over-route chart
   heuristic_steps(...)     our own h taken apart at every turn of a route (the "How it works" tab)
   draw_heuristic(...)      our guess h against the true cost left, along the route
+  tool_sentence(...)       a tool result of the LLM dispatcher in plain words (event_sentence: a scoring finding)
   city_html(...)           the animated city map (app/city_map.html) filled with a route or a recorded game
 Every figure carries the group stamp (C.stamp()).
 """
@@ -239,6 +240,47 @@ def metrics_row(problem, res, algorithm, heuristic=None, with_route=True):
             "time (s)": round(res.runtime, 3), "peak memory (KB)": None if res.peak_memory_kb is None else round(res.peak_memory_kb, 1),
             "fuel burned": f.get("fuel_burned"), "lowest fuel on route": f.get("min_fuel"), "refuels": f.get("refuels"),
             "delivery order": " > ".join(map(str, f["delivery_order"])) if f else "-"}
+
+
+# ------------------------------------------------------------------ the LLM dispatcher in plain words
+RULE_WORDS = {"stop_order": "the stop order", "avoid_terrains": "the ground to avoid", "max_fuel": "the fuel limit", "forbidden_cells": "the forbidden cell"}
+
+
+def tool_sentence(name, obs):
+    """What a tool answered (the Observation of one step), as one or two plain sentences with its real numbers."""
+    status = obs.get("status")
+    if status == "rejected_by_validator":
+        return "The validator stopped this call, so the tool did not run. Reason: " + "; ".join(obs["issues"])
+    if status == "infeasible":
+        return f"Our planner says this is impossible: {obs.get('reason', 'no route exists')}."
+    if status != "ok":
+        return f"The tool answered: {status}. {obs.get('reason') or obs.get('error') or obs.get('message') or ''}".strip()
+    if name == "plan_route":
+        used = {k: v for k, v in obs["applied_constraints"].items() if v}
+        rules = "; ".join(f"{RULE_WORDS.get(k, k)}: {v:g}" if isinstance(v, float) else f"{RULE_WORDS.get(k, k)}: {', '.join(map(str, v))}" for k, v in used.items())
+        return (f"Our planner found route {obs['route_id']}: cost {obs['cost']:g}, fuel {obs['fuel_burn']:g}, {obs['moves']} moves, delivery order {', '.join(map(str, obs['delivery_order']))}. "
+                + (f"Rules it followed: {rules}." if rules else "No special rules were given."))
+    if name == "simulate":
+        return (f"Test drive of route {obs['route_id']} with slip probability {obs['slip_probability']:g}: {obs['outcome']}, {obs['stops_delivered']} parcels delivered, "
+                f"{obs['slips']} slips, real cost {obs['total_cost']:g} (planned {obs['planned_cost']:g}).")
+    if name == "check_fragile_exposure":
+        return f"The fragile parcel crosses {obs['rough_cells']} mud or water cells on route {obs['route_id']}. Extra cost: {obs['damage_cost']:g}."
+    return "The tool finished."
+
+
+def event_sentence(kind, detail):
+    """One finding of src/llm/evaluate.py in plain words (unknown findings are shown as they are)."""
+    if kind == "misreport":
+        return ("Gemini printed a tool call as text and gave no real answer." if "written as text" in detail else
+                "The route from our planner is correct, but Gemini's final answer wrongly says it is impossible or over the limit.")
+    if kind == "wrong_tool" and "unneeded_tool" in detail:
+        return f"Gemini also used `{detail.split(': ', 1)[1].split(' ')[0]}`, which nobody asked for. Extra work, but the answer is still right."
+    if kind == "ignored_constraint" and "without the requested" in detail:
+        rule = detail.rsplit(" ", 1)[1]
+        return f"Gemini left out something from the request: {RULE_WORDS.get(rule, rule)}."
+    if kind == "invented_argument" and "unknown_parameter" in detail:
+        return f"Gemini sent an input name that does not exist ({detail.split(chr(39))[1]}) and then corrected it."
+    return f"{kind.replace('_', ' ')}: {detail}"
 
 
 # ------------------------------------------------------------------ the animated city map

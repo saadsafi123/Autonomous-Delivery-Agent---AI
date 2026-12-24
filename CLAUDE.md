@@ -93,7 +93,9 @@ Review (latest, wins over older lines below)
   The old Next step / Last turn / autoplay loop in the app is gone; draw_grid (matplotlib) is still used by `--viva`.
 - New UI tab "How it works" (tab_how): own h taken apart per turn of the A* route (ui_backend.heuristic_steps / draw_heuristic), live with the sidebar; chart, saved results table and
   algorithm one-liners sit in closed expanders; Play tab has a closed 'two agents' section (agents_explained) (user asked; no viva questions in the UI). heuristics.mst_edges returns the tree links (mst_weight = their sum, same values). After editing src/, restart the app (Streamlit keeps old modules).
-- All 282 tests pass (slow ones included), viva rerun with a new start took 91 s.
+- LLM tab explains itself (llm_explained, closed): waiter/kitchen, 5 steps, colours, saved vs live; tool results and findings in plain words (ui_backend.tool_sentence / event_sentence);
+  no verdict without an answer key; own sentences get a stable cache id. Live Gemini checked again (one new sentence, 2 calls, flash-lite, correct route cost 493).
+- All 283 tests pass (slow ones included), viva rerun with a new start took 91 s.
 - New: docs/START_HERE.md (simple overview, read first), .streamlit/config.toml, tests for the scoring, `--viva --start` and partial run logs. report/figures is committed now.
 - Report renamed: report/report/AI_OEL_report.{docx,pdf} (9 pages). `run_all.py --only ...` writes report/run_log_partial.txt, never the full-run log that the report reads.
 - LLM scoring corrected: 17/20 (failures 10, 14, 19), see Part D below. The app shows the verdict under the answer.

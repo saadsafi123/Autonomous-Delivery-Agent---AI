@@ -7,6 +7,7 @@ The group stamp (all four full names and CMS IDs, from config.stamp()) is shown 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import time
@@ -281,25 +282,55 @@ def _llm_pool(live):
     return ModelPool(models, None, mode="replay")
 
 
+def llm_explained():
+    """Closed section: how the dispatcher works, what the colours mean, what is saved and what is calculated now."""
+    with st.expander("How does this work?"):
+        st.markdown("Think of a restaurant. **Gemini is the waiter**: it understands what you want and passes on the order. **Our planner is the kitchen**: it does the real work. "
+                    "The waiter never cooks, and Gemini never calculates a route.")
+        st.markdown("**The steps, with the request \"Deliver stop 3 first\"**")
+        stamped_table(pd.DataFrame([
+            ("1", "You", "write a normal sentence", "Deliver stop 3 first"),
+            ("2", "Gemini (Thought, Action)", "chooses a tool and fills in its inputs", "plan_route, stop_order = [3]"),
+            ("3", "Validator", "checks the inputs before the tool runs", "does stop 3 exist? yes"),
+            ("4", "Our planner (Observation)", "calculates the route with A* and our rules", "route, cost, fuel"),
+            ("5", "Gemini (Final answer)", "explains the result in words", "The route is planned ..."),
+        ], columns=["step", "who", "what they do", "example"]))
+        st.markdown("**The three tools:** `plan_route` finds a route, `simulate` drives it once with slips, `check_fragile_exposure` counts the mud and water the fragile parcel crosses.")
+        st.markdown("**What the colours mean**\n"
+                    "- :green[**Green**]: Gemini's answer is correct. \"This is impossible\" can also be a correct answer.\n"
+                    "- :blue[**Blue**]: only a note, for example Gemini used a tool that nobody asked for.\n"
+                    "- :orange[**Yellow**]: the validator stopped a wrong input before it was used.\n"
+                    "- :red[**Red**]: Gemini made a mistake. The app itself is working. We show these mistakes because the assignment asks us to record them.")
+        st.markdown("**Saved or live?**\n"
+                    "- **Saved** (normal): Gemini's words for the 20 requests were recorded once, so this works without internet. The routes, costs and checks are **calculated now** by our own code. "
+                    "If our planner gave another result, the saved words would no longer fit, and the app would say so.\n"
+                    "- **Live** (tick the box): Gemini answers now, so you can write your own sentence. Its words, and its mistakes, can be different each time. "
+                    "The same inputs and settings always give the same route.")
+
+
 def tab_llm(cfg, ctx, p):
     from src.llm.agent import run_request
     from src.llm.evaluate import evaluate_run
     from src.llm.keypool import KeyPool, redact
     from src.llm.make_requests import load
+    st.markdown("Write a delivery request in normal words. **Gemini** (an AI) understands the sentence, and **our own planner** finds the route.")
+    llm_explained()
     reqs = load()
     n_keys = len(KeyPool.from_env())
     live = False
     if n_keys:                                               # the live option exists only when keys are present (count only, never shown)
-        live = st.checkbox(f"Use live Gemini instead of the recorded cache ({n_keys} key(s) found; uses quota)", value=False, key="llm_live")
+        live = st.checkbox(f"Use live Gemini (needs internet and uses the free quota; {n_keys} key(s) found)", value=False, key="llm_live")
     else:
-        st.caption("Replay mode: answers come from the recorded cache (src/llm/cache); no key needed. No API key found, so live mode is not offered.")
-    pick = st.selectbox("Recorded request (the 20 requests of the Part D evaluation)", ["(write my own)"] + [f"{r['id']}. {r['text']}" for r in reqs], key="llm_pick")
-    default_text = "" if pick == "(write my own)" else pick.split(". ", 1)[1]
-    text = st.text_area("Natural-language request", value=default_text, key=f"llm_text_{pick}", height=80)
+        st.caption("Saved answers only: no API key was found, so live Gemini is not offered.")
+    own = "(write my own sentence)"
+    pick = st.selectbox("Choose one of the 20 recorded requests", [f"{r['id']}. {r['text']}" for r in reqs] + [own], key="llm_pick")
+    text = st.text_area("Request", value="" if pick == own else pick.split(". ", 1)[1], key=f"llm_text_{pick}", height=80)
+    if pick == own and not live:
+        st.caption("Your own sentence has no saved answer: tick \"Use live Gemini\" above.")
     run_cfg = cfg if live else C.DEFAULT
     if not live and run_cfg != cfg:
-        st.caption("Replay uses the instance's default settings (the cache was recorded with them); the sidebar settings apply to live mode.")
-    validator_on = st.checkbox("Validator ON", value=True, key="llm_validator")
+        st.caption("Saved answers belong to the assigned map and settings, so changes in the sidebar are not used here. Live mode uses them.")
+    validator_on = st.checkbox("Validator ON (check Gemini's inputs before a tool runs)", value=True, key="llm_validator")
     if not st.button("Run dispatcher", key="llm_run", type="primary"):
         st.caption("Press the button to run the request.")
         return
@@ -307,36 +338,44 @@ def tab_llm(cfg, ctx, p):
         st.warning("Write a request or pick one.")
         return
     gold = next((r for r in reqs if r["text"] == text.strip()), None)
-    request = gold or {"id": "ui:" + str(abs(hash(text)) % 10 ** 8), "text": text.strip()}
-    with st.spinner("Running the Thought / Action / Observation loop ..."):
+    request = gold or {"id": "ui:" + hashlib.sha256(text.strip().encode("utf-8")).hexdigest()[:8], "text": text.strip()}      # stable id: a live answer can be replayed later
+    with st.spinner("Gemini and our tools are working on the request ..."):
         rec = run_request(request, _llm_pool(live), validator_on, cfg=run_cfg)
     if rec.error:
         if "CacheMiss" in rec.error and not live:
-            st.warning("This request was never recorded, so replay cannot answer it. Pick one of the 20 recorded requests"
-                       + (", or tick the live option." if n_keys else "; live mode needs a Gemini key in .env."))
+            st.warning("There is no saved Gemini answer for this. Pick one of the 20 recorded requests"
+                       + (", or tick \"Use live Gemini\"." if n_keys else "; live mode needs a Gemini key in .env."))
         else:
-            st.error(redact(rec.error, KeyPool.from_env().values))
+            st.error("Gemini could not be reached, so there is no answer. This is a connection or quota problem, not a planning mistake. Details: " + redact(rec.error, KeyPool.from_env().values))
     st.chat_message("user", avatar=":material/person:").markdown(text.strip())
     reply = st.chat_message("assistant", avatar=":material/local_shipping:")
     for t in rec.trace:
         if t.get("action") is None:
-            reply.markdown(f"**Final answer:** {t['thought']}")
+            reply.markdown(f"**Final answer from Gemini:** {t['thought']}")
             continue
         with reply.expander(f"Step {t['step']}: {t['action']['name']}", expanded=True):
-            st.markdown(f"**Thought:** {t['thought'] or '(none)'}")
-            st.markdown(f"**Action:** `{t['action']['name']}({json.dumps(t['action']['args'])})`")
-            if t["validator"]["issues"]:
-                st.markdown("**Validator:** " + ("BLOCKED" if t["validator"]["blocked"] else "would have blocked") + " - "
-                            + "; ".join(f"{i['type']}: {i['message']}" for i in t["validator"]["issues"]))
-            st.markdown("**Observation:**")
-            st.json(t["observation"], expanded=False)
-    if gold and not rec.error:                               # a recorded request has a known correct answer: say whether the model got it right
+            st.markdown(f"**Thought (Gemini):** {t['thought'].removeprefix('Thought:').strip() or 'no written thought in this step'}")
+            st.markdown(f"**Action (Gemini calls our tool):** `{t['action']['name']}({json.dumps(t['action']['args'])})`")
+            sentence = U.tool_sentence(t["action"]["name"], t["observation"])
+            if t["validator"]["blocked"]:
+                st.warning(sentence)
+            else:
+                st.markdown(f"**Observation (our tool answers):** {sentence}")
+                if t["validator"]["issues"]:
+                    st.warning("The validator is off, so this wrong input was not stopped: " + "; ".join(i["message"] for i in t["validator"]["issues"]))
+            with st.popover("Raw tool result"):
+                st.json(t["observation"])
+    if gold and not rec.error and run_cfg == C.DEFAULT:      # a recorded request has a known correct answer: say whether the model got it right
         ev = evaluate_run(gold, rec)
-        found = "; ".join(f"{kind.replace('_', ' ')}: {detail}" for kind, detail in ev["events"])
+        notes = "\n".join(f"- {U.event_sentence(kind, detail)}" for kind, detail in ev["events"])
         if ev["success"]:
-            st.success("Checked against the correct answer: success." + (f" Noted: {found}" if found else ""))
+            st.success("Correct: Gemini's answer matches the known right answer.")
+            if notes:
+                st.info("Note:\n" + notes)
         else:
-            st.error(f"Checked against the correct answer: the model FAILED this request. {found}")
+            st.error("Gemini made a mistake in this request:\n" + notes)
+    elif not rec.error:
+        st.info("There is no answer key for this request and these settings, so the app cannot mark it right or wrong. Compare your sentence with the rules in the Observation: they should be the same.")
     plans = [t for t in rec.trace if t.get("action") and t["action"]["name"] == "plan_route" and not t["validator"]["blocked"]
              and isinstance(t.get("observation"), dict) and t["observation"].get("status") == "ok"]
     if plans:

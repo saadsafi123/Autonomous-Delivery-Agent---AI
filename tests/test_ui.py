@@ -214,11 +214,38 @@ def test_how_it_works_tab_explains_the_heuristic_at_the_chosen_turn(at):
 
 
 def test_llm_tab_replays_a_recorded_request_without_network(at):
-    at.tabs[3].selectbox(key="llm_pick").select_index(1).run()
-    at.tabs[3].button(key="llm_run").click().run()
-    assert not at.exception
-    assert any("Step 1" in str(e.label) for e in at.tabs[3].expander)
+    def run(number):
+        at.tabs[3].selectbox(key="llm_pick").select_index(number - 1).run()
+        at.tabs[3].button(key="llm_run").click().run()
+        assert not at.exception
+        return at.tabs[3]
+    tab = run(6)                                                                 # right answer, one unneeded tool: green + blue, no red
+    assert any("Step 1" in str(e.label) for e in tab.expander) and any("How does this work" in str(e.label) for e in tab.expander)
+    assert any("cost 481, fuel 422" in m.value for m in tab.markdown)
+    assert tab.success and not tab.error and any("nobody asked for" in i.value for i in tab.info)
+    tab = run(9)                                                                 # wrong input name, stopped by the validator: yellow, then right
+    assert tab.success and any("avoid_terrens" in w.value for w in tab.warning)
+    tab = run(14)                                                                # Gemini misreads a good route: red, in plain words
+    assert not tab.success and any("wrongly says" in e.value for e in tab.error)
     _stamp_everywhere(at)
+
+
+def test_every_dispatcher_step_and_finding_has_a_plain_sentence():
+    """All 20 recorded requests: each tool result and each scoring finding is turned into words (no raw codes, no exception)."""
+    from src.llm.agent import run_request
+    from src.llm.evaluate import evaluate_run
+    from src.llm.keypool import ModelPool
+    from src.llm.make_requests import load
+    from src.llm.run import models_from_env
+    pool = ModelPool(models_from_env(), None, mode="replay")
+    for q in load():
+        rec = run_request(q, pool, True, cfg=C.DEFAULT)
+        for t in rec.trace:
+            if t.get("action"):
+                s = U.tool_sentence(t["action"]["name"], t["observation"])
+                assert len(s) > 20 and "None" not in s and not s.startswith("The tool answered"), s
+        for kind, detail in evaluate_run(q, rec)["events"]:
+            assert U.event_sentence(kind, detail).startswith(("Gemini", "The route")), (q["id"], kind, detail)
 
 
 def test_saved_results_index_covers_every_table_and_figure_with_a_readable_title():

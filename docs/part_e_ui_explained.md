@@ -53,8 +53,10 @@ A drawing page in plain HTML + JavaScript with no library. **It calculates no ro
   Under the map, two closed sections open on a click: `agents_explained()` (naive follower and game agent side by side, plus the saved 30-game result read from
   `C_paired_outcomes.csv`) and the final result with the win / draw / loss rule.
 * Algorithm comparison tab: runs the selected algorithms under the same caps (button, because DLS and IDS can each use the whole time cap).
-* LLM tab: replay from `src/llm/cache` (no key). The live checkbox exists only if `KeyPool.from_env()` finds keys (only the COUNT is shown).
-  Every step is shown as Thought / Action / Validator / Observation, then the route on the map.
+* LLM tab: `llm_explained()` is a closed section that explains the dispatcher (waiter and kitchen, the five steps, the colours, saved or live). Normal mode replays Gemini's
+  words from `src/llm/cache` (no key); the tools (planner, simulator, validator) always run now. The live checkbox exists only if `KeyPool.from_env()` finds keys (only the COUNT is shown).
+  Every step is shown as Thought / Action / Observation; `ui_backend.tool_sentence()` turns the tool result into words and *Raw tool result* shows the original data. Then the route on the map.
+  Colours: green = right answer, blue = a note (`event_sentence()`), yellow = the validator stopped an input, red = Gemini made a mistake. A request without an answer key gets no verdict.
 * Saved results tab: reads `report/tables/*.md` (already stamped) and `report/figures/*.png`.
 * How it works tab (`tab_how`): our heuristic in plain words; the chart, the results table and the algorithm list are closed expanders that open on a click. `ui_backend.heuristic_steps()` takes our own h apart at every turn of the A* route
   (nearest, tree links, farthest, h, true cost left); the slider picks a turn and `heuristic_sentences()` writes that turn's real numbers as five short lines.
