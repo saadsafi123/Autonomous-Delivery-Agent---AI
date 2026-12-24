@@ -326,13 +326,13 @@ def reserve(cell, model: CostModel = PLAIN, oel_cfg: C.Config = C.DEFAULT) -> fl
 
 @lru_cache(maxsize=8)
 def serviceable_cells(model: CostModel = PLAIN, oel_cfg: C.Config = C.DEFAULT) -> frozenset:
-    """Cells a van can visit and leave again under the fuel twist: some station reaches the cell with a full tank
-    and still keeps the reserve needed to get from the cell to a station. (Every cell when the fuel twist is off.)"""
+    """Cells a van can serve: it can drive there from the depot with a full tank (stations on the way allowed) and come home again.
+    With a small tank some stations cannot be reached from the depot; cells that only those could serve do not count. (Every cell when the fuel twist is off.)"""
     ct = city(oel_cfg)
     if ct.capacity is None:
         return ct.cells
-    return frozenset(c for c in ct.cells
-                     if min(burn(s, c, model, oel_cfg) for s in ct.stations) + reserve(c, model, oel_cfg) <= ct.capacity)
+    there = {c: leg(ct.depot, c, None, model, oel_cfg) for c in ct.cells}
+    return frozenset(c for c, go in there.items() if go.ok and leg(c, ct.depot, go.arrive_fuel, model, oel_cfg).ok)
 
 
 def leg(a, b, fuel: float | None = None, model: CostModel = PLAIN, oel_cfg: C.Config = C.DEFAULT) -> Leg:

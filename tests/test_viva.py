@@ -34,7 +34,8 @@ def test_a_change_reaches_every_module():
 
 
 def test_impossible_settings_give_a_message_and_not_a_crash():
-    for args, text in ((["--depot", "10,20"], "that cell is blocked"), (["--bays", "0"], "at least one depot bay")):
+    for args, text in ((["--depot", "10,20"], "that cell is blocked"), (["--bays", "0"], "at least one depot bay"), (["--closure", "7"], "segments are 0 to 3"), (["--parcels", "0"], "at least one parcel"),
+                       (["--slip", "1.5"], "slip probability is a chance")):
         r = subprocess.run([sys.executable, "run_all.py", "--viva", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
         assert r.returncode == 2 and text in r.stdout and "Traceback" not in r.stderr
 
@@ -56,3 +57,30 @@ def test_a_partial_run_keeps_the_complete_log(tmp_path, monkeypatch):
     assert (out / "run_log_partial.txt").exists() and not (out / "run_log.txt").exists()
     assert run_all.main([]) == 0
     assert (out / "run_log.txt").exists()
+
+
+def test_a_day_without_the_fuel_twist_passes_the_audit():
+    """--no-fuel used to crash: the audit added the canister to a tank that does not exist."""
+    out = _python("from src.project.fleet.day_sim import run_day, C1; from src.project.fleet.audit import audit; from src.project import api;"
+                  "r = run_day(0, C1, trace=True); print(api.city().capacity, len(r.delivered) > 20, audit(r))", TOWER_CITY=json.dumps({"fuel_limit": False}))
+    assert out.strip().splitlines()[-1] == "None True []"
+
+
+def test_a_small_tank_only_gets_customers_that_a_van_can_reach():
+    """--tank 120 used to crash: some stations cannot be reached from the depot any more, but parcels were still sent to places that only they could serve."""
+    out = _python("import math; from src.project import api, parcels as P; ps = P.generate('daily', 0);"
+                  "print(api.city().capacity, all(P.fuel_round_trip(p.dest) < math.inf for p in ps), P.slot_length() < 1000)", TOWER_CITY=json.dumps({"fuel_capacity": 120}))
+    assert out.strip().splitlines()[-1] == "120 True True"
+
+
+def test_the_audit_follows_a_changed_breakdown_and_closure():
+    out = _python("from src.project.fleet.day_sim import run_day, C2; from src.project.fleet.audit import audit; r = run_day(0, C2, trace=True);"
+                  "t = next(t for t, e in r.events if 'V1 breaks down' in e); print(audit(r), any(v == 1 and c > t + 300 for c, v, *_ in r.trace))",
+                  TOWER_PROJECT=json.dumps({"charging_bays": 2, "disruptions": [[3, "road_closure", 0], [4, "vehicle_breakdown", 1]]}))
+    assert out.strip().splitlines()[-1] == "[] False"
+
+
+def test_a_van_that_breaks_down_during_its_last_step_does_not_deliver():
+    """Found with --tank 120 (short slots): V0 started its step before the breakdown, arrived after it and still handed the parcel over."""
+    out = _python("from src.project.fleet.day_sim import run_day, C2; from src.project.fleet.audit import audit; print(audit(run_day(1, C2, trace=True)))", TOWER_CITY=json.dumps({"fuel_capacity": 120}))
+    assert out.strip().splitlines()[-1] == "[]"

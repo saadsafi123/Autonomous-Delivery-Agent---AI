@@ -94,6 +94,14 @@ class ProjectConfig:
             out.append(f"{len(self.vehicle_capabilities)} capability lists for {self.fleet_size} vehicles")
         if not 1 <= self.window_width <= self.horizon_slots:
             out.append("window width must be between 1 and the horizon")
+        if self.parcels_per_day < 1:
+            out.append("at least one parcel a day is needed")
+        if not 0 <= self.oel.slip_probability < 1:
+            out.append(f"the slip probability is a chance from 0 up to (not including) 1, not {self.oel.slip_probability:g}")
+        if self.oel.rival_depth < 1 or self.oel.rival_max_stay < 0:
+            out.append("the search depth must be at least 1 and the rival cannot stand still for a negative number of turns")
+        if self.oel.fuel_limit and self.oel.fuel_capacity < 1:
+            out.append("the tank must hold at least 1 unit")
         if self.charging_bays < 1:
             out.append("at least one depot bay is needed")
         if self.risk_lambda < 0:
@@ -106,6 +114,8 @@ class ProjectConfig:
                 out.append(f"unknown disruption {d.kind}")
             if not 0 <= d.slot < self.horizon_slots:
                 out.append(f"disruption {d.kind} at slot {d.slot} is outside the horizon")
+            if d.kind == "road_closure" and not 0 <= d.target < 4:
+                out.append(f"closure of road segment {d.target}, but the segments are 0 to 3")
             if d.kind == "vehicle_breakdown" and not 0 <= d.target < self.fleet_size:
                 out.append(f"breakdown of vehicle {d.target}, but the fleet has {self.fleet_size}")
         return out

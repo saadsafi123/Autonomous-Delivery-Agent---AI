@@ -86,6 +86,10 @@ def rerun(days):
     except RuntimeError as e:
         print(f"INFEASIBLE city: {e}")
         return 2
+    pool = parcels.destination_pool()
+    if len(pool) < 20:
+        print(f"With these settings the vans can serve only {len(pool)} places of the city (too few for a delivery company). Try a larger tank or another depot.")
+        return 2
     from concurrent.futures import ProcessPoolExecutor
 
     from src.project.csp import backtracking as BT, experiments as CX, min_conflicts as MC
@@ -143,6 +147,7 @@ def rerun(days):
     tab = pd.DataFrame([{"configuration": n, "days": int((df.config == n).sum()), **{lab: ("{:.1f} ± {:.1f}" if days > 1 else "{:.1f}").format(*t_ci(k * df[df.config == n][m])) for m, lab, k in METRICS[:4]}} for n in SETUPS])
     save_table(out, "configurations", f"Viva: C0 / C1 / C2 over {days} days; changed: {changed or 'nothing'}", tab, "A few days only: a check that the system reruns, not a measurement.")
     print(tab.to_string(index=False))
+    print(f"independent check of every move of these {len(df)} days: {int(df.audit_problems.sum())} problems")
     total = time.perf_counter() - t0
     print(f"\nPROJECT VIVA FINISHED in {total:.0f} s{'' if total < 300 else '  -- OVER THE 5 MINUTE LIMIT'}; outputs in {out}")
     print(C.stamp())

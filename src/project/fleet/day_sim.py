@@ -327,6 +327,8 @@ class DaySim:
 
     def _arrive(self, vs: VanState):
         van = vs.van
+        if any(d.kind == "vehicle_breakdown" and d.target == vs.vid and d.slot * self.slot < van.clock for d in self.todo):
+            return                                                              # it broke down during this last step: no delivery any more
         while vs.state == "driving" and van.pos == van.target:
             if not vs.on_board:
                 vs.state = "depot"

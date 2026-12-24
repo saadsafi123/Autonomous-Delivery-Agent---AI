@@ -2,6 +2,15 @@
 
 Newest entries at the top. Each entry says what was done, where, and what comes next.
 
+## 2026-12-24: Every viva change tested
+
+45 changes of one parameter were run through `run_all.py --viva`, among them nonsense values. Found and fixed:
+- `--no-fuel` crashed: the audit added the emergency canister to a tank that does not exist.
+- `--tank 120` crashed: with a small tank some stations cannot be reached from the depot, but parcels were still sent to places only they could serve. `api.serviceable_cells` now asks for a drive there and back. With our tank of 160 the 438 cells are exactly the same.
+- With `--tank 120` a van delivered a parcel although it had broken down during its last step. This never happened in the 180 days of the report (0 audit problems), so no saved result changes.
+- Impossible values (slip 1.5, road segment 7, 0 parcels) now give a message.
+- The audit follows a changed breakdown, closure and number of bays, and the viva mode prints its result. All changes finish in under 5 minutes.
+
 ## 2026-12-23: Folders cleaned, report and documents brought up to date
 
 Asked for by the group: the path to the report was too deep, OEL files were mixed in, and the report still had old pictures.
