@@ -255,6 +255,14 @@ def tab_compare(cfg, ctx, p):
     algos = c1.multiselect("Algorithms to run", U.ALGORITHMS, default=["UCS", "Greedy", "A*", "Weighted A*"], key="cmp_algos")
     all_h = c2.checkbox("Greedy / A* with all three heuristics", value=True, key="cmp_heur")
     st.caption("DLS and IDS hit the caps on the full problem (that is the finding: the solution is 54 moves deep); each capped run takes up to the time cap. BFS finishes, but it finds the fewest moves, not the cheapest route.")
+    with st.expander("How to read this comparison"):
+        st.markdown("Every algorithm solves the same problem under the same limits, so the rows can be compared directly.\n"
+                    "- **status:** solved, or not finished within the limit.\n"
+                    "- **cost:** total cost of the route. Lower is better.\n"
+                    "- **gap to best (%):** how much more expensive the route is than the cheapest one in this table. 0 = cheapest.\n"
+                    "- **nodes expanded:** how many states the algorithm examined. Fewer = less work.\n"
+                    "- **time and memory:** what the search needed on this computer. Time changes a little on every run.\n\n"
+                    "Compare the cost first, then the nodes expanded. A good algorithm finds the cheapest route with few nodes.")
     if st.button("Run comparison", key="cmp_run", type="primary") or st.session_state.get("cmp_done"):
         st.session_state["cmp_done"] = True
         if not algos:
@@ -473,16 +481,41 @@ def tab_how(cfg, ctx, p):
         stamped_table(ALGORITHM_NOTES)
 
 
+def saved_table(stem):
+    """The text of one saved table; the page banner already shows the stamp, the saved file keeps it."""
+    text = (ROOT / "report" / "tables" / f"{stem}.md").read_text(encoding="utf-8")
+    return text.replace(f"**{C.stamp()}**", "", 1).replace(C.stamp(), "", 1) if text.startswith((C.stamp(), "**" + C.stamp())) else text
+
+
 def tab_report():
-    """Saved tables and figures grouped by Part A to E with readable titles (files: report/tables, report/figures)."""
+    """The key results as questions with their finding; every other saved table and figure in one closed section."""
     tdir, fdir = ROOT / "report" / "tables", ROOT / "report" / "figures"
+    st.markdown(f"**The {len(RI.KEY_RESULTS)} key results.** Click a question to see the finding, the figure and the table. They were produced by `python run_all.py` and saved.")
+    for part, name in RI.PARTS.items():
+        st.markdown(f"##### {name}")
+        for number, (p, question, finding, how, stem, _) in enumerate(RI.KEY_RESULTS, start=1):
+            if p != part or not (tdir / f"{stem}.md").exists():
+                continue
+            with st.expander(f"{number}. {question}"):
+                st.markdown(f"**Finding:** {finding}")
+                st.markdown(f"**How to read it:** {how}")
+                if (fdir / f"{stem}.png").exists():
+                    st.image(str(fdir / f"{stem}.png"), width=900)
+                with st.expander("Full table"):
+                    st.markdown(saved_table(stem))
+    st.divider()
+    with st.expander(f"All saved results ({len(RI.TABLES)} tables, {len(RI.FIGURES)} figures)"):
+        all_results(tdir, fdir)
+
+
+def all_results(tdir, fdir):
+    """Every saved table and figure, grouped by Part A to E with readable titles (files: report/tables, report/figures)."""
     part = st.radio("Part", list(RI.PARTS), format_func=lambda k: RI.PARTS[k], horizontal=True, key="rep_part")
     st.subheader("Tables")
     tabs_ = [e for e in RI.entries("tables", part) if (tdir / f"{e[1]}.md").exists()]
     if tabs_:
         _, stem = st.selectbox("Table", tabs_, format_func=lambda e: e[0], key=f"rep_table_{part}")
-        text = (tdir / f"{stem}.md").read_text(encoding="utf-8")
-        st.markdown(text.replace(f"**{C.stamp()}**", "", 1))     # the page banner already shows the stamp; the saved file keeps it
+        st.markdown(saved_table(stem))
         csv = tdir / f"{stem}.csv"
         if csv.exists():
             with st.expander("Same table as data (CSV)"):

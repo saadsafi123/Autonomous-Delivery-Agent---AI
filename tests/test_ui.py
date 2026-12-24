@@ -248,6 +248,27 @@ def test_every_dispatcher_step_and_finding_has_a_plain_sentence():
             assert U.event_sentence(kind, detail).startswith(("Gemini", "The route")), (q["id"], kind, detail)
 
 
+def test_key_results_agree_with_their_saved_tables():
+    """Every finding shown first in the Saved results tab quotes its table: the proof text must stand in the saved file."""
+    from src import results_index as RI
+    assert {k[0] for k in RI.KEY_RESULTS} == set(RI.PARTS)
+    for part, question, finding, how, stem, proof in RI.KEY_RESULTS:
+        text = (C.ROOT / "report" / "tables" / f"{stem}.md").read_text(encoding="utf-8")
+        assert stem[0] == part and question.endswith("?") and finding and how and proof
+        assert (stem in {s for _, _, s in RI.TABLES})
+        for piece in proof:
+            assert piece in text, (stem, piece)
+
+
+def test_saved_results_tab_shows_key_results_first(at):
+    from src import results_index as RI
+    labels = [e.label for e in at.tabs[4].expander]
+    for number, k in enumerate(RI.KEY_RESULTS, start=1):
+        assert f"{number}. {k[1]}" in labels
+    assert any(x.startswith("All saved results") for x in labels)
+    assert not at.exception
+
+
 def test_saved_results_index_covers_every_table_and_figure_with_a_readable_title():
     """The Saved results tab groups files by Part A to E; no saved .md table or .png figure may be missing from the index."""
     from src import results_index as RI

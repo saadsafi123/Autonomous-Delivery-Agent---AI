@@ -37,7 +37,7 @@ In the app:
 2. **Play vs rival:** press *Play* to watch the van drive one game with slips and the rival. *+1* moves one turn, *End* jumps to the result, *Whole city* / *Follow van* change the view. Set slip to 0 to see the van finish. Two sections under the map open on a click: the difference between the two agents, and how win, draw and loss are decided.
 3. **Algorithm comparison:** press *Run comparison* for a table of all the chosen algorithms.
 4. **LLM dispatcher:** pick one of the 20 requests and press *Run dispatcher*. Gemini's words are saved, so it needs no internet; the routes are calculated now. Click *How the LLM dispatcher works* for the steps and the colours (green = right, blue = note, yellow = stopped by the validator, red = Gemini made a mistake). To write your own sentence, tick *Use live Gemini*.
-5. **Saved results:** every table and figure used in the report.
+5. **Saved results:** the 12 key results as questions (click one for the finding, the figure and the table). Every other table and figure is in *All saved results* at the bottom.
 6. **How it works:** our own heuristic explained with live numbers (move the slider to any turn). Click a section to open the chart, the results or every algorithm in one line.
 
 ## What is extra (not asked for)

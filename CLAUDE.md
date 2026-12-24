@@ -95,7 +95,9 @@ Review (latest, wins over older lines below)
   algorithm one-liners sit in closed expanders; Play tab has a closed 'two agents' section (agents_explained) (user asked; no viva questions in the UI). heuristics.mst_edges returns the tree links (mst_weight = their sum, same values). After editing src/, restart the app (Streamlit keeps old modules).
 - LLM tab explains itself (llm_explained, closed): written for the teacher (user asked: technical steps only, no analogies in the UI), 7 steps, Sense-Reason-Act, tools, colours, replay vs live; tool results and findings in plain words (ui_backend.tool_sentence / event_sentence);
   no verdict without an answer key; own sentences get a stable cache id. Live Gemini checked again (one new sentence, 2 calls, flash-lite, correct route cost 493).
-- All 283 tests pass (slow ones included), viva rerun with a new start took 91 s.
+- Saved results tab: 12 KEY_RESULTS first (src/results_index.py: question, finding, how to read, proof strings checked against the tables by a test; if a regenerated table changes, update
+  the finding), all 37 tables / 17 figures in one closed section. Algorithm comparison has a closed "How to read this comparison".
+- All 285 tests pass (slow ones included), viva rerun with a new start took 91 s.
 - New: docs/START_HERE.md (simple overview, read first), .streamlit/config.toml, tests for the scoring, `--viva --start` and partial run logs. report/figures is committed now.
 - Report renamed: report/report/AI_OEL_report.{docx,pdf} (9 pages). `run_all.py --only ...` writes report/run_log_partial.txt, never the full-run log that the report reads.
 - LLM scoring corrected: 17/20 (failures 10, 14, 19), see Part D below. The app shows the verdict under the answer.

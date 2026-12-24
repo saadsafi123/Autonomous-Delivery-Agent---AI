@@ -57,7 +57,8 @@ A drawing page in plain HTML + JavaScript with no library. **It calculates no ro
   words from `src/llm/cache` (no key); the tools (planner, simulator, validator) always run now. The live checkbox exists only if `KeyPool.from_env()` finds keys (only the COUNT is shown).
   Every step is shown as Thought / Action / Observation; `ui_backend.tool_sentence()` turns the tool result into words and *Raw tool result* shows the original data. Then the route on the map.
   Colours: green = right answer, blue = a note (`event_sentence()`), yellow = the validator stopped an input, red = Gemini made a mistake. A request without an answer key gets no verdict.
-* Saved results tab: reads `report/tables/*.md` (already stamped) and `report/figures/*.png`.
+* Saved results tab: the 12 key results first (`KEY_RESULTS` in `src/results_index.py`: question, finding, how to read it), grouped by Part, each behind a click; a test checks that every finding agrees with
+  its saved table. The closed section *All saved results* lists every file: `report/tables/*.md` (already stamped) and `report/figures/*.png`.
 * How it works tab (`tab_how`): our heuristic in plain words; the chart, the results table and the algorithm list are closed expanders that open on a click. `ui_backend.heuristic_steps()` takes our own h apart at every turn of the A* route
   (nearest, tree links, farthest, h, true cost left); the slider picks a turn and `heuristic_sentences()` writes that turn's real numbers as five short lines.
   The numbers follow the sidebar. "True cost left" is total cost minus cost so far: this is exact because the rest of an optimal route is itself optimal.
